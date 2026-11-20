@@ -31,6 +31,8 @@ clean: ## Removes all generated code (except _patch.py files)
 		! -path "src/pydo/agents/*" \
 		! -path "src/pydo/_agents/*" \
 		! -path "src/pydo/aio/agents/*" \
+		! -path "src/pydo/sandbox/*" \
+		! -path "src/pydo/aio/sandbox/*" \
 		! -path "*/gateway/*" \
 		! -path "*/action_gateway/*" \
 		-exec rm -rf {} +

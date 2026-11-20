@@ -24693,6 +24693,134 @@ def build_agent_inference_create_chat_completion_request(  # pylint: disable=nam
     )
 
 
+def build_sandboxes_list_request(
+    *,
+    page_size: Optional[int] = None,
+    page_token: Optional[str] = None,
+    state: str = "SANDBOX_STATE_UNSPECIFIED",
+    **kwargs: Any
+) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+    _params = case_insensitive_dict(kwargs.pop("params", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes"
+
+    # Construct parameters
+    if page_size is not None:
+        _params["page_size"] = _SERIALIZER.query("page_size", page_size, "int")
+    if page_token is not None:
+        _params["page_token"] = _SERIALIZER.query("page_token", page_token, "str")
+    if state is not None:
+        _params["state"] = _SERIALIZER.query("state", state, "str")
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(
+        method="GET", url=_url, params=_params, headers=_headers, **kwargs
+    )
+
+
+def build_sandboxes_create_request(**kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    content_type: Optional[str] = kwargs.pop(
+        "content_type", _headers.pop("Content-Type", None)
+    )
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes"
+
+    # Construct headers
+    if content_type is not None:
+        _headers["Content-Type"] = _SERIALIZER.header(
+            "content_type", content_type, "str"
+        )
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_delete_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_get_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_post_pause_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}/pause"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_post_resume_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}/resume"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
+
+
 class ActorLimitsOperations:
     """
     .. warning::
@@ -283984,7 +284112,11 @@ class ByoipPrefixesOperations:
         return cast(JSON, deserialized)  # type: ignore
 
 
+<<<<<<< HEAD
 class SandboxesOperations:  # pylint: disable=too-many-public-methods
+=======
+class SandboxesOperations:
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
     """
     .. warning::
         **DO NOT** instantiate this class directly.
@@ -284010,7 +284142,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         page_size: Optional[int] = None,
         page_token: Optional[str] = None,
         state: str = "SANDBOX_STATE_UNSPECIFIED",
+<<<<<<< HEAD
         **kwargs: Any,
+=======
+        **kwargs: Any
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
     ) -> JSON:
         # pylint: disable=line-too-long
         """List Sandboxes.
@@ -284203,7 +284339,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     }
                 }
 
+<<<<<<< HEAD
                 # response body for status code(s): 201
+=======
+                # response body for status code(s): 200, 201
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -284256,7 +284396,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
+<<<<<<< HEAD
                 # response body for status code(s): 201
+=======
+                # response body for status code(s): 200, 201
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -284320,7 +284464,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     }
                 }
 
+<<<<<<< HEAD
                 # response body for status code(s): 201
+=======
+                # response body for status code(s): 200, 201
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -284396,14 +284544,22 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
+<<<<<<< HEAD
         if response.status_code not in [201, 400, 403, 404, 409, 422, 429]:
+=======
+        if response.status_code not in [200, 201, 400, 403, 404, 409, 422, 429]:
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
         response_headers = {}
+<<<<<<< HEAD
         if response.status_code == 201:
+=======
+        if response.status_code == 200:
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -284413,9 +284569,31 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
+<<<<<<< HEAD
             response_headers["Location"] = self._deserialize(
                 "str", response.headers.get("Location")
             )
+=======
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 201:
+            response_headers["Location"] = self._deserialize(
+                "str", response.headers.get("Location")
+            )
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
 
             if response.content:
                 deserialized = response.json()
@@ -284524,6 +284702,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
+<<<<<<< HEAD
     def list_templates(
         self,
         *,
@@ -285576,6 +285755,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param template_id: The unique ID of the template. Required.
         :type template_id: str
+=======
+    def delete(self, sandbox_id: str, **kwargs: Any) -> JSON:
+        """Delete a Sandbox.
+
+        Delete a sandbox.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
         :return: JSON or JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -285610,6 +285798,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         cls: ClsType[JSON] = kwargs.pop("cls", None)
 
+<<<<<<< HEAD
         _request = build_sandboxes_delete_template_request(
             template_id=template_id,
             headers=_headers,
@@ -286380,6 +286569,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         _request = build_sandboxes_delete_snapshot_request(
             snapshot_id=snapshot_id,
+=======
+        _request = build_sandboxes_delete_request(
+            sandbox_id=sandbox_id,
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
             headers=_headers,
             params=_params,
         )
@@ -286596,6 +286789,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
+<<<<<<< HEAD
     def delete(self, sandbox_id: str, **kwargs: Any) -> JSON:
         """Delete a Sandbox.
 
@@ -286714,6 +286908,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
+=======
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
     def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:
         # pylint: disable=line-too-long
         """Pause a Sandbox.
@@ -287026,6 +287222,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
+<<<<<<< HEAD
     @overload
     def create_snapshot(
         self,
@@ -291307,6 +291504,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
+=======
+>>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
 
 class SecurityOperations:
     """
