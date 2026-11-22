@@ -260385,10 +260385,14 @@ class ByoipPrefixesOperations:
 
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 class SandboxesOperations:  # pylint: disable=too-many-public-methods
 =======
 class SandboxesOperations:
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+class SandboxesOperations:  # pylint: disable=too-many-public-methods
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
     """
     .. warning::
         **DO NOT** instantiate this class directly.
@@ -260972,8 +260976,444 @@ class SandboxesOperations:
     @distributed_trace_async
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+    async def list_snapshots(
+        self,
+        *,
+        sandbox_id: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Snapshots.
+
+        List your team's snapshots, newest first. Pass ``sandbox_id`` to list the
+        snapshots of one sandbox.
+
+        :keyword sandbox_id: Return only the snapshots of this sandbox. When unset, return every
+         snapshot of your team. Default value is None.
+        :paramtype sandbox_id: str
+        :keyword page_size: The maximum number of sandboxes to return. Default value is None.
+        :paramtype page_size: int
+        :keyword page_token: The ``next_page_token`` of the previous page. Empty starts from the
+         beginning. Default value is None.
+        :paramtype page_token: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "next_page_token": "str",  # Optional. Pass this as ``page_token`` to get the
+                      next page. Empty on the last page.
+                    "snapshots": [
+                        {
+                            "created_at": "2020-02-20 00:00:00",  # The time the snapshot
+                              was created, in ISO 8601 format. Required.
+                            "sandbox_id": "str",  # The ID of the sandbox the snapshot
+                              was taken from. Required.
+                            "snapshot_id": "str",  # The ID of the snapshot. Required.
+                            "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                              "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                              ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                              ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts
+                              are uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot
+                              is ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``""
+                              : The snapshot failed. See ``error_message``. Known values are:
+                              "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                              "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                              "SNAPSHOT_STATE_FAILED".
+                            "error_message": "str",  # Optional. Why the snapshot failed.
+                              Set when the state is ``FAILED``.
+                            "name": "str",  # Optional. The name given when the snapshot
+                              was created, if any.
+                            "size_bytes": "str",  # Optional. The size of the snapshot in
+                              bytes. Set when the snapshot is ``COMPLETE``.
+                            "ttl": "str"  # Optional. How long the snapshot is kept.
+                              Unset when the platform default applies.
+                        }
+                    ]
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_list_snapshots_request(
+            sandbox_id=sandbox_id,
+            page_size=page_size,
+            page_token=page_token,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
+        """Delete a Snapshot.
+
+        Delete a snapshot. Sandboxes already started from it are not affected.
+
+        :param snapshot_id: The ID of the snapshot. Required.
+        :type snapshot_id: str
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_delete_snapshot_request(
+            snapshot_id=snapshot_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Snapshot.
+
+        Retrieve a snapshot by its ID. Use it to poll a snapshot until it is
+        ``COMPLETE``. The snapshot must belong to your team.
+
+        :param snapshot_id: The ID of the snapshot. Required.
+        :type snapshot_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_snapshot_request(
+            snapshot_id=snapshot_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
     async def list_templates(
         self,
         *,
@@ -267089,16 +267529,24 @@ class SandboxesOperations:
         return cast(JSON, deserialized)  # type: ignore
 
     @overload
+<<<<<<< HEAD
     async def post_exec_stdin(
         self,
         sandbox_id: str,
         exec_id: str,
         body: JSON,
+=======
+    async def create_snapshot(
+        self,
+        sandbox_id: str,
+        body: Optional[JSON] = None,
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
         *,
         content_type: str = "application/json",
         **kwargs: Any
     ) -> JSON:
         # pylint: disable=line-too-long
+<<<<<<< HEAD
         """Write Sandbox Exec Stdin.
 
         Write stdin bytes to a running exec. ``offset`` is the number of bytes the
@@ -267110,6 +267558,19 @@ class SandboxesOperations:
         :param exec_id: The ID of the exec session returned by the start stream. Required.
         :type exec_id: str
         :param body: Required.
+=======
+        """Create a Snapshot.
+
+        Start a snapshot of a ready or paused sandbox. The snapshot is created
+        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
+        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
+        on a microVM cell. The snapshot captures the boot disk and memory, not the
+        workspace data disk.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Default value is None.
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
         :type body: JSON
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
@@ -267123,6 +267584,7 @@ class SandboxesOperations:
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+<<<<<<< HEAD
                     "data": bytes("bytes", encoding="utf-8"),  # Optional. Base64-encoded stdin
                       bytes.
                     "eof": bool,  # Optional. When true, close stdin on a pipe exec; on a PTY
@@ -267137,6 +267599,43 @@ class SandboxesOperations:
                       Encoded as a string per protobuf JSON.
                 }
                 # response body for status code(s): 400, 403, 404, 409
+=======
+                    "name": "str",  # Optional. An optional name for the snapshot. 1 to 63
+                      characters: lowercase letters, digits and hyphens.
+                    "ttl": "str"  # Optional. How long to keep the snapshot. When unset, the
+                      platform default applies.
+                }
+
+                # response body for status code(s): 200, 202
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -267147,15 +267646,23 @@ class SandboxesOperations:
         """
 
     @overload
+<<<<<<< HEAD
     async def post_exec_stdin(
         self,
         sandbox_id: str,
         exec_id: str,
         body: IO[bytes],
+=======
+    async def create_snapshot(
+        self,
+        sandbox_id: str,
+        body: Optional[IO[bytes]] = None,
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
         *,
         content_type: str = "application/json",
         **kwargs: Any
     ) -> JSON:
+<<<<<<< HEAD
         """Write Sandbox Exec Stdin.
 
         Write stdin bytes to a running exec. ``offset`` is the number of bytes the
@@ -267167,6 +267674,20 @@ class SandboxesOperations:
         :param exec_id: The ID of the exec session returned by the start stream. Required.
         :type exec_id: str
         :param body: Required.
+=======
+        # pylint: disable=line-too-long
+        """Create a Snapshot.
+
+        Start a snapshot of a ready or paused sandbox. The snapshot is created
+        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
+        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
+        on a microVM cell. The snapshot captures the boot disk and memory, not the
+        workspace data disk.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Default value is None.
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
         :type body: IO[bytes]
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
@@ -267178,12 +267699,44 @@ class SandboxesOperations:
         Example:
             .. code-block:: python
 
+<<<<<<< HEAD
                 # response body for status code(s): 200
                 response == {
                     "offset": "str"  # Optional. Bytes the guest has accepted after this write.
                       Encoded as a string per protobuf JSON.
                 }
                 # response body for status code(s): 400, 403, 404, 409
+=======
+                # response body for status code(s): 200, 202
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -267194,6 +267747,7 @@ class SandboxesOperations:
         """
 
     @distributed_trace_async
+<<<<<<< HEAD
     async def post_exec_stdin(
         self, sandbox_id: str, exec_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
     ) -> JSON:
@@ -267209,6 +267763,26 @@ class SandboxesOperations:
         :param exec_id: The ID of the exec session returned by the start stream. Required.
         :type exec_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
+=======
+    async def create_snapshot(
+        self,
+        sandbox_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Snapshot.
+
+        Start a snapshot of a ready or paused sandbox. The snapshot is created
+        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
+        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
+        on a microVM cell. The snapshot captures the boot disk and memory, not the
+        workspace data disk.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
         :type body: JSON or IO[bytes]
         :return: JSON object
         :rtype: JSON
@@ -267219,6 +267793,7 @@ class SandboxesOperations:
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+<<<<<<< HEAD
                     "data": bytes("bytes", encoding="utf-8"),  # Optional. Base64-encoded stdin
                       bytes.
                     "eof": bool,  # Optional. When true, close stdin on a pipe exec; on a PTY
@@ -267233,6 +267808,43 @@ class SandboxesOperations:
                       Encoded as a string per protobuf JSON.
                 }
                 # response body for status code(s): 400, 403, 404, 409
+=======
+                    "name": "str",  # Optional. An optional name for the snapshot. 1 to 63
+                      characters: lowercase letters, digits and hyphens.
+                    "ttl": "str"  # Optional. How long to keep the snapshot. When unset, the
+                      platform default applies.
+                }
+
+                # response body for status code(s): 200, 202
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -267268,6 +267880,7 @@ class SandboxesOperations:
         if isinstance(body, (IOBase, bytes)):
             _content = body
         else:
+<<<<<<< HEAD
             _json = body
 
         _request = build_sandboxes_post_exec_stdin_request(
@@ -268331,6 +268944,14 @@ class SandboxesOperations:
             _json = body
 
         _request = build_sandboxes_post_files_make_directory_request(
+=======
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_create_snapshot_request(
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
             sandbox_id=sandbox_id,
             content_type=content_type,
             json=_json,
@@ -268349,7 +268970,11 @@ class SandboxesOperations:
 
         response = pipeline_response.http_response
 
+<<<<<<< HEAD
         if response.status_code not in [200, 400, 403, 404, 409]:
+=======
+        if response.status_code not in [200, 202, 400, 403, 404]:
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -268372,6 +268997,25 @@ class SandboxesOperations:
             else:
                 deserialized = None
 
+<<<<<<< HEAD
+=======
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
         if response.status_code == 400:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
@@ -268420,6 +269064,7 @@ class SandboxesOperations:
             else:
                 deserialized = None
 
+<<<<<<< HEAD
         if response.status_code == 409:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
@@ -268436,11 +269081,14 @@ class SandboxesOperations:
             else:
                 deserialized = None
 
+=======
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
         if cls:
             return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
 
         return cast(JSON, deserialized)  # type: ignore
 
+<<<<<<< HEAD
     @overload
     async def post_files_move(
         self,
@@ -269260,6 +269908,8 @@ class SandboxesOperations:
 
 =======
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+>>>>>>> 39449da (feat(sandbox): add snapshot APIs)
 
 class SecurityOperations:
     """
