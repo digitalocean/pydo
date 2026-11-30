@@ -36,7 +36,10 @@ def guard_response(pipeline_response: Any) -> None:
         response.status_code,
     )
     raise build_error(
-        response.status_code, None, message + (": " + body if body else "")
+        response.status_code,
+        None,
+        message + (": " + body if body else ""),
+        response.headers,
     )
 
 

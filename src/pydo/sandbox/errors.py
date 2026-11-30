@@ -32,7 +32,7 @@ class SandboxError(Exception):
         self.status = status
         #: Short stable error id from the API body, such as ``not_found``.
         self.code = code
-        #: ``request_id`` from the error body, for support.
+        #: the request ID (body ``request_id``, else the ``x-request-id`` header), for support.
         self.request_id = request_id
         #: ``Retry-After`` in seconds, when the server sent one.
         self.retry_after = retry_after
@@ -92,10 +92,28 @@ _BY_STATUS = {
 }
 
 
+def _header(headers: Any, name: str) -> Optional[str]:
+    """Reads a response header, ignoring case. ``None`` when it is not there."""
+    if headers is None:
+        return None
+    value = headers.get(name)
+    if value is None:
+        wanted = name.lower()
+        for key in headers:
+            if str(key).lower() == wanted:
+                value = headers[key]
+                break
+    return str(value) if value else None
+
+
 def build_error(
     status: int, body: Any, message: Optional[str] = None, headers: Any = None
 ) -> SandboxError:
-    """Builds the typed error for a status and its ``{id, message, request_id}`` body."""
+    """Builds the typed error for a status and its ``{id, message, request_id}`` body.
+
+    The request ID comes from the body when it has one, and otherwise from the
+    ``x-request-id`` response header, which the API sends on every response.
+    """
     if not isinstance(body, dict):
         body = {}
     retry_after = None
@@ -108,7 +126,7 @@ def build_error(
         body.get("message") or message or "HTTP %s" % status,
         status=status,
         code=body.get("id"),
-        request_id=body.get("request_id"),
+        request_id=body.get("request_id") or _header(headers, "x-request-id"),
         retry_after=retry_after,
     )
 
