@@ -38,32 +38,6 @@ from azure.core.tracing.decorator_async import distributed_trace_async
 from azure.core.utils import case_insensitive_dict
 
 from ...operations._operations import (
-    build_sandboxes_create_command_request,
-    build_sandboxes_create_request,
-    build_sandboxes_create_template_request,
-    build_sandboxes_delete_request,
-    build_sandboxes_delete_template_request,
-    build_sandboxes_get_commands_stream_request,
-    build_sandboxes_get_file_info_request,
-    build_sandboxes_get_files_download_request,
-    build_sandboxes_get_files_exists_request,
-    build_sandboxes_get_request,
-    build_sandboxes_get_template_build_request,
-    build_sandboxes_get_template_request,
-    build_sandboxes_list_commands_request,
-    build_sandboxes_list_files_request,
-    build_sandboxes_list_request,
-    build_sandboxes_list_template_builds_request,
-    build_sandboxes_list_templates_request,
-    build_sandboxes_post_commands_signal_request,
-    build_sandboxes_post_commands_stdin_request,
-    build_sandboxes_post_files_make_directory_request,
-    build_sandboxes_post_files_move_request,
-    build_sandboxes_post_files_remove_request,
-    build_sandboxes_post_files_upload_request,
-    build_sandboxes_post_pause_request,
-    build_sandboxes_post_resume_request,
-    build_sandboxes_update_template_request,
     build_account_get_request,
     build_actions_get_request,
     build_actions_list_request,
@@ -554,14 +528,20 @@ from ...operations._operations import (
     build_inference_upload_batch_file_request,
     build_insights_create_alert_rule_request,
     build_insights_create_dashboard_request,
+    build_insights_create_log_export_destination_request,
+    build_insights_create_log_export_policy_request,
     build_insights_create_notification_channel_request,
     build_insights_delete_alert_rule_request,
     build_insights_delete_dashboard_request,
+    build_insights_delete_log_export_destination_request,
+    build_insights_delete_log_export_policy_request,
     build_insights_delete_notification_channel_request,
     build_insights_get_alert_instance_request,
     build_insights_get_alert_rule_request,
     build_insights_get_dashboard_request,
     build_insights_get_dashboard_schema_request,
+    build_insights_get_log_export_destination_request,
+    build_insights_get_log_export_policy_request,
     build_insights_get_notification_channel_request,
     build_insights_get_prom_label_values_request,
     build_insights_get_prom_labels_request,
@@ -573,6 +553,8 @@ from ...operations._operations import (
     build_insights_list_alert_instances_request,
     build_insights_list_alert_rules_request,
     build_insights_list_dashboards_request,
+    build_insights_list_log_export_destinations_request,
+    build_insights_list_log_export_policies_request,
     build_insights_list_notification_channels_request,
     build_insights_list_resources_request,
     build_insights_post_logs_search_request,
@@ -580,8 +562,12 @@ from ...operations._operations import (
     build_insights_post_traces_search_request,
     build_insights_update_alert_rule_request,
     build_insights_update_dashboard_request,
+    build_insights_update_log_export_destination_request,
+    build_insights_update_log_export_policy_request,
     build_insights_update_notification_channel_request,
     build_insights_update_resource_signals_request,
+    build_insights_validate_log_export_destination_config_request,
+    build_insights_validate_log_export_destination_request,
     build_invoices_get_by_uuid_request,
     build_invoices_get_csv_by_uuid_request,
     build_invoices_get_pdf_by_uuid_request,
@@ -647,6 +633,7 @@ from ...operations._operations import (
     build_microvms_get_console_request,
     build_microvms_get_file_request,
     build_microvms_get_options_request,
+    build_microvms_get_port_forward_request,
     build_microvms_get_request,
     build_microvms_list_request,
     build_microvms_post_pause_request,
@@ -826,6 +813,39 @@ from ...operations._operations import (
     build_reserved_ipv6_delete_request,
     build_reserved_ipv6_get_request,
     build_reserved_ipv6_list_request,
+    build_sandboxes_create_command_request,
+    build_sandboxes_create_exec_request,
+    build_sandboxes_create_request,
+    build_sandboxes_create_snapshot_request,
+    build_sandboxes_create_template_request,
+    build_sandboxes_delete_request,
+    build_sandboxes_delete_snapshot_request,
+    build_sandboxes_delete_template_request,
+    build_sandboxes_get_commands_stream_request,
+    build_sandboxes_get_file_info_request,
+    build_sandboxes_get_files_download_request,
+    build_sandboxes_get_files_exists_request,
+    build_sandboxes_get_request,
+    build_sandboxes_get_snapshot_request,
+    build_sandboxes_get_template_build_request,
+    build_sandboxes_get_template_request,
+    build_sandboxes_list_commands_request,
+    build_sandboxes_list_files_request,
+    build_sandboxes_list_request,
+    build_sandboxes_list_snapshots_request,
+    build_sandboxes_list_template_builds_request,
+    build_sandboxes_list_templates_request,
+    build_sandboxes_post_commands_signal_request,
+    build_sandboxes_post_commands_stdin_request,
+    build_sandboxes_post_exec_resize_request,
+    build_sandboxes_post_exec_stdin_request,
+    build_sandboxes_post_files_make_directory_request,
+    build_sandboxes_post_files_move_request,
+    build_sandboxes_post_files_remove_request,
+    build_sandboxes_post_files_upload_request,
+    build_sandboxes_post_pause_request,
+    build_sandboxes_post_resume_request,
+    build_sandboxes_update_template_request,
     build_security_create_scan_request,
     build_security_create_scan_rule_request,
     build_security_create_secret_request,
@@ -27432,6 +27452,13 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                         "name": "str",  # Required.
                                         "source": "str",  # Required. Known
                                           values are: "oauth" and "tenantSecret".
+                                        "actor": "str",  # Optional. For
+                                          source oauth only: the user_id of the provider connection the
+                                          secret uses, instead of your team's connection for provider.
+                                          Requires naming connections in secrets to be enabled for your
+                                          team. Only a secret with actor can switch to another
+                                          connection on a running session (see the session update
+                                          operation).
                                         "env": bool,  # Optional. Whether the
                                           resolved credential is injected into the guest env. Omitted
                                           means true; false is for mount-only slots (tenantSecret
@@ -27440,18 +27467,24 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           Declared credential requirements. source tenantSecret is
                                           enforced today: value is write-only plaintext, extracted into
                                           Secrets Manager at create and never persisted or returned.
-                                          source oauth requires provider, carries no value, and is
-                                          accepted but not yet enforced. ref is legacy and ignored. env
-                                          false keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          source oauth requires provider and carries no value: at
+                                          session create, the guest environment receives a token from
+                                          your team's connection for provider, or from the connection
+                                          that actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "ref": "str",  # Optional. Declared
                                           credential requirements. source tenantSecret is enforced
                                           today: value is write-only plaintext, extracted into Secrets
                                           Manager at create and never persisted or returned. source
-                                          oauth requires provider, carries no value, and is accepted
-                                          but not yet enforced. ref is legacy and ignored. env false
-                                          keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          oauth requires provider and carries no value: at session
+                                          create, the guest environment receives a token from your
+                                          team's connection for provider, or from the connection that
+                                          actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "value": "str"  # Optional.
                                           Write-only tenantSecret plaintext; never persisted or
                                           returned.
@@ -27857,6 +27890,13 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                         "name": "str",  # Required.
                                         "source": "str",  # Required. Known
                                           values are: "oauth" and "tenantSecret".
+                                        "actor": "str",  # Optional. For
+                                          source oauth only: the user_id of the provider connection the
+                                          secret uses, instead of your team's connection for provider.
+                                          Requires naming connections in secrets to be enabled for your
+                                          team. Only a secret with actor can switch to another
+                                          connection on a running session (see the session update
+                                          operation).
                                         "env": bool,  # Optional. Whether the
                                           resolved credential is injected into the guest env. Omitted
                                           means true; false is for mount-only slots (tenantSecret
@@ -27865,18 +27905,24 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           Declared credential requirements. source tenantSecret is
                                           enforced today: value is write-only plaintext, extracted into
                                           Secrets Manager at create and never persisted or returned.
-                                          source oauth requires provider, carries no value, and is
-                                          accepted but not yet enforced. ref is legacy and ignored. env
-                                          false keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          source oauth requires provider and carries no value: at
+                                          session create, the guest environment receives a token from
+                                          your team's connection for provider, or from the connection
+                                          that actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "ref": "str",  # Optional. Declared
                                           credential requirements. source tenantSecret is enforced
                                           today: value is write-only plaintext, extracted into Secrets
                                           Manager at create and never persisted or returned. source
-                                          oauth requires provider, carries no value, and is accepted
-                                          but not yet enforced. ref is legacy and ignored. env false
-                                          keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          oauth requires provider and carries no value: at session
+                                          create, the guest environment receives a token from your
+                                          team's connection for provider, or from the connection that
+                                          actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "value": "str"  # Optional.
                                           Write-only tenantSecret plaintext; never persisted or
                                           returned.
@@ -28294,6 +28340,13 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                         "name": "str",  # Required.
                                         "source": "str",  # Required. Known
                                           values are: "oauth" and "tenantSecret".
+                                        "actor": "str",  # Optional. For
+                                          source oauth only: the user_id of the provider connection the
+                                          secret uses, instead of your team's connection for provider.
+                                          Requires naming connections in secrets to be enabled for your
+                                          team. Only a secret with actor can switch to another
+                                          connection on a running session (see the session update
+                                          operation).
                                         "env": bool,  # Optional. Whether the
                                           resolved credential is injected into the guest env. Omitted
                                           means true; false is for mount-only slots (tenantSecret
@@ -28302,18 +28355,24 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           Declared credential requirements. source tenantSecret is
                                           enforced today: value is write-only plaintext, extracted into
                                           Secrets Manager at create and never persisted or returned.
-                                          source oauth requires provider, carries no value, and is
-                                          accepted but not yet enforced. ref is legacy and ignored. env
-                                          false keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          source oauth requires provider and carries no value: at
+                                          session create, the guest environment receives a token from
+                                          your team's connection for provider, or from the connection
+                                          that actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "ref": "str",  # Optional. Declared
                                           credential requirements. source tenantSecret is enforced
                                           today: value is write-only plaintext, extracted into Secrets
                                           Manager at create and never persisted or returned. source
-                                          oauth requires provider, carries no value, and is accepted
-                                          but not yet enforced. ref is legacy and ignored. env false
-                                          keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          oauth requires provider and carries no value: at session
+                                          create, the guest environment receives a token from your
+                                          team's connection for provider, or from the connection that
+                                          actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "value": "str"  # Optional.
                                           Write-only tenantSecret plaintext; never persisted or
                                           returned.
@@ -28849,6 +28908,13 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                         "name": "str",  # Required.
                                         "source": "str",  # Required. Known
                                           values are: "oauth" and "tenantSecret".
+                                        "actor": "str",  # Optional. For
+                                          source oauth only: the user_id of the provider connection the
+                                          secret uses, instead of your team's connection for provider.
+                                          Requires naming connections in secrets to be enabled for your
+                                          team. Only a secret with actor can switch to another
+                                          connection on a running session (see the session update
+                                          operation).
                                         "env": bool,  # Optional. Whether the
                                           resolved credential is injected into the guest env. Omitted
                                           means true; false is for mount-only slots (tenantSecret
@@ -28857,18 +28923,24 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           Declared credential requirements. source tenantSecret is
                                           enforced today: value is write-only plaintext, extracted into
                                           Secrets Manager at create and never persisted or returned.
-                                          source oauth requires provider, carries no value, and is
-                                          accepted but not yet enforced. ref is legacy and ignored. env
-                                          false keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          source oauth requires provider and carries no value: at
+                                          session create, the guest environment receives a token from
+                                          your team's connection for provider, or from the connection
+                                          that actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "ref": "str",  # Optional. Declared
                                           credential requirements. source tenantSecret is enforced
                                           today: value is write-only plaintext, extracted into Secrets
                                           Manager at create and never persisted or returned. source
-                                          oauth requires provider, carries no value, and is accepted
-                                          but not yet enforced. ref is legacy and ignored. env false
-                                          keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          oauth requires provider and carries no value: at session
+                                          create, the guest environment receives a token from your
+                                          team's connection for provider, or from the connection that
+                                          actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "value": "str"  # Optional.
                                           Write-only tenantSecret plaintext; never persisted or
                                           returned.
@@ -29525,6 +29597,13 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                         "name": "str",  # Required.
                                         "source": "str",  # Required. Known
                                           values are: "oauth" and "tenantSecret".
+                                        "actor": "str",  # Optional. For
+                                          source oauth only: the user_id of the provider connection the
+                                          secret uses, instead of your team's connection for provider.
+                                          Requires naming connections in secrets to be enabled for your
+                                          team. Only a secret with actor can switch to another
+                                          connection on a running session (see the session update
+                                          operation).
                                         "env": bool,  # Optional. Whether the
                                           resolved credential is injected into the guest env. Omitted
                                           means true; false is for mount-only slots (tenantSecret
@@ -29533,18 +29612,24 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           Declared credential requirements. source tenantSecret is
                                           enforced today: value is write-only plaintext, extracted into
                                           Secrets Manager at create and never persisted or returned.
-                                          source oauth requires provider, carries no value, and is
-                                          accepted but not yet enforced. ref is legacy and ignored. env
-                                          false keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          source oauth requires provider and carries no value: at
+                                          session create, the guest environment receives a token from
+                                          your team's connection for provider, or from the connection
+                                          that actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "ref": "str",  # Optional. Declared
                                           credential requirements. source tenantSecret is enforced
                                           today: value is write-only plaintext, extracted into Secrets
                                           Manager at create and never persisted or returned. source
-                                          oauth requires provider, carries no value, and is accepted
-                                          but not yet enforced. ref is legacy and ignored. env false
-                                          keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          oauth requires provider and carries no value: at session
+                                          create, the guest environment receives a token from your
+                                          team's connection for provider, or from the connection that
+                                          actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "value": "str"  # Optional.
                                           Write-only tenantSecret plaintext; never persisted or
                                           returned.
@@ -29957,6 +30042,13 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                         "name": "str",  # Required.
                                         "source": "str",  # Required. Known
                                           values are: "oauth" and "tenantSecret".
+                                        "actor": "str",  # Optional. For
+                                          source oauth only: the user_id of the provider connection the
+                                          secret uses, instead of your team's connection for provider.
+                                          Requires naming connections in secrets to be enabled for your
+                                          team. Only a secret with actor can switch to another
+                                          connection on a running session (see the session update
+                                          operation).
                                         "env": bool,  # Optional. Whether the
                                           resolved credential is injected into the guest env. Omitted
                                           means true; false is for mount-only slots (tenantSecret
@@ -29965,18 +30057,24 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           Declared credential requirements. source tenantSecret is
                                           enforced today: value is write-only plaintext, extracted into
                                           Secrets Manager at create and never persisted or returned.
-                                          source oauth requires provider, carries no value, and is
-                                          accepted but not yet enforced. ref is legacy and ignored. env
-                                          false keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          source oauth requires provider and carries no value: at
+                                          session create, the guest environment receives a token from
+                                          your team's connection for provider, or from the connection
+                                          that actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "ref": "str",  # Optional. Declared
                                           credential requirements. source tenantSecret is enforced
                                           today: value is write-only plaintext, extracted into Secrets
                                           Manager at create and never persisted or returned. source
-                                          oauth requires provider, carries no value, and is accepted
-                                          but not yet enforced. ref is legacy and ignored. env false
-                                          keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          oauth requires provider and carries no value: at session
+                                          create, the guest environment receives a token from your
+                                          team's connection for provider, or from the connection that
+                                          actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "value": "str"  # Optional.
                                           Write-only tenantSecret plaintext; never persisted or
                                           returned.
@@ -30397,6 +30495,13 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                         "name": "str",  # Required.
                                         "source": "str",  # Required. Known
                                           values are: "oauth" and "tenantSecret".
+                                        "actor": "str",  # Optional. For
+                                          source oauth only: the user_id of the provider connection the
+                                          secret uses, instead of your team's connection for provider.
+                                          Requires naming connections in secrets to be enabled for your
+                                          team. Only a secret with actor can switch to another
+                                          connection on a running session (see the session update
+                                          operation).
                                         "env": bool,  # Optional. Whether the
                                           resolved credential is injected into the guest env. Omitted
                                           means true; false is for mount-only slots (tenantSecret
@@ -30405,18 +30510,24 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           Declared credential requirements. source tenantSecret is
                                           enforced today: value is write-only plaintext, extracted into
                                           Secrets Manager at create and never persisted or returned.
-                                          source oauth requires provider, carries no value, and is
-                                          accepted but not yet enforced. ref is legacy and ignored. env
-                                          false keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          source oauth requires provider and carries no value: at
+                                          session create, the guest environment receives a token from
+                                          your team's connection for provider, or from the connection
+                                          that actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "ref": "str",  # Optional. Declared
                                           credential requirements. source tenantSecret is enforced
                                           today: value is write-only plaintext, extracted into Secrets
                                           Manager at create and never persisted or returned. source
-                                          oauth requires provider, carries no value, and is accepted
-                                          but not yet enforced. ref is legacy and ignored. env false
-                                          keeps the resolved value out of the guest environment
-                                          (mount-only slots).
+                                          oauth requires provider and carries no value: at session
+                                          create, the guest environment receives a token from your
+                                          team's connection for provider, or from the connection that
+                                          actor names, and session create fails if that connection
+                                          isn't connected. ref is legacy and ignored. env false keeps
+                                          the resolved value out of the guest environment (mount-only
+                                          slots).
                                         "value": "str"  # Optional.
                                           Write-only tenantSecret plaintext; never persisted or
                                           returned.
@@ -30787,6 +30898,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX", "AGENT_KIND_LANGGRAPH",
                               and "AGENT_KIND_CREWAI".
                             "config_diff": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -30801,18 +30929,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -30833,7 +31021,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "config_drifted": bool,  # Optional. True when the running
                               config differs from the manifest the session was created from, for
                               example after a successful PATCH with ``manifest_yaml``. Omitted when
-                              false.
+                              false. ``config_diff`` doesn't cover every kind of drift: after an update
+                              that only switched an OAuth connection, ``config_drifted`` is true and
+                              ``config_diff`` is omitted. ``manifest`` shows the new ``actor``.
                             "config_id": "str",  # Optional. Durable Environment Config
                               UUID the session was created from (inline manifests persist a config too,
                               named after the session). Persisted and returned on create/get/list;
@@ -30860,6 +31050,48 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "str": {}  # Optional. The effective manifest of the
                                   session. Present only when ``config_drifted`` is true. Never contains
                                   secret values.
+                            },
+                            "mutability": {
+                                "custom_tools": bool,  # A live update can add,
+                                  modify, or remove a custom MCP server ("" ``name`` and ``url``"" ) in
+                                  the ``tools`` section. It also needs ``tools``. The agent restarts
+                                  when the change alters its environment. A session reads ``false``
+                                  until its agent's custom-server update is supported, and keeps
+                                  reading ``false`` after that if it was created earlier. A server with
+                                  ``auth`` that is added, moved to another ``url``"" , or given another
+                                  secret slot must carry its secret's value in the same request, or use
+                                  a URL-bound secret whose ``url`` covers the server's ``url`` (""
+                                  ``400`` otherwise). A new server host under an egress allowlist also
+                                  needs ``egress``. Required.
+                                "egress": bool,  # A live update can change the
+                                  ``egress`` section: the destinations the session can reach. Required.
+                                "env": bool,  # A live update can change ``env`` keys
+                                  other than the model keys. A patch that changes both needs both.
+                                  Required.
+                                "model": bool,  # The session's model can be changed,
+                                  through ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own
+                                  endpoint, the env key that endpoint reads its model from. Independent
+                                  of ``env``. Required.
+                                "permissions": bool,  # A live update can change
+                                  ``permissions``"" : the default and the rules of the types the
+                                  session's agent enforces live. ``filesystem`` and ``network`` never
+                                  change on a running session. Required.
+                                "secrets": bool,  # A live update can change the
+                                  ``secrets`` section. Required.
+                                "skills": bool,  # A live update can change the
+                                  ``skills`` section, the inline skill list, which is replaced as a
+                                  whole. Only claude-code, codex and opencode can reload skills live. A
+                                  session reads ``false`` until its agent's live skill update is
+                                  supported, and keeps reading ``false`` after that if it was created
+                                  earlier. While skills updates are enabled team by team, a team that
+                                  has them can also change the skills of a claude-code, codex, or
+                                  opencode session that reads ``false``"" , unless the session was
+                                  created before this field existed. Required.
+                                "system_prompt": bool,  # The session's standing
+                                  instruction can be replaced by a live update. Required.
+                                "tools": bool  # A live update can change the
+                                  ``tools`` section: the Action Gateway ("" ``do.actions``"" ) entries.
+                                  A custom MCP server also needs ``custom_tools``. Required.
                             },
                             "name": "str",  # Optional. User-assignable display name,
                               unique per team among non-terminal sessions. Usable in place of
@@ -30921,6 +31153,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "SESSION_STATUS_LOCKED".
                             "update": {
                                 "changes": {
+                                    "egress": {
+                                        "added": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ],
+                                        "mode": "str",  # Optional. The new
+                                          egress mode. Present only when the mode changed. Known values
+                                          are: "allowlist", "unrestricted", and "deny_all".
+                                        "removed": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ]
+                                    },
                                     "env": {
                                         "added": [
                                             "str"  # Optional. Names of
@@ -30938,21 +31187,82 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                               section.
                                         ]
                                     },
+                                    "permissions": {
+                                        "default": "str",  # Optional. The
+                                          new default action ("" ``allow``"" , ``ask``"" , or
+                                          ``deny``"" ), when it changed. Empty when the default was
+                                          removed.
+                                        "rules": {
+                                            "added": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "changed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "removed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ]
+                                        }
+                                    },
                                     "secrets": {
                                         "added": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "changed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "removed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
+                                        ]
+                                    },
+                                    "skills": {
+                                        "added": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
                                         ]
                                     },
                                     "tools": {
@@ -31002,7 +31312,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "state": "str",  # Optional. State of a session
                                   settings update. `APPLYING`: in progress. `APPLIED`: live.
                                   `APPLIED_RESTARTED`: live, and the agent was restarted to apply it
-                                  (`env` and `secrets` changes). `FAILED`: the update did not take
+                                  (`env` and plain secret changes). `FAILED`: the update did not take
                                   effect; see ``reverted`` and ``detail``. Known values are:
                                   "APPLYING", "APPLIED", "APPLIED_RESTARTED", and "FAILED".
                                 "update_id": "str",  # Optional. The most recent
@@ -31346,6 +31656,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX", "AGENT_KIND_LANGGRAPH",
                               and "AGENT_KIND_CREWAI".
                             "config_diff": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -31360,18 +31687,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -31392,7 +31779,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "config_drifted": bool,  # Optional. True when the running
                               config differs from the manifest the session was created from, for
                               example after a successful PATCH with ``manifest_yaml``. Omitted when
-                              false.
+                              false. ``config_diff`` doesn't cover every kind of drift: after an update
+                              that only switched an OAuth connection, ``config_drifted`` is true and
+                              ``config_diff`` is omitted. ``manifest`` shows the new ``actor``.
                             "config_id": "str",  # Optional. Durable Environment Config
                               UUID the session was created from (inline manifests persist a config too,
                               named after the session). Persisted and returned on create/get/list;
@@ -31419,6 +31808,48 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "str": {}  # Optional. The effective manifest of the
                                   session. Present only when ``config_drifted`` is true. Never contains
                                   secret values.
+                            },
+                            "mutability": {
+                                "custom_tools": bool,  # A live update can add,
+                                  modify, or remove a custom MCP server ("" ``name`` and ``url``"" ) in
+                                  the ``tools`` section. It also needs ``tools``. The agent restarts
+                                  when the change alters its environment. A session reads ``false``
+                                  until its agent's custom-server update is supported, and keeps
+                                  reading ``false`` after that if it was created earlier. A server with
+                                  ``auth`` that is added, moved to another ``url``"" , or given another
+                                  secret slot must carry its secret's value in the same request, or use
+                                  a URL-bound secret whose ``url`` covers the server's ``url`` (""
+                                  ``400`` otherwise). A new server host under an egress allowlist also
+                                  needs ``egress``. Required.
+                                "egress": bool,  # A live update can change the
+                                  ``egress`` section: the destinations the session can reach. Required.
+                                "env": bool,  # A live update can change ``env`` keys
+                                  other than the model keys. A patch that changes both needs both.
+                                  Required.
+                                "model": bool,  # The session's model can be changed,
+                                  through ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own
+                                  endpoint, the env key that endpoint reads its model from. Independent
+                                  of ``env``. Required.
+                                "permissions": bool,  # A live update can change
+                                  ``permissions``"" : the default and the rules of the types the
+                                  session's agent enforces live. ``filesystem`` and ``network`` never
+                                  change on a running session. Required.
+                                "secrets": bool,  # A live update can change the
+                                  ``secrets`` section. Required.
+                                "skills": bool,  # A live update can change the
+                                  ``skills`` section, the inline skill list, which is replaced as a
+                                  whole. Only claude-code, codex and opencode can reload skills live. A
+                                  session reads ``false`` until its agent's live skill update is
+                                  supported, and keeps reading ``false`` after that if it was created
+                                  earlier. While skills updates are enabled team by team, a team that
+                                  has them can also change the skills of a claude-code, codex, or
+                                  opencode session that reads ``false``"" , unless the session was
+                                  created before this field existed. Required.
+                                "system_prompt": bool,  # The session's standing
+                                  instruction can be replaced by a live update. Required.
+                                "tools": bool  # A live update can change the
+                                  ``tools`` section: the Action Gateway ("" ``do.actions``"" ) entries.
+                                  A custom MCP server also needs ``custom_tools``. Required.
                             },
                             "name": "str",  # Optional. User-assignable display name,
                               unique per team among non-terminal sessions. Usable in place of
@@ -31480,6 +31911,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "SESSION_STATUS_LOCKED".
                             "update": {
                                 "changes": {
+                                    "egress": {
+                                        "added": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ],
+                                        "mode": "str",  # Optional. The new
+                                          egress mode. Present only when the mode changed. Known values
+                                          are: "allowlist", "unrestricted", and "deny_all".
+                                        "removed": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ]
+                                    },
                                     "env": {
                                         "added": [
                                             "str"  # Optional. Names of
@@ -31497,21 +31945,82 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                               section.
                                         ]
                                     },
+                                    "permissions": {
+                                        "default": "str",  # Optional. The
+                                          new default action ("" ``allow``"" , ``ask``"" , or
+                                          ``deny``"" ), when it changed. Empty when the default was
+                                          removed.
+                                        "rules": {
+                                            "added": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "changed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "removed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ]
+                                        }
+                                    },
                                     "secrets": {
                                         "added": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "changed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "removed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
+                                        ]
+                                    },
+                                    "skills": {
+                                        "added": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
                                         ]
                                     },
                                     "tools": {
@@ -31561,7 +32070,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "state": "str",  # Optional. State of a session
                                   settings update. `APPLYING`: in progress. `APPLIED`: live.
                                   `APPLIED_RESTARTED`: live, and the agent was restarted to apply it
-                                  (`env` and `secrets` changes). `FAILED`: the update did not take
+                                  (`env` and plain secret changes). `FAILED`: the update did not take
                                   effect; see ``reverted`` and ``detail``. Known values are:
                                   "APPLYING", "APPLIED", "APPLIED_RESTARTED", and "FAILED".
                                 "update_id": "str",  # Optional. The most recent
@@ -31813,6 +32322,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -31827,18 +32351,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -31858,7 +32439,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -31885,6 +32469,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -31943,6 +32567,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -31957,18 +32598,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -32014,7 +32715,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -32145,6 +32846,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -32159,18 +32875,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -32190,7 +32963,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -32217,6 +32993,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -32275,6 +33091,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -32289,18 +33122,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -32346,7 +33239,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -32497,6 +33390,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -32511,18 +33419,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -32542,7 +33507,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -32569,6 +33537,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -32627,6 +33635,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -32641,18 +33666,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -32698,7 +33783,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -33321,7 +34406,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 403, 404, 423
+                # response body for status code(s): 403, 404, 423, 429
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -33341,7 +34426,6 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                 Type[HttpResponseError],
                 lambda response: ClientAuthenticationError(response=response),
             ),
-            429: HttpResponseError,
             500: HttpResponseError,
         }
         error_map.update(kwargs.pop("error_map", {}) or {})
@@ -33368,7 +34452,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [204, 403, 404, 423]:
+        if response.status_code not in [204, 403, 404, 423, 429]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -33435,6 +34519,25 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
             else:
                 deserialized = None
 
+        if response.status_code == 429:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+            response_headers["Retry-After"] = self._deserialize(
+                "int", response.headers.get("Retry-After")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
         if cls:
             return cls(pipeline_response, deserialized, response_headers)  # type: ignore
 
@@ -33476,6 +34579,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -33490,18 +34608,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -33521,7 +34696,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -33548,6 +34726,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -33606,6 +34824,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -33620,18 +34855,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -33677,7 +34972,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -33861,32 +35156,292 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
              - What it changes
              - Agent restart
            * - ``tools``
-             - The session's Action Gateway tools (\\ ``do.actions`` entries). Custom MCP servers can't
-        be changed.
-             - No
+             - The session's Action Gateway tools (\\ ``do.actions`` entries). Custom MCP servers too,
+        where the session's ``mutability.custom_tools`` is ``true``.
+             - No (LangGraph: yes). A custom MCP server change: when it alters the agent's environment
            * - ``env``
              - Environment variables (name and value).
              - Yes
            * - ``env.HARNESS_INFERENCE_MODEL``
              - The model, for sessions that use DigitalOcean Serverless Inference.
              - Yes
+           * - ``env.MODEL``\\ , ``env.OPENAI_MODEL``\\ , ``env.ANTHROPIC_MODEL``
+             - The model, for sessions that use their own OpenAI-compatible or Anthropic endpoint.
+             - Yes
            * - ``secrets``
              - Plain secrets (name and value).
              - Yes
+           * - ``secrets`` (URL-bound)
+             - URL-bound secrets: value, ``url``\\ , and ``scheme``.
+             - No
+           * - ``secrets`` (OAuth)
+             - The provider connection an OAuth secret uses (\\ ``actor``\\ ).
+             - Yes
+           * - ``egress``
+             - The hosts and IP addresses the session can reach (\\ ``allow_hosts`` and ``allow_ips``\\
+        ).
+             - No
+           * - ``permissions``
+             - The permission policy: the default action and the full rules list. What can change
+        depends on the agent; see below.
+             - No (LangGraph: yes for ``do.actions`` rules or ``default``\\ )
+           * - ``skills``
+             - The full list of inline skills. Supported on ``claude-code``\\ , ``codex``\\ , and
+        ``opencode``\\ ; see below.
+             - No
 
 
         Sections you omit are not changed. Each section you include replaces that section in full; see
         ``manifest_yaml`` for the exact rules.
 
-        The only way to change a session's model is to set ``HARNESS_INFERENCE_MODEL`` in ``env``. This
-        works only for sessions that were created with a DigitalOcean Serverless Inference model;
-        sessions that use a third-party model provider can't change their model. A top-level ``model``
-        section returns ``400``.
+        Changing the model
+        ^^^^^^^^^^^^^^^^^^
 
-        The following can't be changed on an existing session: custom MCP servers (\\ ``422``\\ ),
-        egress rules,
-        GitHub OAuth connections, URL-bound secrets, platform-managed model keys, and ``permissions``
-        (\\ ``400``\\ ). To use a different custom MCP server, create a new session.
+        You change a session's model through ``env``\\ ; a top-level ``model`` section returns ``400``.
+        The key
+        to set depends on the model endpoint the session was created with:
+
+        .. list-table::
+           :header-rows: 1
+
+           * - Session created with
+             - Model endpoint
+             - ``env`` key that sets the model
+           * - ``HARNESS_INFERENCE_MODEL``\\ , and none of the keys below
+             - DigitalOcean Serverless Inference
+             - ``HARNESS_INFERENCE_MODEL``
+           * - ``OPENAI_BASE_URL``
+             - Your OpenAI-compatible endpoint
+             - ``MODEL``\\ , or ``OPENAI_MODEL``
+           * - ``ANTHROPIC_BASE_URL``\\ , or an ``ANTHROPIC_API_KEY`` secret
+             - Your Anthropic endpoint, or the Anthropic API
+             - ``ANTHROPIC_MODEL``\\ , or ``MODEL``
+
+
+        A session keeps the model endpoint it was created with. Its provider and base URL can't be
+        changed (\\ ``422``\\ ). The provider API key (\\ ``OPENAI_API_KEY`` or ``ANTHROPIC_API_KEY``\\
+        ) can be rotated
+        but not added, removed, or moved to another URL or scheme (\\ ``422``\\ ). See
+        ``manifest_yaml`` for the
+        rules.
+
+        The following can't be changed on an existing session: the egress VPC (\\ ``vpc_uuid`` and
+        ``subnet_uuid``\\ , ``422``\\ ) and platform-managed model keys. To use a different VPC, create
+        a new
+        session.
+
+        Custom MCP servers
+        ^^^^^^^^^^^^^^^^^^
+
+        A custom MCP server (\\ ``name`` and ``url``\\ ) in ``tools`` can be added, modified, or
+        removed on a running
+        session only where the session's ``mutability.custom_tools`` is ``true``\\ , and
+        ``mutability.tools`` is
+        ``true`` too. Read ``mutability`` from the session (\\ ``GET
+        /v2/agents/sessions/{session_id}``\\ ). Where
+        ``custom_tools`` is ``false``\\ , the request returns ``409`` and the message ends with
+        ``(update_unsupported)``. The flag is ``false`` for every agent until its custom-server update
+        is
+        supported, and a session created before an agent was enabled keeps reading ``false``\\ ; create
+        a new
+        session to change its custom MCP servers.
+
+        Include the session's other custom MCP servers exactly as they are, because ``tools`` replaces
+        the
+        whole list. The agent restarts when the change alters its environment (a server added, removed
+        or
+        moved, or a changed credential), and the update then ends ``APPLIED_RESTARTED``. A change that
+        doesn't, such as editing the ``tools`` allowlist of an existing server, ends ``APPLIED``.
+
+        A server with ``auth`` that is added, moved to another ``url``\\ , or given another secret slot
+        must carry
+        its credential in the same request, so a credential never goes to a destination the request did
+        not name. Either send the secret's value in ``secrets`` (a plain secret), or use a URL-bound
+        secret
+        whose ``url`` covers the server's URL: the same host, a path prefix of the server's path, and
+        the
+        default port. A URL-bound secret needs that coverage even when you send its value. Otherwise
+        the
+        request returns ``400``. A server whose ``url`` differs only in the case of the scheme or host
+        is the
+        same server. A new server host under an egress allowlist also needs ``mutability.egress`` to be
+        ``true``.
+
+        Switching an OAuth connection
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+        An OAuth secret that names a provider connection with ``actor`` can move to another connection
+        of
+        the same provider while the session runs. ``actor`` is the connection's ``user_id``\\ ; see
+        `\\ ``GET /v2/harness-runtime/auth/{provider}/connections``
+        <#operation/harness_list_provider_connections>`_.
+        Send the secret with ``source``\\ , ``provider``\\ , and the new ``actor``\\ , and keep every
+        other secret as
+        ``{}``. Leaving out ``provider`` or ``actor`` returns ``400``. See ``manifest_yaml`` for an
+        example.
+
+        The platform first checks that you can use the new connection: it must be active and owned by
+        you. Another team member's connection returns ``400``\\ , even when it is active. Switching
+        back to
+        the connection the agent config names skips this check, so any team member can do it. If the
+        platform can't reach its connection service to check, the request returns ``503``\\ ; retry it.
+        The
+        platform then gives the session that connection's token and restarts the agent, so the next
+        ``git`` operation uses the new connection. Sending the connection the secret already uses
+        returns
+        ``200`` with ``outcome`` set to ``UNCHANGED``.
+
+        The switch applies to this session only:
+
+
+        * New sessions from the same agent config still start on the connection the config names.
+        * A rollback, or a fork from a checkpoint, uses the connection the session had when the
+          checkpoint was taken.
+        * The switch changes only the token in the session. Action Gateway tools (\\ ``do.actions``
+        entries)
+          keep using the connection Action Gateway picks for the session, so ``git`` and those tools
+        can
+          act as different accounts.
+        * A token the agent already read stays valid with the provider until the old connection is
+          revoked.
+
+        Switching OAuth connections must be enabled for your team (\\ ``403`` otherwise). The following
+        still require a new session (\\ ``422``\\ ): adding or removing an OAuth secret, changing its
+        provider,
+        and switching an OAuth secret that was created without ``actor``.
+
+        URL-bound secrets and egress
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+        URL-bound secret and ``egress`` changes take effect on the session's next outbound connection.
+        An update that changes only URL-bound secrets and ``egress`` doesn't restart the agent and ends
+        in
+        ``APPLIED``. Connections that are already open stay open, including connections to a host that
+        the update removed.
+
+        These updates have the following additional requirements:
+
+
+        * URL-bound secret and egress updates must be enabled for your team. Otherwise, the request
+          returns ``403``.
+        * The session must have been created with a URL-bound secret or an egress allowlist. A session
+          created with unrestricted egress and no URL-bound secrets can't gain either one: the update
+          ends in ``FAILED`` with ``error`` set to ``requires_new_session``.
+        * Changing ``egress``\\ , or adding a URL-bound secret for a host the session can't reach yet,
+          requires that the session's agent runtime supports egress updates. Sessions created before
+          egress updates were available don't support them (\\ ``409``\\ ).
+
+        See ``manifest_yaml`` for the format of each change.
+
+        Changing permissions
+        ^^^^^^^^^^^^^^^^^^^^
+
+        ``permissions`` replaces the whole policy: ``default`` and the full ``rules`` list. A rule you
+        leave
+        out is removed. Use the same fields as when you create the session. ``permissions: {}`` removes
+        the policy, so the agent goes back to its built-in default, as long as every rule it removes is
+        one the agent can change (see below). ``permissions: null`` returns ``400``.
+
+        Rules are checked in the order you list them, and the last rule that matches wins. The order is
+        part of the policy, so moving a rule counts as a change and is applied like any other.
+
+        The agent is not restarted; the new rules apply from its next tool call once the update is
+        ``APPLIED``. On ``langgraph``\\ , a change to ``do.actions/<tool>`` rules or ``default``
+        restarts the
+        agent, as a ``tools`` change does.
+
+        Only sessions created after live permissions updates were released can change ``permissions``.
+        An older session returns ``409``\\ ; create a new session instead.
+
+        What can change depends on the session's agent:
+
+
+        * ``claude-code``\\ , ``opencode``\\ : ``default`` and ``bash``\\ , ``file.read``\\ ,
+        ``file.write``\\ , ``mcp``\\ , and
+          ``do.actions/<tool>`` rules, with ``allow``\\ , ``ask``\\ , or ``deny``.
+        * ``openhands``\\ : ``default`` and ``bash``\\ , ``file.read``\\ , ``file.write``\\ , and
+        ``web.fetch`` rules. Not
+          ``mcp`` or ``do.actions/<tool>`` rules. While the session uses ``do.actions`` tools,
+        ``default``
+          can't change: the change would move the session to a new Action Gateway endpoint, which
+          ``openhands`` can't pick up while running.
+        * ``codex``\\ : ``default`` and ``bash`` and ``do.actions/<tool>`` rules, with ``allow``\\ ,
+        ``ask``\\ , or ``deny``.
+          Not ``file.read``\\ , ``file.write``\\ , ``web.fetch``\\ , or ``mcp`` rules.
+        * ``hermes``\\ , ``langgraph``\\ : ``do.actions/<tool>`` rules with ``allow`` or ``deny``\\ ,
+        and ``default`` set to
+          ``allow`` or ``deny``. Not ``ask``\\ , and no other rule types.
+        * ``crewai``\\ , ``cursor``\\ , and any other agent: nothing.
+
+        ``permissions.filesystem`` and ``permissions.network`` can't be changed on any agent. If your
+        ``permissions`` section leaves them out, the session keeps the ones it has; if it sets them to
+        something different, the request returns ``409``.
+
+        Only the differences from the current policy are checked: rules you add, remove, change, or
+        move, and a changed ``default``. Rules you keep as they are never cause a refusal. A removed
+        rule
+        is checked like an added one, so a rule of a type the agent can't change can't be removed
+        either: every ``permissions`` section you send has to keep it, and ``permissions: {}`` returns
+        ``409`` while the policy has one. For example, ``{}`` returns ``409`` on a ``codex`` session
+        with a
+        ``file.read`` rule, or on a ``hermes`` session with a ``bash`` rule.
+
+        If any change can't be applied on the session's agent, the request returns ``409`` and nothing
+        is
+        applied, including changes to other sections. The error message names the unsupported changes
+        and what the agent can change. Remove them and send the update again. For example:
+
+        .. code-block::
+
+           permissions can't change live on hermes for: bash rule "rm -rf *" (only do.actions
+        allow/deny rules and an allow or deny default action can change on this agent). Remove these
+        changes and send the update again (update_unsupported)
+
+        If the agent itself refuses a change after the request is accepted, the update ends ``FAILED``
+        with ``session.update.reverted`` set to ``true``\\ , and ``session.update.detail`` says to
+        remove the
+        permission changes the agent can't take and send the update again.
+
+        Changing skills
+        ^^^^^^^^^^^^^^^
+
+        ``skills`` replaces the session's whole list of inline skills. Send every skill the session
+        should keep, with the same fields as when you create the session: ``name``\\ ,
+        ``description``\\ ,
+        ``instructions``\\ , and optionally ``license``\\ , ``metadata``\\ , and ``allowed_tools``. A
+        skill you leave
+        out is removed. ``skills: []`` removes every skill, and ``skills: null`` returns ``400``. The
+        list is
+        checked with the same rules and limits as at session creation: at most 32 skills, and at most
+        512 KiB for all skills together (\\ ``400`` otherwise). ``manifest_yaml`` itself can be at most
+        1 MiB
+        and the request body at most 2 MiB (\\ ``413`` otherwise). The same skills in a different order
+        are
+        not a change.
+
+        The agent is not restarted, so the conversation continues. The agent reloads its skills, and
+        the new list is in use once the update is ``APPLIED``. ``session.update.changes.skills`` names
+        the
+        skills added, removed, or changed, never their content.
+
+        Changing ``skills`` is supported on ``claude-code``\\ , ``codex``\\ , and ``opencode``
+        sessions. On any other
+        agent, or on a session created before live updates were available, a manifest with a ``skills``
+        section returns ``409``\\ , even if the list matches the session's skills. Changing ``skills``
+        must be
+        enabled for your team (see Requirements below).
+
+        If the agent refuses the new skills after the request is accepted, the update ends ``FAILED``
+        with ``error`` set to ``update_failed`` and ``session.update.reverted`` set to ``true``\\ , and
+        the
+        session keeps its previous skills. This happens when a skill has the same name as one the
+        session's repository already provides: rename the skill and send the update again on the same
+        session. Only when the session's agent can't reload skills while it runs does the update end
+        with ``error`` set to ``requires_new_session``. If the same update also changes
+        ``permissions``\\ , the platform can't tell which of the two the agent refused: the update ends
+        ``FAILED`` with ``error`` set to ``update_failed``\\ , and sending the ``permissions`` and
+        ``skills`` changes
+        as separate updates shows which one the agent can't take.
 
         Tracking an update
         ^^^^^^^^^^^^^^^^^^
@@ -33908,8 +35463,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
            * ``FAILED``\\ : the update did not take effect. ``session.update.detail`` explains why, and
              ``session.update.reverted`` is ``true`` if the previous settings were restored.
 
-        Tool updates usually finish within a few seconds. Updates to ``env`` (including the model) or
-        ``secrets`` restart the agent and can take up to about two minutes.
+        Tool, URL-bound secret, ``egress``\\ , ``permissions``\\ , and ``skills`` updates usually
+        finish within a
+        few seconds, except on ``langgraph``\\ , where a ``tools`` update or a ``permissions`` change
+        to
+        ``default`` or ``do.actions/<tool>`` rules restarts the agent. Updates to ``env`` (including
+        the
+        model) or plain secrets, and OAuth connection switches, restart the agent and can take up to
+        about two minutes.
 
         If the request matches the session's current settings, it returns ``200`` with ``outcome`` set
         to
@@ -33940,8 +35501,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         balance,
           and a destroyed or failed session. A locked session returns ``423``.
         * The session must be idle: no agent turn running and no approval pending (\\ ``409``\\ ).
-        * Session settings updates must be enabled for your team.
-        * Not every agent runtime supports every section. An unsupported change returns ``409``.
+        * Session settings updates must be enabled for your team. Changing ``permissions`` must also be
+          enabled for your team; if it isn't, a request whose manifest includes a ``permissions``
+          section returns ``403``\\ , even if the section matches the session's policy. Likewise,
+        changing
+          ``skills`` must be enabled for your team; if it isn't, a request whose manifest includes a
+          ``skills`` section returns ``403``\\ , even if the list matches the session's skills.
+        * Not every agent runtime supports every section, or every ``permissions`` change (see Changing
+          permissions above). An unsupported change returns ``409``\\ , and nothing is applied.
 
         :param session_id: The session UUID. Required.
         :type session_id: str
@@ -33963,40 +35530,142 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                       string, that holds only the sections to change. Can't be combined with
                       ``resume_on_topoff``. Requires session settings updates to be enabled for your
                       team ("" ``403`` otherwise).  Supported sections are ``tools``"" , ``env``"" ,
-                      and ``secrets``. Sections you omit are not changed. Any other top-level key
-                      returns ``400``"" , including ``model`` (to change the model, set
-                      ``HARNESS_INFERENCE_MODEL`` in ``env``"" ) and ``permissions`` (can't be changed
-                      on an existing session).  Each section you include replaces that section in full:
-                      * ``tools``"" : the complete list of tools for the session. Only Action Gateway
-                      tools   ("" ``do.actions`` entries) can be added, removed, or changed. Custom MCP
-                      servers can't be   changed on an existing session: include the session's current
-                      custom MCP servers   exactly as they are. Adding, removing, or changing one
-                      returns ``422``. To remove all Action Gateway tools from a session that has no
-                      custom   MCP servers, send ``tools: []``. ``tools: null`` returns ``400``. *
-                      ``env``"" : the complete set of environment variables, as name-value pairs. A
-                      variable you   leave out is removed. ``env: {}`` removes all variables; ``env:
-                      null`` returns ``400``. * ``secrets``"" : the complete set of secrets, as
-                      name-value pairs. A secret you leave out is   removed. For each secret, set the
-                      value to a string to add or rotate it, or to ``{}`` to   keep its current value.
-                      A ``null`` value returns ``400``.  **Changing the model.** The only way to change
-                      a session's model is through ``env``. Set ``HARNESS_INFERENCE_MODEL`` to a
-                      DigitalOcean Serverless Inference model ID, or to ``router:<name>`` for an
-                      inference router. This works only on sessions created with
-                      ``HARNESS_INFERENCE_MODEL`` set and without their own inference endpoint. Adding,
-                      removing, or changing the key on any other session, or moving a session to its
-                      own endpoint, returns ``422``. A malformed value (empty, multi-line, or over 256
-                      bytes) returns ``400``. Whether the model exists is not checked when you send the
-                      request; an unknown model fails on the agent's next turn.  **Reserved keys.**
-                      ``HARNESS_INFERENCE_API_KEY`` and ``HARNESS_INFERENCE_BASE_URL`` are managed by
-                      the platform: include them with their current values, or the request returns
-                      ``422``. Framework keys can't be changed either ("" ``422``"" ). Secrets that are
-                      not plain values (such as URL-bound or OAuth secrets) can't be changed on an
-                      existing session ("" ``422``"" ).  Example that changes the model, keeps one
-                      secret, and rotates another. Because each section is a full replacement, the
-                      example assumes the session has no other env variables or secrets:  ..
-                      code-block:: yaml     env:      HARNESS_INFERENCE_MODEL: llama3.3-70b-instruct
-                      LOG_LEVEL: info    secrets:      GITHUB_TOKEN: {}      JIRA_API_TOKEN:
-                      new-token-value.
+                      ``secrets``"" , ``egress``"" , ``permissions``"" , and ``skills``. Sections you
+                      omit are not changed. Any other top-level key returns ``400``"" , including
+                      ``model`` (set the model in ``env`` instead; see **Changing the model**"" ).
+                      Each section you include replaces that section in full:   * ``tools``"" : the
+                      complete list of tools for the session. Action Gateway tools   ("" ``do.actions``
+                      entries) can be added, removed, or changed. A custom MCP server can be   added,
+                      modified, or removed only where the session's ``mutability.custom_tools`` is
+                      ``true``"" ; otherwise the request returns ``409``. Include the session's current
+                      custom MCP   servers exactly as they are unless you are changing them. A server
+                      with ``auth`` that is   added, moved to another ``url``"" , or given another
+                      secret slot needs its secret's value in   the same request, or a URL-bound secret
+                      that covers its ``url``"" ; otherwise the request   returns ``400``. To remove
+                      all Action Gateway tools from a session that has no custom MCP   servers, send
+                      ``tools: []``. ``tools: null`` returns ``400``. * ``env``"" : the complete set of
+                      environment variables, as name-value pairs. A variable you   leave out is
+                      removed. ``env: {}`` removes all variables; ``env: null`` returns ``400``. *
+                      ``secrets``"" : the complete set of secrets, as name-value pairs. A secret you
+                      leave out is   removed. For each secret, set the value to a string to add or
+                      rotate it, or to ``{}`` to   keep its current value. URL-bound and OAuth secrets
+                      also accept an object; see   **URL-bound secrets** and **Switching an OAuth
+                      connection**. A ``null`` value returns   ``400``. * ``egress``"" : the complete
+                      egress allowlist, as an object with ``allow_hosts`` (hostnames) and
+                      ``allow_ips`` (exact IPv4 or IPv6 addresses, not CIDR ranges). Only this object
+                      form is   supported in an update. It replaces the session's   current allowlist:
+                      a host or IP address you leave out is removed. Leave out ``vpc_uuid``   and
+                      ``subnet_uuid`` to keep the session's current VPC, or set them to their current
+                      values.   A different value returns ``422``. See **Egress**. * ``permissions``""
+                      : the complete permission policy, ``default`` and the full ``rules`` list,   with
+                      the same fields as at session creation. A rule you leave out is removed.
+                      ``permissions: {}`` removes the policy (the agent's built-in default applies);
+                      ``permissions: null`` returns ``400``. What can change depends on the session's
+                      agent, and   ``permissions.filesystem`` and ``permissions.network`` can't be
+                      changed. Removing a rule is   a change too: a rule of a type the agent can't
+                      change must be kept, so ``{}`` returns   ``409`` while the policy has one. If any
+                      change   can't be applied on the agent, the request returns ``409`` and nothing
+                      is applied; the   error message names the unsupported changes so you can remove
+                      them and send the update   again. Sessions created before live permissions
+                      updates were released return ``409``. * ``skills``"" : the complete list of
+                      inline skills, with the same fields and limits as at   session creation. A skill
+                      you leave out is removed. ``skills: []`` removes every skill;   ``skills: null``
+                      returns ``400``. The same skills in a different order are not a change.
+                      Supported on ``claude-code``"" , ``codex``"" , and ``opencode`` sessions (""
+                      ``409`` otherwise), and must   be enabled for your team ("" ``403`` otherwise).
+                      The agent reloads its skills without a   restart. If the agent refuses them (for
+                      example, a skill named like one the session's   repository already ships), the
+                      update ends in ``FAILED`` with ``error`` set to   ``update_failed`` and the
+                      session keeps its previous skills: rename the skill and send the   update again.
+                      Only an agent that can't reload skills on a running session ends with
+                      ``requires_new_session``.  **URL-bound secrets.** The egress proxy sends a
+                      URL-bound secret only to requests that match its ``url``"" ; the agent never
+                      receives the value. An update to a URL-bound secret doesn't restart the agent. In
+                      ``secrets``"" , you can:   * Rotate the value: set the secret to the new value as
+                      a string. Its ``url`` and ``scheme``   don't change. * Move it to another URL or
+                      scheme: set it to ``{value, url, scheme}``. A new host or path,   or a change to
+                      ``scheme: raw``"" , requires ``value`` ("" ``400`` otherwise). Sending the
+                      current   ``value``"" , ``url``"" , and ``scheme`` again is not a change. * Add
+                      one: set it to ``{value, url}``. ``scheme`` is optional and defaults to
+                      ``bearer``   ("" ``Authorization: Bearer <value>``"" ); ``raw`` sends the value
+                      exactly as stored. * Bind an existing plain secret to a URL: set it to ``{url}``.
+                      The secret keeps its current   value. * Keep one unchanged: set it to ``{}``. *
+                      Remove one: leave it out of ``secrets``.  ``url`` must use ``https://`` and name
+                      an exact hostname (no wildcards, IP addresses, or ``localhost``"" ), with an
+                      optional path and no port, query, or fragment. A session can have up to 16
+                      URL-bound secrets, fewer if it has storage mounts, which count toward the same
+                      limit. A URL-bound secret can't be changed back to a plain secret. If the session
+                      has an egress allowlist, the secret's host is added to it. After a rollback or
+                      fork, a URL-bound secret that was moved off its agent config's URL can need its
+                      value again: the request returns ``409`` until you send ``value``.  **Egress.**
+                      ``egress`` changes the hosts and IP addresses the session can reach. The new
+                      allowlist takes effect on the session's next outbound connection, without an
+                      agent restart. Connections that are already open stay open, including connections
+                      to a host you removed. Only ``allow_hosts`` and ``allow_ips`` can change; the VPC
+                      is fixed when the session is created. A session created with unrestricted egress
+                      and no URL-bound secrets can't gain an allowlist: the update ends in ``FAILED``
+                      with ``error`` set to ``requires_new_session``.  **Switching an OAuth
+                      connection.** An OAuth secret that was created with ``actor`` can move to another
+                      connection of the same provider: set it to ``{source: oauth, provider, actor}``
+                      with the new connection's ``user_id`` as ``actor``"" ; leaving out ``provider``
+                      or ``actor`` returns ``400``. The connection must be active and owned by you,
+                      except when you switch back to the connection the agent config names. Another
+                      team member's connection returns ``400``. Switching OAuth connections must be
+                      enabled for your team ("" ``403`` otherwise). The agent restarts to read the new
+                      token. Sending the connection the secret already uses is not a change. Adding or
+                      removing an OAuth secret, changing its provider, or switching one that was
+                      created without ``actor`` returns ``422``. This example switches ``GITHUB_TOKEN``
+                      to the connection ``github2`` and assumes the session has no other secrets:  ..
+                      code-block:: yaml     secrets:      GITHUB_TOKEN:        source: oauth
+                      provider: github        actor: github2  **Changing the model.** You change a
+                      session's model through ``env``. The key to set depends on the model endpoint the
+                      session was created with:   * DigitalOcean Serverless Inference (created with
+                      ``HARNESS_INFERENCE_MODEL`` and without   ``OPENAI_BASE_URL``"" ,
+                      ``ANTHROPIC_BASE_URL``"" , or an ``ANTHROPIC_API_KEY`` secret): set
+                      ``HARNESS_INFERENCE_MODEL`` to a Serverless Inference model ID, or to
+                      ``router:<name>`` for   an inference router. Removing the key, or moving the
+                      session to its own endpoint,   returns ``422``. Adding the key to a session that
+                      was created without it also returns   ``422``. * Your own OpenAI-compatible
+                      endpoint (created with ``OPENAI_BASE_URL``"" ): set ``MODEL``. The   session
+                      reads ``MODEL`` before ``OPENAI_MODEL``"" , so set ``OPENAI_MODEL`` only if the
+                      session   uses it and doesn't have ``MODEL``. * Your own Anthropic endpoint
+                      (created with ``ANTHROPIC_BASE_URL``"" ), or the Anthropic API   (created with an
+                      ``ANTHROPIC_API_KEY`` secret and no base URL): set ``ANTHROPIC_MODEL``. The
+                      session reads ``ANTHROPIC_MODEL`` before ``MODEL``.  On a session that uses its
+                      own endpoint, the following rules also apply:   * Removing the model key makes
+                      the agent use its default model for that endpoint. * The model provider and the
+                      base URL ("" ``OPENAI_BASE_URL`` or ``ANTHROPIC_BASE_URL``"" ) can't be   changed
+                      ("" ``422``"" ). Include the base URL with its current value. * The provider API
+                      key ("" ``OPENAI_API_KEY`` or ``ANTHROPIC_API_KEY``"" ) can only be rotated: set
+                      it to the new value as a string, or to ``{}`` to keep it. Removing it, adding it
+                      to a   session that was created without it, or changing its ``url`` or ``scheme``
+                      returns ``422``.   If the key is URL-bound, rotating it follows the URL-bound
+                      secret rules: the agent isn't   restarted, and URL-bound secret updates must be
+                      enabled for your team ("" ``403``   otherwise).  A model name can't be empty,
+                      start or end with whitespace, span more than one line, be longer than 256 bytes,
+                      or contain ``#`` or ``:`` ("" ``400``"" ). Whether the endpoint serves the model
+                      is not checked when you send the request; an unknown model fails on the agent's
+                      next turn.  **Reserved keys.** ``HARNESS_INFERENCE_API_KEY`` and
+                      ``HARNESS_INFERENCE_BASE_URL`` are managed by the platform: include them with
+                      their current values, or the request returns ``422``. Framework keys can't be
+                      changed either ("" ``422``"" ). Mount-only secrets ("" ``env: false``"" ) can't
+                      be changed on an existing session: set them to ``{}`` ("" ``422`` otherwise). Set
+                      an OAuth secret to ``{}`` unless you switch its connection.  Example that changes
+                      the model, keeps one secret, and rotates another. Because each section is a full
+                      replacement, the example assumes the session has no other env variables or
+                      secrets:  .. code-block:: yaml     env:      HARNESS_INFERENCE_MODEL:
+                      llama3.3-70b-instruct      LOG_LEVEL: info    secrets:      GITHUB_TOKEN: {}
+                      JIRA_API_TOKEN: new-token-value  Example that changes the model and rotates the
+                      provider API key of a session that was created with its own OpenAI-compatible
+                      endpoint. The example assumes the session has no other env variables or secrets:
+                      .. code-block:: yaml     env:      OPENAI_BASE_URL: https://llm.example.com/v1
+                      MODEL: my-model-v2    secrets:      OPENAI_API_KEY: new-api-key  Example that
+                      keeps one URL-bound secret, moves another to a new URL, and replaces the egress
+                      allowlist. The example assumes the session has no other secrets:  .. code-block::
+                      yaml     secrets:      GITHUB_TOKEN: {}      JIRA_API_TOKEN:        value:
+                      new-token-value        url: https://example.atlassian.net/rest/api/3    egress:
+                      allow_hosts:        - api.github.com        - example.atlassian.net
+                      allow_ips:        - 203.0.113.10.
                     "resume_on_topoff": bool  # Optional. Whether this session resumes
                       automatically after it is paused for low balance and your team's prepaid balance
                       is topped up. Applies to this session only. Can't be combined with
@@ -34029,6 +35698,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -34043,18 +35727,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -34074,7 +35815,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -34101,6 +35845,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -34159,6 +35943,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -34173,18 +35974,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -34230,7 +36091,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -34261,7 +36122,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           from being accepted.
                     ]
                 }
-                # response body for status code(s): 400, 403, 404, 409, 422, 423
+                # response body for status code(s): 400, 403, 404, 409, 413, 422, 423, 503
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -34309,32 +36170,292 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
              - What it changes
              - Agent restart
            * - ``tools``
-             - The session's Action Gateway tools (\\ ``do.actions`` entries). Custom MCP servers can't
-        be changed.
-             - No
+             - The session's Action Gateway tools (\\ ``do.actions`` entries). Custom MCP servers too,
+        where the session's ``mutability.custom_tools`` is ``true``.
+             - No (LangGraph: yes). A custom MCP server change: when it alters the agent's environment
            * - ``env``
              - Environment variables (name and value).
              - Yes
            * - ``env.HARNESS_INFERENCE_MODEL``
              - The model, for sessions that use DigitalOcean Serverless Inference.
              - Yes
+           * - ``env.MODEL``\\ , ``env.OPENAI_MODEL``\\ , ``env.ANTHROPIC_MODEL``
+             - The model, for sessions that use their own OpenAI-compatible or Anthropic endpoint.
+             - Yes
            * - ``secrets``
              - Plain secrets (name and value).
              - Yes
+           * - ``secrets`` (URL-bound)
+             - URL-bound secrets: value, ``url``\\ , and ``scheme``.
+             - No
+           * - ``secrets`` (OAuth)
+             - The provider connection an OAuth secret uses (\\ ``actor``\\ ).
+             - Yes
+           * - ``egress``
+             - The hosts and IP addresses the session can reach (\\ ``allow_hosts`` and ``allow_ips``\\
+        ).
+             - No
+           * - ``permissions``
+             - The permission policy: the default action and the full rules list. What can change
+        depends on the agent; see below.
+             - No (LangGraph: yes for ``do.actions`` rules or ``default``\\ )
+           * - ``skills``
+             - The full list of inline skills. Supported on ``claude-code``\\ , ``codex``\\ , and
+        ``opencode``\\ ; see below.
+             - No
 
 
         Sections you omit are not changed. Each section you include replaces that section in full; see
         ``manifest_yaml`` for the exact rules.
 
-        The only way to change a session's model is to set ``HARNESS_INFERENCE_MODEL`` in ``env``. This
-        works only for sessions that were created with a DigitalOcean Serverless Inference model;
-        sessions that use a third-party model provider can't change their model. A top-level ``model``
-        section returns ``400``.
+        Changing the model
+        ^^^^^^^^^^^^^^^^^^
 
-        The following can't be changed on an existing session: custom MCP servers (\\ ``422``\\ ),
-        egress rules,
-        GitHub OAuth connections, URL-bound secrets, platform-managed model keys, and ``permissions``
-        (\\ ``400``\\ ). To use a different custom MCP server, create a new session.
+        You change a session's model through ``env``\\ ; a top-level ``model`` section returns ``400``.
+        The key
+        to set depends on the model endpoint the session was created with:
+
+        .. list-table::
+           :header-rows: 1
+
+           * - Session created with
+             - Model endpoint
+             - ``env`` key that sets the model
+           * - ``HARNESS_INFERENCE_MODEL``\\ , and none of the keys below
+             - DigitalOcean Serverless Inference
+             - ``HARNESS_INFERENCE_MODEL``
+           * - ``OPENAI_BASE_URL``
+             - Your OpenAI-compatible endpoint
+             - ``MODEL``\\ , or ``OPENAI_MODEL``
+           * - ``ANTHROPIC_BASE_URL``\\ , or an ``ANTHROPIC_API_KEY`` secret
+             - Your Anthropic endpoint, or the Anthropic API
+             - ``ANTHROPIC_MODEL``\\ , or ``MODEL``
+
+
+        A session keeps the model endpoint it was created with. Its provider and base URL can't be
+        changed (\\ ``422``\\ ). The provider API key (\\ ``OPENAI_API_KEY`` or ``ANTHROPIC_API_KEY``\\
+        ) can be rotated
+        but not added, removed, or moved to another URL or scheme (\\ ``422``\\ ). See
+        ``manifest_yaml`` for the
+        rules.
+
+        The following can't be changed on an existing session: the egress VPC (\\ ``vpc_uuid`` and
+        ``subnet_uuid``\\ , ``422``\\ ) and platform-managed model keys. To use a different VPC, create
+        a new
+        session.
+
+        Custom MCP servers
+        ^^^^^^^^^^^^^^^^^^
+
+        A custom MCP server (\\ ``name`` and ``url``\\ ) in ``tools`` can be added, modified, or
+        removed on a running
+        session only where the session's ``mutability.custom_tools`` is ``true``\\ , and
+        ``mutability.tools`` is
+        ``true`` too. Read ``mutability`` from the session (\\ ``GET
+        /v2/agents/sessions/{session_id}``\\ ). Where
+        ``custom_tools`` is ``false``\\ , the request returns ``409`` and the message ends with
+        ``(update_unsupported)``. The flag is ``false`` for every agent until its custom-server update
+        is
+        supported, and a session created before an agent was enabled keeps reading ``false``\\ ; create
+        a new
+        session to change its custom MCP servers.
+
+        Include the session's other custom MCP servers exactly as they are, because ``tools`` replaces
+        the
+        whole list. The agent restarts when the change alters its environment (a server added, removed
+        or
+        moved, or a changed credential), and the update then ends ``APPLIED_RESTARTED``. A change that
+        doesn't, such as editing the ``tools`` allowlist of an existing server, ends ``APPLIED``.
+
+        A server with ``auth`` that is added, moved to another ``url``\\ , or given another secret slot
+        must carry
+        its credential in the same request, so a credential never goes to a destination the request did
+        not name. Either send the secret's value in ``secrets`` (a plain secret), or use a URL-bound
+        secret
+        whose ``url`` covers the server's URL: the same host, a path prefix of the server's path, and
+        the
+        default port. A URL-bound secret needs that coverage even when you send its value. Otherwise
+        the
+        request returns ``400``. A server whose ``url`` differs only in the case of the scheme or host
+        is the
+        same server. A new server host under an egress allowlist also needs ``mutability.egress`` to be
+        ``true``.
+
+        Switching an OAuth connection
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+        An OAuth secret that names a provider connection with ``actor`` can move to another connection
+        of
+        the same provider while the session runs. ``actor`` is the connection's ``user_id``\\ ; see
+        `\\ ``GET /v2/harness-runtime/auth/{provider}/connections``
+        <#operation/harness_list_provider_connections>`_.
+        Send the secret with ``source``\\ , ``provider``\\ , and the new ``actor``\\ , and keep every
+        other secret as
+        ``{}``. Leaving out ``provider`` or ``actor`` returns ``400``. See ``manifest_yaml`` for an
+        example.
+
+        The platform first checks that you can use the new connection: it must be active and owned by
+        you. Another team member's connection returns ``400``\\ , even when it is active. Switching
+        back to
+        the connection the agent config names skips this check, so any team member can do it. If the
+        platform can't reach its connection service to check, the request returns ``503``\\ ; retry it.
+        The
+        platform then gives the session that connection's token and restarts the agent, so the next
+        ``git`` operation uses the new connection. Sending the connection the secret already uses
+        returns
+        ``200`` with ``outcome`` set to ``UNCHANGED``.
+
+        The switch applies to this session only:
+
+
+        * New sessions from the same agent config still start on the connection the config names.
+        * A rollback, or a fork from a checkpoint, uses the connection the session had when the
+          checkpoint was taken.
+        * The switch changes only the token in the session. Action Gateway tools (\\ ``do.actions``
+        entries)
+          keep using the connection Action Gateway picks for the session, so ``git`` and those tools
+        can
+          act as different accounts.
+        * A token the agent already read stays valid with the provider until the old connection is
+          revoked.
+
+        Switching OAuth connections must be enabled for your team (\\ ``403`` otherwise). The following
+        still require a new session (\\ ``422``\\ ): adding or removing an OAuth secret, changing its
+        provider,
+        and switching an OAuth secret that was created without ``actor``.
+
+        URL-bound secrets and egress
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+        URL-bound secret and ``egress`` changes take effect on the session's next outbound connection.
+        An update that changes only URL-bound secrets and ``egress`` doesn't restart the agent and ends
+        in
+        ``APPLIED``. Connections that are already open stay open, including connections to a host that
+        the update removed.
+
+        These updates have the following additional requirements:
+
+
+        * URL-bound secret and egress updates must be enabled for your team. Otherwise, the request
+          returns ``403``.
+        * The session must have been created with a URL-bound secret or an egress allowlist. A session
+          created with unrestricted egress and no URL-bound secrets can't gain either one: the update
+          ends in ``FAILED`` with ``error`` set to ``requires_new_session``.
+        * Changing ``egress``\\ , or adding a URL-bound secret for a host the session can't reach yet,
+          requires that the session's agent runtime supports egress updates. Sessions created before
+          egress updates were available don't support them (\\ ``409``\\ ).
+
+        See ``manifest_yaml`` for the format of each change.
+
+        Changing permissions
+        ^^^^^^^^^^^^^^^^^^^^
+
+        ``permissions`` replaces the whole policy: ``default`` and the full ``rules`` list. A rule you
+        leave
+        out is removed. Use the same fields as when you create the session. ``permissions: {}`` removes
+        the policy, so the agent goes back to its built-in default, as long as every rule it removes is
+        one the agent can change (see below). ``permissions: null`` returns ``400``.
+
+        Rules are checked in the order you list them, and the last rule that matches wins. The order is
+        part of the policy, so moving a rule counts as a change and is applied like any other.
+
+        The agent is not restarted; the new rules apply from its next tool call once the update is
+        ``APPLIED``. On ``langgraph``\\ , a change to ``do.actions/<tool>`` rules or ``default``
+        restarts the
+        agent, as a ``tools`` change does.
+
+        Only sessions created after live permissions updates were released can change ``permissions``.
+        An older session returns ``409``\\ ; create a new session instead.
+
+        What can change depends on the session's agent:
+
+
+        * ``claude-code``\\ , ``opencode``\\ : ``default`` and ``bash``\\ , ``file.read``\\ ,
+        ``file.write``\\ , ``mcp``\\ , and
+          ``do.actions/<tool>`` rules, with ``allow``\\ , ``ask``\\ , or ``deny``.
+        * ``openhands``\\ : ``default`` and ``bash``\\ , ``file.read``\\ , ``file.write``\\ , and
+        ``web.fetch`` rules. Not
+          ``mcp`` or ``do.actions/<tool>`` rules. While the session uses ``do.actions`` tools,
+        ``default``
+          can't change: the change would move the session to a new Action Gateway endpoint, which
+          ``openhands`` can't pick up while running.
+        * ``codex``\\ : ``default`` and ``bash`` and ``do.actions/<tool>`` rules, with ``allow``\\ ,
+        ``ask``\\ , or ``deny``.
+          Not ``file.read``\\ , ``file.write``\\ , ``web.fetch``\\ , or ``mcp`` rules.
+        * ``hermes``\\ , ``langgraph``\\ : ``do.actions/<tool>`` rules with ``allow`` or ``deny``\\ ,
+        and ``default`` set to
+          ``allow`` or ``deny``. Not ``ask``\\ , and no other rule types.
+        * ``crewai``\\ , ``cursor``\\ , and any other agent: nothing.
+
+        ``permissions.filesystem`` and ``permissions.network`` can't be changed on any agent. If your
+        ``permissions`` section leaves them out, the session keeps the ones it has; if it sets them to
+        something different, the request returns ``409``.
+
+        Only the differences from the current policy are checked: rules you add, remove, change, or
+        move, and a changed ``default``. Rules you keep as they are never cause a refusal. A removed
+        rule
+        is checked like an added one, so a rule of a type the agent can't change can't be removed
+        either: every ``permissions`` section you send has to keep it, and ``permissions: {}`` returns
+        ``409`` while the policy has one. For example, ``{}`` returns ``409`` on a ``codex`` session
+        with a
+        ``file.read`` rule, or on a ``hermes`` session with a ``bash`` rule.
+
+        If any change can't be applied on the session's agent, the request returns ``409`` and nothing
+        is
+        applied, including changes to other sections. The error message names the unsupported changes
+        and what the agent can change. Remove them and send the update again. For example:
+
+        .. code-block::
+
+           permissions can't change live on hermes for: bash rule "rm -rf *" (only do.actions
+        allow/deny rules and an allow or deny default action can change on this agent). Remove these
+        changes and send the update again (update_unsupported)
+
+        If the agent itself refuses a change after the request is accepted, the update ends ``FAILED``
+        with ``session.update.reverted`` set to ``true``\\ , and ``session.update.detail`` says to
+        remove the
+        permission changes the agent can't take and send the update again.
+
+        Changing skills
+        ^^^^^^^^^^^^^^^
+
+        ``skills`` replaces the session's whole list of inline skills. Send every skill the session
+        should keep, with the same fields as when you create the session: ``name``\\ ,
+        ``description``\\ ,
+        ``instructions``\\ , and optionally ``license``\\ , ``metadata``\\ , and ``allowed_tools``. A
+        skill you leave
+        out is removed. ``skills: []`` removes every skill, and ``skills: null`` returns ``400``. The
+        list is
+        checked with the same rules and limits as at session creation: at most 32 skills, and at most
+        512 KiB for all skills together (\\ ``400`` otherwise). ``manifest_yaml`` itself can be at most
+        1 MiB
+        and the request body at most 2 MiB (\\ ``413`` otherwise). The same skills in a different order
+        are
+        not a change.
+
+        The agent is not restarted, so the conversation continues. The agent reloads its skills, and
+        the new list is in use once the update is ``APPLIED``. ``session.update.changes.skills`` names
+        the
+        skills added, removed, or changed, never their content.
+
+        Changing ``skills`` is supported on ``claude-code``\\ , ``codex``\\ , and ``opencode``
+        sessions. On any other
+        agent, or on a session created before live updates were available, a manifest with a ``skills``
+        section returns ``409``\\ , even if the list matches the session's skills. Changing ``skills``
+        must be
+        enabled for your team (see Requirements below).
+
+        If the agent refuses the new skills after the request is accepted, the update ends ``FAILED``
+        with ``error`` set to ``update_failed`` and ``session.update.reverted`` set to ``true``\\ , and
+        the
+        session keeps its previous skills. This happens when a skill has the same name as one the
+        session's repository already provides: rename the skill and send the update again on the same
+        session. Only when the session's agent can't reload skills while it runs does the update end
+        with ``error`` set to ``requires_new_session``. If the same update also changes
+        ``permissions``\\ , the platform can't tell which of the two the agent refused: the update ends
+        ``FAILED`` with ``error`` set to ``update_failed``\\ , and sending the ``permissions`` and
+        ``skills`` changes
+        as separate updates shows which one the agent can't take.
 
         Tracking an update
         ^^^^^^^^^^^^^^^^^^
@@ -34356,8 +36477,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
            * ``FAILED``\\ : the update did not take effect. ``session.update.detail`` explains why, and
              ``session.update.reverted`` is ``true`` if the previous settings were restored.
 
-        Tool updates usually finish within a few seconds. Updates to ``env`` (including the model) or
-        ``secrets`` restart the agent and can take up to about two minutes.
+        Tool, URL-bound secret, ``egress``\\ , ``permissions``\\ , and ``skills`` updates usually
+        finish within a
+        few seconds, except on ``langgraph``\\ , where a ``tools`` update or a ``permissions`` change
+        to
+        ``default`` or ``do.actions/<tool>`` rules restarts the agent. Updates to ``env`` (including
+        the
+        model) or plain secrets, and OAuth connection switches, restart the agent and can take up to
+        about two minutes.
 
         If the request matches the session's current settings, it returns ``200`` with ``outcome`` set
         to
@@ -34388,8 +36515,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         balance,
           and a destroyed or failed session. A locked session returns ``423``.
         * The session must be idle: no agent turn running and no approval pending (\\ ``409``\\ ).
-        * Session settings updates must be enabled for your team.
-        * Not every agent runtime supports every section. An unsupported change returns ``409``.
+        * Session settings updates must be enabled for your team. Changing ``permissions`` must also be
+          enabled for your team; if it isn't, a request whose manifest includes a ``permissions``
+          section returns ``403``\\ , even if the section matches the session's policy. Likewise,
+        changing
+          ``skills`` must be enabled for your team; if it isn't, a request whose manifest includes a
+          ``skills`` section returns ``403``\\ , even if the list matches the session's skills.
+        * Not every agent runtime supports every section, or every ``permissions`` change (see Changing
+          permissions above). An unsupported change returns ``409``\\ , and nothing is applied.
 
         :param session_id: The session UUID. Required.
         :type session_id: str
@@ -34431,6 +36564,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -34445,18 +36593,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -34476,7 +36681,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -34503,6 +36711,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -34561,6 +36809,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -34575,18 +36840,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -34632,7 +36957,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -34663,7 +36988,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           from being accepted.
                     ]
                 }
-                # response body for status code(s): 400, 403, 404, 409, 422, 423
+                # response body for status code(s): 400, 403, 404, 409, 413, 422, 423, 503
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -34706,32 +37031,292 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
              - What it changes
              - Agent restart
            * - ``tools``
-             - The session's Action Gateway tools (\\ ``do.actions`` entries). Custom MCP servers can't
-        be changed.
-             - No
+             - The session's Action Gateway tools (\\ ``do.actions`` entries). Custom MCP servers too,
+        where the session's ``mutability.custom_tools`` is ``true``.
+             - No (LangGraph: yes). A custom MCP server change: when it alters the agent's environment
            * - ``env``
              - Environment variables (name and value).
              - Yes
            * - ``env.HARNESS_INFERENCE_MODEL``
              - The model, for sessions that use DigitalOcean Serverless Inference.
              - Yes
+           * - ``env.MODEL``\\ , ``env.OPENAI_MODEL``\\ , ``env.ANTHROPIC_MODEL``
+             - The model, for sessions that use their own OpenAI-compatible or Anthropic endpoint.
+             - Yes
            * - ``secrets``
              - Plain secrets (name and value).
              - Yes
+           * - ``secrets`` (URL-bound)
+             - URL-bound secrets: value, ``url``\\ , and ``scheme``.
+             - No
+           * - ``secrets`` (OAuth)
+             - The provider connection an OAuth secret uses (\\ ``actor``\\ ).
+             - Yes
+           * - ``egress``
+             - The hosts and IP addresses the session can reach (\\ ``allow_hosts`` and ``allow_ips``\\
+        ).
+             - No
+           * - ``permissions``
+             - The permission policy: the default action and the full rules list. What can change
+        depends on the agent; see below.
+             - No (LangGraph: yes for ``do.actions`` rules or ``default``\\ )
+           * - ``skills``
+             - The full list of inline skills. Supported on ``claude-code``\\ , ``codex``\\ , and
+        ``opencode``\\ ; see below.
+             - No
 
 
         Sections you omit are not changed. Each section you include replaces that section in full; see
         ``manifest_yaml`` for the exact rules.
 
-        The only way to change a session's model is to set ``HARNESS_INFERENCE_MODEL`` in ``env``. This
-        works only for sessions that were created with a DigitalOcean Serverless Inference model;
-        sessions that use a third-party model provider can't change their model. A top-level ``model``
-        section returns ``400``.
+        Changing the model
+        ^^^^^^^^^^^^^^^^^^
 
-        The following can't be changed on an existing session: custom MCP servers (\\ ``422``\\ ),
-        egress rules,
-        GitHub OAuth connections, URL-bound secrets, platform-managed model keys, and ``permissions``
-        (\\ ``400``\\ ). To use a different custom MCP server, create a new session.
+        You change a session's model through ``env``\\ ; a top-level ``model`` section returns ``400``.
+        The key
+        to set depends on the model endpoint the session was created with:
+
+        .. list-table::
+           :header-rows: 1
+
+           * - Session created with
+             - Model endpoint
+             - ``env`` key that sets the model
+           * - ``HARNESS_INFERENCE_MODEL``\\ , and none of the keys below
+             - DigitalOcean Serverless Inference
+             - ``HARNESS_INFERENCE_MODEL``
+           * - ``OPENAI_BASE_URL``
+             - Your OpenAI-compatible endpoint
+             - ``MODEL``\\ , or ``OPENAI_MODEL``
+           * - ``ANTHROPIC_BASE_URL``\\ , or an ``ANTHROPIC_API_KEY`` secret
+             - Your Anthropic endpoint, or the Anthropic API
+             - ``ANTHROPIC_MODEL``\\ , or ``MODEL``
+
+
+        A session keeps the model endpoint it was created with. Its provider and base URL can't be
+        changed (\\ ``422``\\ ). The provider API key (\\ ``OPENAI_API_KEY`` or ``ANTHROPIC_API_KEY``\\
+        ) can be rotated
+        but not added, removed, or moved to another URL or scheme (\\ ``422``\\ ). See
+        ``manifest_yaml`` for the
+        rules.
+
+        The following can't be changed on an existing session: the egress VPC (\\ ``vpc_uuid`` and
+        ``subnet_uuid``\\ , ``422``\\ ) and platform-managed model keys. To use a different VPC, create
+        a new
+        session.
+
+        Custom MCP servers
+        ^^^^^^^^^^^^^^^^^^
+
+        A custom MCP server (\\ ``name`` and ``url``\\ ) in ``tools`` can be added, modified, or
+        removed on a running
+        session only where the session's ``mutability.custom_tools`` is ``true``\\ , and
+        ``mutability.tools`` is
+        ``true`` too. Read ``mutability`` from the session (\\ ``GET
+        /v2/agents/sessions/{session_id}``\\ ). Where
+        ``custom_tools`` is ``false``\\ , the request returns ``409`` and the message ends with
+        ``(update_unsupported)``. The flag is ``false`` for every agent until its custom-server update
+        is
+        supported, and a session created before an agent was enabled keeps reading ``false``\\ ; create
+        a new
+        session to change its custom MCP servers.
+
+        Include the session's other custom MCP servers exactly as they are, because ``tools`` replaces
+        the
+        whole list. The agent restarts when the change alters its environment (a server added, removed
+        or
+        moved, or a changed credential), and the update then ends ``APPLIED_RESTARTED``. A change that
+        doesn't, such as editing the ``tools`` allowlist of an existing server, ends ``APPLIED``.
+
+        A server with ``auth`` that is added, moved to another ``url``\\ , or given another secret slot
+        must carry
+        its credential in the same request, so a credential never goes to a destination the request did
+        not name. Either send the secret's value in ``secrets`` (a plain secret), or use a URL-bound
+        secret
+        whose ``url`` covers the server's URL: the same host, a path prefix of the server's path, and
+        the
+        default port. A URL-bound secret needs that coverage even when you send its value. Otherwise
+        the
+        request returns ``400``. A server whose ``url`` differs only in the case of the scheme or host
+        is the
+        same server. A new server host under an egress allowlist also needs ``mutability.egress`` to be
+        ``true``.
+
+        Switching an OAuth connection
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+        An OAuth secret that names a provider connection with ``actor`` can move to another connection
+        of
+        the same provider while the session runs. ``actor`` is the connection's ``user_id``\\ ; see
+        `\\ ``GET /v2/harness-runtime/auth/{provider}/connections``
+        <#operation/harness_list_provider_connections>`_.
+        Send the secret with ``source``\\ , ``provider``\\ , and the new ``actor``\\ , and keep every
+        other secret as
+        ``{}``. Leaving out ``provider`` or ``actor`` returns ``400``. See ``manifest_yaml`` for an
+        example.
+
+        The platform first checks that you can use the new connection: it must be active and owned by
+        you. Another team member's connection returns ``400``\\ , even when it is active. Switching
+        back to
+        the connection the agent config names skips this check, so any team member can do it. If the
+        platform can't reach its connection service to check, the request returns ``503``\\ ; retry it.
+        The
+        platform then gives the session that connection's token and restarts the agent, so the next
+        ``git`` operation uses the new connection. Sending the connection the secret already uses
+        returns
+        ``200`` with ``outcome`` set to ``UNCHANGED``.
+
+        The switch applies to this session only:
+
+
+        * New sessions from the same agent config still start on the connection the config names.
+        * A rollback, or a fork from a checkpoint, uses the connection the session had when the
+          checkpoint was taken.
+        * The switch changes only the token in the session. Action Gateway tools (\\ ``do.actions``
+        entries)
+          keep using the connection Action Gateway picks for the session, so ``git`` and those tools
+        can
+          act as different accounts.
+        * A token the agent already read stays valid with the provider until the old connection is
+          revoked.
+
+        Switching OAuth connections must be enabled for your team (\\ ``403`` otherwise). The following
+        still require a new session (\\ ``422``\\ ): adding or removing an OAuth secret, changing its
+        provider,
+        and switching an OAuth secret that was created without ``actor``.
+
+        URL-bound secrets and egress
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+        URL-bound secret and ``egress`` changes take effect on the session's next outbound connection.
+        An update that changes only URL-bound secrets and ``egress`` doesn't restart the agent and ends
+        in
+        ``APPLIED``. Connections that are already open stay open, including connections to a host that
+        the update removed.
+
+        These updates have the following additional requirements:
+
+
+        * URL-bound secret and egress updates must be enabled for your team. Otherwise, the request
+          returns ``403``.
+        * The session must have been created with a URL-bound secret or an egress allowlist. A session
+          created with unrestricted egress and no URL-bound secrets can't gain either one: the update
+          ends in ``FAILED`` with ``error`` set to ``requires_new_session``.
+        * Changing ``egress``\\ , or adding a URL-bound secret for a host the session can't reach yet,
+          requires that the session's agent runtime supports egress updates. Sessions created before
+          egress updates were available don't support them (\\ ``409``\\ ).
+
+        See ``manifest_yaml`` for the format of each change.
+
+        Changing permissions
+        ^^^^^^^^^^^^^^^^^^^^
+
+        ``permissions`` replaces the whole policy: ``default`` and the full ``rules`` list. A rule you
+        leave
+        out is removed. Use the same fields as when you create the session. ``permissions: {}`` removes
+        the policy, so the agent goes back to its built-in default, as long as every rule it removes is
+        one the agent can change (see below). ``permissions: null`` returns ``400``.
+
+        Rules are checked in the order you list them, and the last rule that matches wins. The order is
+        part of the policy, so moving a rule counts as a change and is applied like any other.
+
+        The agent is not restarted; the new rules apply from its next tool call once the update is
+        ``APPLIED``. On ``langgraph``\\ , a change to ``do.actions/<tool>`` rules or ``default``
+        restarts the
+        agent, as a ``tools`` change does.
+
+        Only sessions created after live permissions updates were released can change ``permissions``.
+        An older session returns ``409``\\ ; create a new session instead.
+
+        What can change depends on the session's agent:
+
+
+        * ``claude-code``\\ , ``opencode``\\ : ``default`` and ``bash``\\ , ``file.read``\\ ,
+        ``file.write``\\ , ``mcp``\\ , and
+          ``do.actions/<tool>`` rules, with ``allow``\\ , ``ask``\\ , or ``deny``.
+        * ``openhands``\\ : ``default`` and ``bash``\\ , ``file.read``\\ , ``file.write``\\ , and
+        ``web.fetch`` rules. Not
+          ``mcp`` or ``do.actions/<tool>`` rules. While the session uses ``do.actions`` tools,
+        ``default``
+          can't change: the change would move the session to a new Action Gateway endpoint, which
+          ``openhands`` can't pick up while running.
+        * ``codex``\\ : ``default`` and ``bash`` and ``do.actions/<tool>`` rules, with ``allow``\\ ,
+        ``ask``\\ , or ``deny``.
+          Not ``file.read``\\ , ``file.write``\\ , ``web.fetch``\\ , or ``mcp`` rules.
+        * ``hermes``\\ , ``langgraph``\\ : ``do.actions/<tool>`` rules with ``allow`` or ``deny``\\ ,
+        and ``default`` set to
+          ``allow`` or ``deny``. Not ``ask``\\ , and no other rule types.
+        * ``crewai``\\ , ``cursor``\\ , and any other agent: nothing.
+
+        ``permissions.filesystem`` and ``permissions.network`` can't be changed on any agent. If your
+        ``permissions`` section leaves them out, the session keeps the ones it has; if it sets them to
+        something different, the request returns ``409``.
+
+        Only the differences from the current policy are checked: rules you add, remove, change, or
+        move, and a changed ``default``. Rules you keep as they are never cause a refusal. A removed
+        rule
+        is checked like an added one, so a rule of a type the agent can't change can't be removed
+        either: every ``permissions`` section you send has to keep it, and ``permissions: {}`` returns
+        ``409`` while the policy has one. For example, ``{}`` returns ``409`` on a ``codex`` session
+        with a
+        ``file.read`` rule, or on a ``hermes`` session with a ``bash`` rule.
+
+        If any change can't be applied on the session's agent, the request returns ``409`` and nothing
+        is
+        applied, including changes to other sections. The error message names the unsupported changes
+        and what the agent can change. Remove them and send the update again. For example:
+
+        .. code-block::
+
+           permissions can't change live on hermes for: bash rule "rm -rf *" (only do.actions
+        allow/deny rules and an allow or deny default action can change on this agent). Remove these
+        changes and send the update again (update_unsupported)
+
+        If the agent itself refuses a change after the request is accepted, the update ends ``FAILED``
+        with ``session.update.reverted`` set to ``true``\\ , and ``session.update.detail`` says to
+        remove the
+        permission changes the agent can't take and send the update again.
+
+        Changing skills
+        ^^^^^^^^^^^^^^^
+
+        ``skills`` replaces the session's whole list of inline skills. Send every skill the session
+        should keep, with the same fields as when you create the session: ``name``\\ ,
+        ``description``\\ ,
+        ``instructions``\\ , and optionally ``license``\\ , ``metadata``\\ , and ``allowed_tools``. A
+        skill you leave
+        out is removed. ``skills: []`` removes every skill, and ``skills: null`` returns ``400``. The
+        list is
+        checked with the same rules and limits as at session creation: at most 32 skills, and at most
+        512 KiB for all skills together (\\ ``400`` otherwise). ``manifest_yaml`` itself can be at most
+        1 MiB
+        and the request body at most 2 MiB (\\ ``413`` otherwise). The same skills in a different order
+        are
+        not a change.
+
+        The agent is not restarted, so the conversation continues. The agent reloads its skills, and
+        the new list is in use once the update is ``APPLIED``. ``session.update.changes.skills`` names
+        the
+        skills added, removed, or changed, never their content.
+
+        Changing ``skills`` is supported on ``claude-code``\\ , ``codex``\\ , and ``opencode``
+        sessions. On any other
+        agent, or on a session created before live updates were available, a manifest with a ``skills``
+        section returns ``409``\\ , even if the list matches the session's skills. Changing ``skills``
+        must be
+        enabled for your team (see Requirements below).
+
+        If the agent refuses the new skills after the request is accepted, the update ends ``FAILED``
+        with ``error`` set to ``update_failed`` and ``session.update.reverted`` set to ``true``\\ , and
+        the
+        session keeps its previous skills. This happens when a skill has the same name as one the
+        session's repository already provides: rename the skill and send the update again on the same
+        session. Only when the session's agent can't reload skills while it runs does the update end
+        with ``error`` set to ``requires_new_session``. If the same update also changes
+        ``permissions``\\ , the platform can't tell which of the two the agent refused: the update ends
+        ``FAILED`` with ``error`` set to ``update_failed``\\ , and sending the ``permissions`` and
+        ``skills`` changes
+        as separate updates shows which one the agent can't take.
 
         Tracking an update
         ^^^^^^^^^^^^^^^^^^
@@ -34753,8 +37338,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
            * ``FAILED``\\ : the update did not take effect. ``session.update.detail`` explains why, and
              ``session.update.reverted`` is ``true`` if the previous settings were restored.
 
-        Tool updates usually finish within a few seconds. Updates to ``env`` (including the model) or
-        ``secrets`` restart the agent and can take up to about two minutes.
+        Tool, URL-bound secret, ``egress``\\ , ``permissions``\\ , and ``skills`` updates usually
+        finish within a
+        few seconds, except on ``langgraph``\\ , where a ``tools`` update or a ``permissions`` change
+        to
+        ``default`` or ``do.actions/<tool>`` rules restarts the agent. Updates to ``env`` (including
+        the
+        model) or plain secrets, and OAuth connection switches, restart the agent and can take up to
+        about two minutes.
 
         If the request matches the session's current settings, it returns ``200`` with ``outcome`` set
         to
@@ -34785,8 +37376,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         balance,
           and a destroyed or failed session. A locked session returns ``423``.
         * The session must be idle: no agent turn running and no approval pending (\\ ``409``\\ ).
-        * Session settings updates must be enabled for your team.
-        * Not every agent runtime supports every section. An unsupported change returns ``409``.
+        * Session settings updates must be enabled for your team. Changing ``permissions`` must also be
+          enabled for your team; if it isn't, a request whose manifest includes a ``permissions``
+          section returns ``403``\\ , even if the section matches the session's policy. Likewise,
+        changing
+          ``skills`` must be enabled for your team; if it isn't, a request whose manifest includes a
+          ``skills`` section returns ``403``\\ , even if the list matches the session's skills.
+        * Not every agent runtime supports every section, or every ``permissions`` change (see Changing
+          permissions above). An unsupported change returns ``409``\\ , and nothing is applied.
 
         :param session_id: The session UUID. Required.
         :type session_id: str
@@ -34806,40 +37403,142 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                       string, that holds only the sections to change. Can't be combined with
                       ``resume_on_topoff``. Requires session settings updates to be enabled for your
                       team ("" ``403`` otherwise).  Supported sections are ``tools``"" , ``env``"" ,
-                      and ``secrets``. Sections you omit are not changed. Any other top-level key
-                      returns ``400``"" , including ``model`` (to change the model, set
-                      ``HARNESS_INFERENCE_MODEL`` in ``env``"" ) and ``permissions`` (can't be changed
-                      on an existing session).  Each section you include replaces that section in full:
-                      * ``tools``"" : the complete list of tools for the session. Only Action Gateway
-                      tools   ("" ``do.actions`` entries) can be added, removed, or changed. Custom MCP
-                      servers can't be   changed on an existing session: include the session's current
-                      custom MCP servers   exactly as they are. Adding, removing, or changing one
-                      returns ``422``. To remove all Action Gateway tools from a session that has no
-                      custom   MCP servers, send ``tools: []``. ``tools: null`` returns ``400``. *
-                      ``env``"" : the complete set of environment variables, as name-value pairs. A
-                      variable you   leave out is removed. ``env: {}`` removes all variables; ``env:
-                      null`` returns ``400``. * ``secrets``"" : the complete set of secrets, as
-                      name-value pairs. A secret you leave out is   removed. For each secret, set the
-                      value to a string to add or rotate it, or to ``{}`` to   keep its current value.
-                      A ``null`` value returns ``400``.  **Changing the model.** The only way to change
-                      a session's model is through ``env``. Set ``HARNESS_INFERENCE_MODEL`` to a
-                      DigitalOcean Serverless Inference model ID, or to ``router:<name>`` for an
-                      inference router. This works only on sessions created with
-                      ``HARNESS_INFERENCE_MODEL`` set and without their own inference endpoint. Adding,
-                      removing, or changing the key on any other session, or moving a session to its
-                      own endpoint, returns ``422``. A malformed value (empty, multi-line, or over 256
-                      bytes) returns ``400``. Whether the model exists is not checked when you send the
-                      request; an unknown model fails on the agent's next turn.  **Reserved keys.**
-                      ``HARNESS_INFERENCE_API_KEY`` and ``HARNESS_INFERENCE_BASE_URL`` are managed by
-                      the platform: include them with their current values, or the request returns
-                      ``422``. Framework keys can't be changed either ("" ``422``"" ). Secrets that are
-                      not plain values (such as URL-bound or OAuth secrets) can't be changed on an
-                      existing session ("" ``422``"" ).  Example that changes the model, keeps one
-                      secret, and rotates another. Because each section is a full replacement, the
-                      example assumes the session has no other env variables or secrets:  ..
-                      code-block:: yaml     env:      HARNESS_INFERENCE_MODEL: llama3.3-70b-instruct
-                      LOG_LEVEL: info    secrets:      GITHUB_TOKEN: {}      JIRA_API_TOKEN:
-                      new-token-value.
+                      ``secrets``"" , ``egress``"" , ``permissions``"" , and ``skills``. Sections you
+                      omit are not changed. Any other top-level key returns ``400``"" , including
+                      ``model`` (set the model in ``env`` instead; see **Changing the model**"" ).
+                      Each section you include replaces that section in full:   * ``tools``"" : the
+                      complete list of tools for the session. Action Gateway tools   ("" ``do.actions``
+                      entries) can be added, removed, or changed. A custom MCP server can be   added,
+                      modified, or removed only where the session's ``mutability.custom_tools`` is
+                      ``true``"" ; otherwise the request returns ``409``. Include the session's current
+                      custom MCP   servers exactly as they are unless you are changing them. A server
+                      with ``auth`` that is   added, moved to another ``url``"" , or given another
+                      secret slot needs its secret's value in   the same request, or a URL-bound secret
+                      that covers its ``url``"" ; otherwise the request   returns ``400``. To remove
+                      all Action Gateway tools from a session that has no custom MCP   servers, send
+                      ``tools: []``. ``tools: null`` returns ``400``. * ``env``"" : the complete set of
+                      environment variables, as name-value pairs. A variable you   leave out is
+                      removed. ``env: {}`` removes all variables; ``env: null`` returns ``400``. *
+                      ``secrets``"" : the complete set of secrets, as name-value pairs. A secret you
+                      leave out is   removed. For each secret, set the value to a string to add or
+                      rotate it, or to ``{}`` to   keep its current value. URL-bound and OAuth secrets
+                      also accept an object; see   **URL-bound secrets** and **Switching an OAuth
+                      connection**. A ``null`` value returns   ``400``. * ``egress``"" : the complete
+                      egress allowlist, as an object with ``allow_hosts`` (hostnames) and
+                      ``allow_ips`` (exact IPv4 or IPv6 addresses, not CIDR ranges). Only this object
+                      form is   supported in an update. It replaces the session's   current allowlist:
+                      a host or IP address you leave out is removed. Leave out ``vpc_uuid``   and
+                      ``subnet_uuid`` to keep the session's current VPC, or set them to their current
+                      values.   A different value returns ``422``. See **Egress**. * ``permissions``""
+                      : the complete permission policy, ``default`` and the full ``rules`` list,   with
+                      the same fields as at session creation. A rule you leave out is removed.
+                      ``permissions: {}`` removes the policy (the agent's built-in default applies);
+                      ``permissions: null`` returns ``400``. What can change depends on the session's
+                      agent, and   ``permissions.filesystem`` and ``permissions.network`` can't be
+                      changed. Removing a rule is   a change too: a rule of a type the agent can't
+                      change must be kept, so ``{}`` returns   ``409`` while the policy has one. If any
+                      change   can't be applied on the agent, the request returns ``409`` and nothing
+                      is applied; the   error message names the unsupported changes so you can remove
+                      them and send the update   again. Sessions created before live permissions
+                      updates were released return ``409``. * ``skills``"" : the complete list of
+                      inline skills, with the same fields and limits as at   session creation. A skill
+                      you leave out is removed. ``skills: []`` removes every skill;   ``skills: null``
+                      returns ``400``. The same skills in a different order are not a change.
+                      Supported on ``claude-code``"" , ``codex``"" , and ``opencode`` sessions (""
+                      ``409`` otherwise), and must   be enabled for your team ("" ``403`` otherwise).
+                      The agent reloads its skills without a   restart. If the agent refuses them (for
+                      example, a skill named like one the session's   repository already ships), the
+                      update ends in ``FAILED`` with ``error`` set to   ``update_failed`` and the
+                      session keeps its previous skills: rename the skill and send the   update again.
+                      Only an agent that can't reload skills on a running session ends with
+                      ``requires_new_session``.  **URL-bound secrets.** The egress proxy sends a
+                      URL-bound secret only to requests that match its ``url``"" ; the agent never
+                      receives the value. An update to a URL-bound secret doesn't restart the agent. In
+                      ``secrets``"" , you can:   * Rotate the value: set the secret to the new value as
+                      a string. Its ``url`` and ``scheme``   don't change. * Move it to another URL or
+                      scheme: set it to ``{value, url, scheme}``. A new host or path,   or a change to
+                      ``scheme: raw``"" , requires ``value`` ("" ``400`` otherwise). Sending the
+                      current   ``value``"" , ``url``"" , and ``scheme`` again is not a change. * Add
+                      one: set it to ``{value, url}``. ``scheme`` is optional and defaults to
+                      ``bearer``   ("" ``Authorization: Bearer <value>``"" ); ``raw`` sends the value
+                      exactly as stored. * Bind an existing plain secret to a URL: set it to ``{url}``.
+                      The secret keeps its current   value. * Keep one unchanged: set it to ``{}``. *
+                      Remove one: leave it out of ``secrets``.  ``url`` must use ``https://`` and name
+                      an exact hostname (no wildcards, IP addresses, or ``localhost``"" ), with an
+                      optional path and no port, query, or fragment. A session can have up to 16
+                      URL-bound secrets, fewer if it has storage mounts, which count toward the same
+                      limit. A URL-bound secret can't be changed back to a plain secret. If the session
+                      has an egress allowlist, the secret's host is added to it. After a rollback or
+                      fork, a URL-bound secret that was moved off its agent config's URL can need its
+                      value again: the request returns ``409`` until you send ``value``.  **Egress.**
+                      ``egress`` changes the hosts and IP addresses the session can reach. The new
+                      allowlist takes effect on the session's next outbound connection, without an
+                      agent restart. Connections that are already open stay open, including connections
+                      to a host you removed. Only ``allow_hosts`` and ``allow_ips`` can change; the VPC
+                      is fixed when the session is created. A session created with unrestricted egress
+                      and no URL-bound secrets can't gain an allowlist: the update ends in ``FAILED``
+                      with ``error`` set to ``requires_new_session``.  **Switching an OAuth
+                      connection.** An OAuth secret that was created with ``actor`` can move to another
+                      connection of the same provider: set it to ``{source: oauth, provider, actor}``
+                      with the new connection's ``user_id`` as ``actor``"" ; leaving out ``provider``
+                      or ``actor`` returns ``400``. The connection must be active and owned by you,
+                      except when you switch back to the connection the agent config names. Another
+                      team member's connection returns ``400``. Switching OAuth connections must be
+                      enabled for your team ("" ``403`` otherwise). The agent restarts to read the new
+                      token. Sending the connection the secret already uses is not a change. Adding or
+                      removing an OAuth secret, changing its provider, or switching one that was
+                      created without ``actor`` returns ``422``. This example switches ``GITHUB_TOKEN``
+                      to the connection ``github2`` and assumes the session has no other secrets:  ..
+                      code-block:: yaml     secrets:      GITHUB_TOKEN:        source: oauth
+                      provider: github        actor: github2  **Changing the model.** You change a
+                      session's model through ``env``. The key to set depends on the model endpoint the
+                      session was created with:   * DigitalOcean Serverless Inference (created with
+                      ``HARNESS_INFERENCE_MODEL`` and without   ``OPENAI_BASE_URL``"" ,
+                      ``ANTHROPIC_BASE_URL``"" , or an ``ANTHROPIC_API_KEY`` secret): set
+                      ``HARNESS_INFERENCE_MODEL`` to a Serverless Inference model ID, or to
+                      ``router:<name>`` for   an inference router. Removing the key, or moving the
+                      session to its own endpoint,   returns ``422``. Adding the key to a session that
+                      was created without it also returns   ``422``. * Your own OpenAI-compatible
+                      endpoint (created with ``OPENAI_BASE_URL``"" ): set ``MODEL``. The   session
+                      reads ``MODEL`` before ``OPENAI_MODEL``"" , so set ``OPENAI_MODEL`` only if the
+                      session   uses it and doesn't have ``MODEL``. * Your own Anthropic endpoint
+                      (created with ``ANTHROPIC_BASE_URL``"" ), or the Anthropic API   (created with an
+                      ``ANTHROPIC_API_KEY`` secret and no base URL): set ``ANTHROPIC_MODEL``. The
+                      session reads ``ANTHROPIC_MODEL`` before ``MODEL``.  On a session that uses its
+                      own endpoint, the following rules also apply:   * Removing the model key makes
+                      the agent use its default model for that endpoint. * The model provider and the
+                      base URL ("" ``OPENAI_BASE_URL`` or ``ANTHROPIC_BASE_URL``"" ) can't be   changed
+                      ("" ``422``"" ). Include the base URL with its current value. * The provider API
+                      key ("" ``OPENAI_API_KEY`` or ``ANTHROPIC_API_KEY``"" ) can only be rotated: set
+                      it to the new value as a string, or to ``{}`` to keep it. Removing it, adding it
+                      to a   session that was created without it, or changing its ``url`` or ``scheme``
+                      returns ``422``.   If the key is URL-bound, rotating it follows the URL-bound
+                      secret rules: the agent isn't   restarted, and URL-bound secret updates must be
+                      enabled for your team ("" ``403``   otherwise).  A model name can't be empty,
+                      start or end with whitespace, span more than one line, be longer than 256 bytes,
+                      or contain ``#`` or ``:`` ("" ``400``"" ). Whether the endpoint serves the model
+                      is not checked when you send the request; an unknown model fails on the agent's
+                      next turn.  **Reserved keys.** ``HARNESS_INFERENCE_API_KEY`` and
+                      ``HARNESS_INFERENCE_BASE_URL`` are managed by the platform: include them with
+                      their current values, or the request returns ``422``. Framework keys can't be
+                      changed either ("" ``422``"" ). Mount-only secrets ("" ``env: false``"" ) can't
+                      be changed on an existing session: set them to ``{}`` ("" ``422`` otherwise). Set
+                      an OAuth secret to ``{}`` unless you switch its connection.  Example that changes
+                      the model, keeps one secret, and rotates another. Because each section is a full
+                      replacement, the example assumes the session has no other env variables or
+                      secrets:  .. code-block:: yaml     env:      HARNESS_INFERENCE_MODEL:
+                      llama3.3-70b-instruct      LOG_LEVEL: info    secrets:      GITHUB_TOKEN: {}
+                      JIRA_API_TOKEN: new-token-value  Example that changes the model and rotates the
+                      provider API key of a session that was created with its own OpenAI-compatible
+                      endpoint. The example assumes the session has no other env variables or secrets:
+                      .. code-block:: yaml     env:      OPENAI_BASE_URL: https://llm.example.com/v1
+                      MODEL: my-model-v2    secrets:      OPENAI_API_KEY: new-api-key  Example that
+                      keeps one URL-bound secret, moves another to a new URL, and replaces the egress
+                      allowlist. The example assumes the session has no other secrets:  .. code-block::
+                      yaml     secrets:      GITHUB_TOKEN: {}      JIRA_API_TOKEN:        value:
+                      new-token-value        url: https://example.atlassian.net/rest/api/3    egress:
+                      allow_hosts:        - api.github.com        - example.atlassian.net
+                      allow_ips:        - 203.0.113.10.
                     "resume_on_topoff": bool  # Optional. Whether this session resumes
                       automatically after it is paused for low balance and your team's prepaid balance
                       is topped up. Applies to this session only. Can't be combined with
@@ -34872,6 +37571,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -34886,18 +37600,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -34917,7 +37688,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -34944,6 +37718,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -35002,6 +37816,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -35016,18 +37847,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -35073,7 +37964,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -35104,7 +37995,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           from being accepted.
                     ]
                 }
-                # response body for status code(s): 400, 403, 404, 409, 422, 423
+                # response body for status code(s): 400, 403, 404, 409, 413, 422, 423, 503
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -35164,7 +38055,18 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 202, 400, 403, 404, 409, 422, 423]:
+        if response.status_code not in [
+            200,
+            202,
+            400,
+            403,
+            404,
+            409,
+            413,
+            422,
+            423,
+            503,
+        ]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -35267,6 +38169,22 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
             else:
                 deserialized = None
 
+        if response.status_code == 413:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
         if response.status_code == 422:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
@@ -35284,6 +38202,22 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 423:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -36474,6 +39408,21 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "AGENT_KIND_CUSTOM", "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX",
                           "AGENT_KIND_LANGGRAPH", and "AGENT_KIND_CREWAI".
                         "config_diff": {
+                            "egress": {
+                                "added": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ],
+                                "mode": "str",  # Optional. The new egress mode.
+                                  Present only when the mode changed. Known values are: "allowlist",
+                                  "unrestricted", and "deny_all".
+                                "removed": [
+                                    "str"  # Optional. The hosts and IP addresses
+                                      an ``egress`` change added or removed, and the new egress mode
+                                      when it changed. Omitted when the egress policy is unchanged.
+                                ]
+                            },
                             "env": {
                                 "added": [
                                     "str"  # Optional. Names of the entries
@@ -36488,18 +39437,75 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                       added, removed, or changed in one manifest section.
                                 ]
                             },
+                            "permissions": {
+                                "default": "str",  # Optional. The new default action
+                                  ("" ``allow``"" , ``ask``"" , or ``deny``"" ), when it changed. Empty
+                                  when the default was removed.
+                                "rules": {
+                                    "added": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Names of the rules
+                                          added, removed, or changed. ``changed`` covers a rule kept
+                                          under the same tool and match with another action, or at
+                                          another position. The last matching rule wins, so the order
+                                          is part of the policy.
+                                    ]
+                                }
+                            },
                             "secrets": {
                                 "added": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "changed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
                                 ],
                                 "removed": [
-                                    "str"  # Optional. Names of the entries
-                                      added, removed, or changed in one manifest section.
+                                    "str"  # Optional. Secret names, never
+                                      values. On an update, ``changed`` lists the secrets that got a
+                                      new value, were bound to another URL or scheme, or were switched
+                                      to another OAuth connection. On ``config_diff``"" , ``changed``
+                                      lists only the secrets bound to a different URL or scheme than in
+                                      the agent config; a switched OAuth connection isn't listed there.
+                                ]
+                            },
+                            "skills": {
+                                "added": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "changed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
+                                ],
+                                "removed": [
+                                    "str"  # Optional. Skill names, never their
+                                      content. ``changed`` lists the skills kept under the same name
+                                      whose definition changed.
                                 ]
                             },
                             "tools": {
@@ -36519,7 +39525,10 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         },
                         "config_drifted": bool,  # Optional. True when the running config
                           differs from the manifest the session was created from, for example after a
-                          successful PATCH with ``manifest_yaml``. Omitted when false.
+                          successful PATCH with ``manifest_yaml``. Omitted when false. ``config_diff``
+                          doesn't cover every kind of drift: after an update that only switched an
+                          OAuth connection, ``config_drifted`` is true and ``config_diff`` is omitted.
+                          ``manifest`` shows the new ``actor``.
                         "config_id": "str",  # Optional. Durable Environment Config UUID the
                           session was created from (inline manifests persist a config too, named after
                           the session). Persisted and returned on create/get/list; absent only for
@@ -36546,6 +39555,46 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "str": {}  # Optional. The effective manifest of the session.
                               Present only when ``config_drifted`` is true. Never contains secret
                               values.
+                        },
+                        "mutability": {
+                            "custom_tools": bool,  # A live update can add, modify, or
+                              remove a custom MCP server ("" ``name`` and ``url``"" ) in the ``tools``
+                              section. It also needs ``tools``. The agent restarts when the change
+                              alters its environment. A session reads ``false`` until its agent's
+                              custom-server update is supported, and keeps reading ``false`` after that
+                              if it was created earlier. A server with ``auth`` that is added, moved to
+                              another ``url``"" , or given another secret slot must carry its secret's
+                              value in the same request, or use a URL-bound secret whose ``url`` covers
+                              the server's ``url`` ("" ``400`` otherwise). A new server host under an
+                              egress allowlist also needs ``egress``. Required.
+                            "egress": bool,  # A live update can change the ``egress``
+                              section: the destinations the session can reach. Required.
+                            "env": bool,  # A live update can change ``env`` keys other
+                              than the model keys. A patch that changes both needs both. Required.
+                            "model": bool,  # The session's model can be changed, through
+                              ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own endpoint,
+                              the env key that endpoint reads its model from. Independent of ``env``.
+                              Required.
+                            "permissions": bool,  # A live update can change
+                              ``permissions``"" : the default and the rules of the types the session's
+                              agent enforces live. ``filesystem`` and ``network`` never change on a
+                              running session. Required.
+                            "secrets": bool,  # A live update can change the ``secrets``
+                              section. Required.
+                            "skills": bool,  # A live update can change the ``skills``
+                              section, the inline skill list, which is replaced as a whole. Only
+                              claude-code, codex and opencode can reload skills live. A session reads
+                              ``false`` until its agent's live skill update is supported, and keeps
+                              reading ``false`` after that if it was created earlier. While skills
+                              updates are enabled team by team, a team that has them can also change
+                              the skills of a claude-code, codex, or opencode session that reads
+                              ``false``"" , unless the session was created before this field existed.
+                              Required.
+                            "system_prompt": bool,  # The session's standing instruction
+                              can be replaced by a live update. Required.
+                            "tools": bool  # A live update can change the ``tools``
+                              section: the Action Gateway ("" ``do.actions``"" ) entries. A custom MCP
+                              server also needs ``custom_tools``. Required.
                         },
                         "name": "str",  # Optional. User-assignable display name, unique per
                           team among non-terminal sessions. Usable in place of session_id by clients
@@ -36604,6 +39653,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           "SESSION_STATUS_ALL", and "SESSION_STATUS_LOCKED".
                         "update": {
                             "changes": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -36618,18 +39684,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -36675,7 +39801,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               of a failed one.
                             "state": "str",  # Optional. State of a session settings
                               update. `APPLYING`: in progress. `APPLIED`: live. `APPLIED_RESTARTED`:
-                              live, and the agent was restarted to apply it (`env` and `secrets`
+                              live, and the agent was restarted to apply it (`env` and plain secret
                               changes). `FAILED`: the update did not take effect; see ``reverted`` and
                               ``detail``. Known values are: "APPLYING", "APPLIED", "APPLIED_RESTARTED",
                               and "FAILED".
@@ -36938,6 +40064,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX", "AGENT_KIND_LANGGRAPH",
                               and "AGENT_KIND_CREWAI".
                             "config_diff": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -36952,18 +40095,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -36984,7 +40187,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "config_drifted": bool,  # Optional. True when the running
                               config differs from the manifest the session was created from, for
                               example after a successful PATCH with ``manifest_yaml``. Omitted when
-                              false.
+                              false. ``config_diff`` doesn't cover every kind of drift: after an update
+                              that only switched an OAuth connection, ``config_drifted`` is true and
+                              ``config_diff`` is omitted. ``manifest`` shows the new ``actor``.
                             "config_id": "str",  # Optional. Durable Environment Config
                               UUID the session was created from (inline manifests persist a config too,
                               named after the session). Persisted and returned on create/get/list;
@@ -37013,6 +40218,48 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "str": {}  # Optional. The effective manifest of the
                                   session. Present only when ``config_drifted`` is true. Never contains
                                   secret values.
+                            },
+                            "mutability": {
+                                "custom_tools": bool,  # A live update can add,
+                                  modify, or remove a custom MCP server ("" ``name`` and ``url``"" ) in
+                                  the ``tools`` section. It also needs ``tools``. The agent restarts
+                                  when the change alters its environment. A session reads ``false``
+                                  until its agent's custom-server update is supported, and keeps
+                                  reading ``false`` after that if it was created earlier. A server with
+                                  ``auth`` that is added, moved to another ``url``"" , or given another
+                                  secret slot must carry its secret's value in the same request, or use
+                                  a URL-bound secret whose ``url`` covers the server's ``url`` (""
+                                  ``400`` otherwise). A new server host under an egress allowlist also
+                                  needs ``egress``. Required.
+                                "egress": bool,  # A live update can change the
+                                  ``egress`` section: the destinations the session can reach. Required.
+                                "env": bool,  # A live update can change ``env`` keys
+                                  other than the model keys. A patch that changes both needs both.
+                                  Required.
+                                "model": bool,  # The session's model can be changed,
+                                  through ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own
+                                  endpoint, the env key that endpoint reads its model from. Independent
+                                  of ``env``. Required.
+                                "permissions": bool,  # A live update can change
+                                  ``permissions``"" : the default and the rules of the types the
+                                  session's agent enforces live. ``filesystem`` and ``network`` never
+                                  change on a running session. Required.
+                                "secrets": bool,  # A live update can change the
+                                  ``secrets`` section. Required.
+                                "skills": bool,  # A live update can change the
+                                  ``skills`` section, the inline skill list, which is replaced as a
+                                  whole. Only claude-code, codex and opencode can reload skills live. A
+                                  session reads ``false`` until its agent's live skill update is
+                                  supported, and keeps reading ``false`` after that if it was created
+                                  earlier. While skills updates are enabled team by team, a team that
+                                  has them can also change the skills of a claude-code, codex, or
+                                  opencode session that reads ``false``"" , unless the session was
+                                  created before this field existed. Required.
+                                "system_prompt": bool,  # The session's standing
+                                  instruction can be replaced by a live update. Required.
+                                "tools": bool  # A live update can change the
+                                  ``tools`` section: the Action Gateway ("" ``do.actions``"" ) entries.
+                                  A custom MCP server also needs ``custom_tools``. Required.
                             },
                             "name": "str",  # Optional. User-assignable display name,
                               unique per team among non-terminal sessions. Usable in place of
@@ -37076,6 +40323,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "SESSION_STATUS_LOCKED".
                             "update": {
                                 "changes": {
+                                    "egress": {
+                                        "added": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ],
+                                        "mode": "str",  # Optional. The new
+                                          egress mode. Present only when the mode changed. Known values
+                                          are: "allowlist", "unrestricted", and "deny_all".
+                                        "removed": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ]
+                                    },
                                     "env": {
                                         "added": [
                                             "str"  # Optional. Names of
@@ -37093,21 +40357,82 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                               section.
                                         ]
                                     },
+                                    "permissions": {
+                                        "default": "str",  # Optional. The
+                                          new default action ("" ``allow``"" , ``ask``"" , or
+                                          ``deny``"" ), when it changed. Empty when the default was
+                                          removed.
+                                        "rules": {
+                                            "added": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "changed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "removed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ]
+                                        }
+                                    },
                                     "secrets": {
                                         "added": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "changed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "removed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
+                                        ]
+                                    },
+                                    "skills": {
+                                        "added": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
                                         ]
                                     },
                                     "tools": {
@@ -37157,7 +40482,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "state": "str",  # Optional. State of a session
                                   settings update. `APPLYING`: in progress. `APPLIED`: live.
                                   `APPLIED_RESTARTED`: live, and the agent was restarted to apply it
-                                  (`env` and `secrets` changes). `FAILED`: the update did not take
+                                  (`env` and plain secret changes). `FAILED`: the update did not take
                                   effect; see ``reverted`` and ``detail``. Known values are:
                                   "APPLYING", "APPLIED", "APPLIED_RESTARTED", and "FAILED".
                                 "update_id": "str",  # Optional. The most recent
@@ -37253,6 +40578,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX", "AGENT_KIND_LANGGRAPH",
                               and "AGENT_KIND_CREWAI".
                             "config_diff": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -37267,18 +40609,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -37299,7 +40701,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "config_drifted": bool,  # Optional. True when the running
                               config differs from the manifest the session was created from, for
                               example after a successful PATCH with ``manifest_yaml``. Omitted when
-                              false.
+                              false. ``config_diff`` doesn't cover every kind of drift: after an update
+                              that only switched an OAuth connection, ``config_drifted`` is true and
+                              ``config_diff`` is omitted. ``manifest`` shows the new ``actor``.
                             "config_id": "str",  # Optional. Durable Environment Config
                               UUID the session was created from (inline manifests persist a config too,
                               named after the session). Persisted and returned on create/get/list;
@@ -37328,6 +40732,48 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "str": {}  # Optional. The effective manifest of the
                                   session. Present only when ``config_drifted`` is true. Never contains
                                   secret values.
+                            },
+                            "mutability": {
+                                "custom_tools": bool,  # A live update can add,
+                                  modify, or remove a custom MCP server ("" ``name`` and ``url``"" ) in
+                                  the ``tools`` section. It also needs ``tools``. The agent restarts
+                                  when the change alters its environment. A session reads ``false``
+                                  until its agent's custom-server update is supported, and keeps
+                                  reading ``false`` after that if it was created earlier. A server with
+                                  ``auth`` that is added, moved to another ``url``"" , or given another
+                                  secret slot must carry its secret's value in the same request, or use
+                                  a URL-bound secret whose ``url`` covers the server's ``url`` (""
+                                  ``400`` otherwise). A new server host under an egress allowlist also
+                                  needs ``egress``. Required.
+                                "egress": bool,  # A live update can change the
+                                  ``egress`` section: the destinations the session can reach. Required.
+                                "env": bool,  # A live update can change ``env`` keys
+                                  other than the model keys. A patch that changes both needs both.
+                                  Required.
+                                "model": bool,  # The session's model can be changed,
+                                  through ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own
+                                  endpoint, the env key that endpoint reads its model from. Independent
+                                  of ``env``. Required.
+                                "permissions": bool,  # A live update can change
+                                  ``permissions``"" : the default and the rules of the types the
+                                  session's agent enforces live. ``filesystem`` and ``network`` never
+                                  change on a running session. Required.
+                                "secrets": bool,  # A live update can change the
+                                  ``secrets`` section. Required.
+                                "skills": bool,  # A live update can change the
+                                  ``skills`` section, the inline skill list, which is replaced as a
+                                  whole. Only claude-code, codex and opencode can reload skills live. A
+                                  session reads ``false`` until its agent's live skill update is
+                                  supported, and keeps reading ``false`` after that if it was created
+                                  earlier. While skills updates are enabled team by team, a team that
+                                  has them can also change the skills of a claude-code, codex, or
+                                  opencode session that reads ``false``"" , unless the session was
+                                  created before this field existed. Required.
+                                "system_prompt": bool,  # The session's standing
+                                  instruction can be replaced by a live update. Required.
+                                "tools": bool  # A live update can change the
+                                  ``tools`` section: the Action Gateway ("" ``do.actions``"" ) entries.
+                                  A custom MCP server also needs ``custom_tools``. Required.
                             },
                             "name": "str",  # Optional. User-assignable display name,
                               unique per team among non-terminal sessions. Usable in place of
@@ -37391,6 +40837,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "SESSION_STATUS_LOCKED".
                             "update": {
                                 "changes": {
+                                    "egress": {
+                                        "added": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ],
+                                        "mode": "str",  # Optional. The new
+                                          egress mode. Present only when the mode changed. Known values
+                                          are: "allowlist", "unrestricted", and "deny_all".
+                                        "removed": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ]
+                                    },
                                     "env": {
                                         "added": [
                                             "str"  # Optional. Names of
@@ -37408,21 +40871,82 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                               section.
                                         ]
                                     },
+                                    "permissions": {
+                                        "default": "str",  # Optional. The
+                                          new default action ("" ``allow``"" , ``ask``"" , or
+                                          ``deny``"" ), when it changed. Empty when the default was
+                                          removed.
+                                        "rules": {
+                                            "added": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "changed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "removed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ]
+                                        }
+                                    },
                                     "secrets": {
                                         "added": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "changed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "removed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
+                                        ]
+                                    },
+                                    "skills": {
+                                        "added": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
                                         ]
                                     },
                                     "tools": {
@@ -37472,7 +40996,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "state": "str",  # Optional. State of a session
                                   settings update. `APPLYING`: in progress. `APPLIED`: live.
                                   `APPLIED_RESTARTED`: live, and the agent was restarted to apply it
-                                  (`env` and `secrets` changes). `FAILED`: the update did not take
+                                  (`env` and plain secret changes). `FAILED`: the update did not take
                                   effect; see ``reverted`` and ``detail``. Known values are:
                                   "APPLYING", "APPLIED", "APPLIED_RESTARTED", and "FAILED".
                                 "update_id": "str",  # Optional. The most recent
@@ -37573,6 +41097,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "AGENT_KIND_HERMES", "AGENT_KIND_OPENAI_CODEX", "AGENT_KIND_LANGGRAPH",
                               and "AGENT_KIND_CREWAI".
                             "config_diff": {
+                                "egress": {
+                                    "added": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ],
+                                    "mode": "str",  # Optional. The new egress
+                                      mode. Present only when the mode changed. Known values are:
+                                      "allowlist", "unrestricted", and "deny_all".
+                                    "removed": [
+                                        "str"  # Optional. The hosts and IP
+                                          addresses an ``egress`` change added or removed, and the new
+                                          egress mode when it changed. Omitted when the egress policy
+                                          is unchanged.
+                                    ]
+                                },
                                 "env": {
                                     "added": [
                                         "str"  # Optional. Names of the
@@ -37587,18 +41128,78 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                           entries added, removed, or changed in one manifest section.
                                     ]
                                 },
+                                "permissions": {
+                                    "default": "str",  # Optional. The new
+                                      default action ("" ``allow``"" , ``ask``"" , or ``deny``"" ),
+                                      when it changed. Empty when the default was removed.
+                                    "rules": {
+                                        "added": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Names of
+                                              the rules added, removed, or changed. ``changed`` covers
+                                              a rule kept under the same tool and match with another
+                                              action, or at another position. The last matching rule
+                                              wins, so the order is part of the policy.
+                                        ]
+                                    }
+                                },
                                 "secrets": {
                                     "added": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "changed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
                                     ],
                                     "removed": [
-                                        "str"  # Optional. Names of the
-                                          entries added, removed, or changed in one manifest section.
+                                        "str"  # Optional. Secret names,
+                                          never values. On an update, ``changed`` lists the secrets
+                                          that got a new value, were bound to another URL or scheme, or
+                                          were switched to another OAuth connection. On
+                                          ``config_diff``"" , ``changed`` lists only the secrets bound
+                                          to a different URL or scheme than in the agent config; a
+                                          switched OAuth connection isn't listed there.
+                                    ]
+                                },
+                                "skills": {
+                                    "added": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "changed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
+                                    ],
+                                    "removed": [
+                                        "str"  # Optional. Skill names, never
+                                          their content. ``changed`` lists the skills kept under the
+                                          same name whose definition changed.
                                     ]
                                 },
                                 "tools": {
@@ -37619,7 +41220,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "config_drifted": bool,  # Optional. True when the running
                               config differs from the manifest the session was created from, for
                               example after a successful PATCH with ``manifest_yaml``. Omitted when
-                              false.
+                              false. ``config_diff`` doesn't cover every kind of drift: after an update
+                              that only switched an OAuth connection, ``config_drifted`` is true and
+                              ``config_diff`` is omitted. ``manifest`` shows the new ``actor``.
                             "config_id": "str",  # Optional. Durable Environment Config
                               UUID the session was created from (inline manifests persist a config too,
                               named after the session). Persisted and returned on create/get/list;
@@ -37648,6 +41251,48 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "str": {}  # Optional. The effective manifest of the
                                   session. Present only when ``config_drifted`` is true. Never contains
                                   secret values.
+                            },
+                            "mutability": {
+                                "custom_tools": bool,  # A live update can add,
+                                  modify, or remove a custom MCP server ("" ``name`` and ``url``"" ) in
+                                  the ``tools`` section. It also needs ``tools``. The agent restarts
+                                  when the change alters its environment. A session reads ``false``
+                                  until its agent's custom-server update is supported, and keeps
+                                  reading ``false`` after that if it was created earlier. A server with
+                                  ``auth`` that is added, moved to another ``url``"" , or given another
+                                  secret slot must carry its secret's value in the same request, or use
+                                  a URL-bound secret whose ``url`` covers the server's ``url`` (""
+                                  ``400`` otherwise). A new server host under an egress allowlist also
+                                  needs ``egress``. Required.
+                                "egress": bool,  # A live update can change the
+                                  ``egress`` section: the destinations the session can reach. Required.
+                                "env": bool,  # A live update can change ``env`` keys
+                                  other than the model keys. A patch that changes both needs both.
+                                  Required.
+                                "model": bool,  # The session's model can be changed,
+                                  through ``env.HARNESS_INFERENCE_MODEL`` or, on a session with its own
+                                  endpoint, the env key that endpoint reads its model from. Independent
+                                  of ``env``. Required.
+                                "permissions": bool,  # A live update can change
+                                  ``permissions``"" : the default and the rules of the types the
+                                  session's agent enforces live. ``filesystem`` and ``network`` never
+                                  change on a running session. Required.
+                                "secrets": bool,  # A live update can change the
+                                  ``secrets`` section. Required.
+                                "skills": bool,  # A live update can change the
+                                  ``skills`` section, the inline skill list, which is replaced as a
+                                  whole. Only claude-code, codex and opencode can reload skills live. A
+                                  session reads ``false`` until its agent's live skill update is
+                                  supported, and keeps reading ``false`` after that if it was created
+                                  earlier. While skills updates are enabled team by team, a team that
+                                  has them can also change the skills of a claude-code, codex, or
+                                  opencode session that reads ``false``"" , unless the session was
+                                  created before this field existed. Required.
+                                "system_prompt": bool,  # The session's standing
+                                  instruction can be replaced by a live update. Required.
+                                "tools": bool  # A live update can change the
+                                  ``tools`` section: the Action Gateway ("" ``do.actions``"" ) entries.
+                                  A custom MCP server also needs ``custom_tools``. Required.
                             },
                             "name": "str",  # Optional. User-assignable display name,
                               unique per team among non-terminal sessions. Usable in place of
@@ -37711,6 +41356,23 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               "SESSION_STATUS_LOCKED".
                             "update": {
                                 "changes": {
+                                    "egress": {
+                                        "added": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ],
+                                        "mode": "str",  # Optional. The new
+                                          egress mode. Present only when the mode changed. Known values
+                                          are: "allowlist", "unrestricted", and "deny_all".
+                                        "removed": [
+                                            "str"  # Optional. The hosts
+                                              and IP addresses an ``egress`` change added or removed,
+                                              and the new egress mode when it changed. Omitted when the
+                                              egress policy is unchanged.
+                                        ]
+                                    },
                                     "env": {
                                         "added": [
                                             "str"  # Optional. Names of
@@ -37728,21 +41390,82 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                               section.
                                         ]
                                     },
+                                    "permissions": {
+                                        "default": "str",  # Optional. The
+                                          new default action ("" ``allow``"" , ``ask``"" , or
+                                          ``deny``"" ), when it changed. Empty when the default was
+                                          removed.
+                                        "rules": {
+                                            "added": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "changed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ],
+                                            "removed": [
+                                                "str"  # Optional.
+                                                  Names of the rules added, removed, or changed.
+                                                  ``changed`` covers a rule kept under the same tool
+                                                  and match with another action, or at another
+                                                  position. The last matching rule wins, so the order
+                                                  is part of the policy.
+                                            ]
+                                        }
+                                    },
                                     "secrets": {
                                         "added": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "changed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
                                         ],
                                         "removed": [
-                                            "str"  # Optional. Names of
-                                              the entries added, removed, or changed in one manifest
-                                              section.
+                                            "str"  # Optional. Secret
+                                              names, never values. On an update, ``changed`` lists the
+                                              secrets that got a new value, were bound to another URL
+                                              or scheme, or were switched to another OAuth connection.
+                                              On ``config_diff``"" , ``changed`` lists only the secrets
+                                              bound to a different URL or scheme than in the agent
+                                              config; a switched OAuth connection isn't listed there.
+                                        ]
+                                    },
+                                    "skills": {
+                                        "added": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "changed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
+                                        ],
+                                        "removed": [
+                                            "str"  # Optional. Skill
+                                              names, never their content. ``changed`` lists the skills
+                                              kept under the same name whose definition changed.
                                         ]
                                     },
                                     "tools": {
@@ -37792,7 +41515,7 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                                 "state": "str",  # Optional. State of a session
                                   settings update. `APPLYING`: in progress. `APPLIED`: live.
                                   `APPLIED_RESTARTED`: live, and the agent was restarted to apply it
-                                  (`env` and `secrets` changes). `FAILED`: the update did not take
+                                  (`env` and plain secret changes). `FAILED`: the update did not take
                                   effect; see ``reverted`` and ``detail``. Known values are:
                                   "APPLYING", "APPLIED", "APPLIED_RESTARTED", and "FAILED".
                                 "update_id": "str",  # Optional. The most recent
@@ -198932,6 +202655,3601 @@ class InsightsOperations:  # pylint: disable=abstract-class-instantiated,too-man
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
+    async def list_log_export_destinations(
+        self,
+        *,
+        pagination_page: int = 1,
+        pagination_per_page: int = 20,
+        pagination_sort: Optional[str] = None,
+        pagination_sort_direction: Optional[str] = None,
+        name: Optional[str] = None,
+        enabled: Optional[bool] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Log Export Destinations.
+
+        To list the log export destinations in your team, send a GET request to
+        ``/v2/insights/log-export/destinations``.
+
+        Results are paginated with ``pagination.page`` and ``pagination.per_page``
+        (default ``20``\\ , maximum ``200``\\ ) and can be sorted with ``pagination.sort``
+        (\\ ``name``\\ , ``created_at``\\ , or ``updated_at``\\ ) and ``pagination.sort_direction``.
+        Optionally filter by ``name`` (substring match) and ``enabled``.
+
+        :keyword pagination_page: Which 'page' of paginated results to return. Default value is 1.
+        :paramtype pagination_page: int
+        :keyword pagination_per_page: Number of items returned per page. Default value is 20.
+        :paramtype pagination_per_page: int
+        :keyword pagination_sort: Field to sort by. Matched case-insensitively. Any other value is
+         rejected with ``400``. Known values are: "name", "created_at", and "updated_at". Default value
+         is None.
+        :paramtype pagination_sort: str
+        :keyword pagination_sort_direction: Sort direction. Known values are: "asc" and "desc". Default
+         value is None.
+        :paramtype pagination_sort_direction: str
+        :keyword name: Only return destinations whose name contains this value. Default value is None.
+        :paramtype name: str
+        :keyword enabled: Only return items with this enabled state. Default value is None.
+        :paramtype enabled: bool
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "pagination": {
+                        "page": 0,  # The current page number. Required.
+                        "per_page": 0,  # The number of items per page. Required.
+                        "pages": 0,  # Optional. The total number of pages. Omitted when
+                          there are no results.
+                        "total": 0  # Optional. The total number of items across all pages.
+                          Omitted when there are no results.
+                    },
+                    "destinations": [
+                        {
+                            "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is
+                              stored and returned in plaintext, so do not put credentials in it; use
+                              headers instead. Required.
+                            "name": "str",  # The destination's display name, unique
+                              within the team. Required.
+                            "created_at": "2020-02-20 00:00:00",  # Optional. The time
+                              the destination was created.
+                            "enabled": bool,  # Optional. Whether logs are sent to this
+                              destination. The gateway may omit ``false``"" ; treat a missing value as
+                              ``false``.
+                            "headers": [
+                                {
+                                    "name": "str",  # Optional. The header name.
+                                    "secret": bool,  # Optional. Whether the
+                                      header was stored as a secret. The gateway may omit ``false``"" ;
+                                      treat a missing value as ``false``.
+                                    "secret_configured": bool,  # Optional.
+                                      ``true`` when ``secret`` is ``true`` and a value is stored.
+                                      Absent or ``false`` when ``secret`` is ``false`` or no secret is
+                                      stored. The gateway may omit ``false``"" ; treat a missing value
+                                      as ``false``.
+                                    "value": "str"  # Optional. The header value.
+                                      Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                      headers.
+                                }
+                            ],
+                            "status": {
+                                "delivery_status": "str",  # Optional. The delivery
+                                  state of a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" :
+                                  The last delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery
+                                  is failing; see ``error`` for the reason.   It stays until a delivery
+                                  in the region succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery
+                                  has been attempted in this region   yet. It stays pending until the
+                                  first delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                  reported for the destination   recently, so its last reported state
+                                  is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                  destination is disabled, or no region has   an enabled policy for it.
+                                  Only returned as the overall destination status,   never for a single
+                                  region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set.
+                                  Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                  "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                  "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                  "DELIVERY_STATUS_DISABLED".
+                                "regions": [
+                                    {
+                                        "delivery_status": "str",  #
+                                          Optional. The delivery state of a log export destination.   *
+                                          ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                          ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see
+                                          ``error`` for the reason.   It stays until a delivery in the
+                                          region succeeds. * ``DELIVERY_STATUS_PENDING``"" : No
+                                          delivery has been attempted in this region   yet. It stays
+                                          pending until the first delivery. *
+                                          ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                                          the destination   recently, so its last reported state is no
+                                          longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                          destination is disabled, or no region has   an enabled policy
+                                          for it. Only returned as the overall destination status,
+                                          never for a single region. *
+                                          ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set.
+                                          Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                          "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                          "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                          "DELIVERY_STATUS_DISABLED".
+                                        "error": {
+                                            "code": "str",  # Optional.
+                                              Classifies a delivery or test failure.   *
+                                              ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                              returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                              destination returned ``403``. * ``ERROR_CODE_TIMEOUT``""
+                                              : The destination did not respond in time. *
+                                              ``ERROR_CODE_DESTINATION_ERROR``"" : The destination
+                                              returned another error   response. *
+                                              ``ERROR_CODE_TLS_ERROR``"" : The TLS handshake with the
+                                              destination failed. * ``ERROR_CODE_DNS_ERROR``"" : The
+                                              destination hostname did not resolve. *
+                                              ``ERROR_CODE_CONNECTION_FAILED``"" : A connection to the
+                                              destination could not   be established. *
+                                              ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                              Known values are: "ERROR_CODE_UNSPECIFIED",
+                                              "ERROR_CODE_AUTHENTICATION_FAILED",
+                                              "ERROR_CODE_FORBIDDEN", "ERROR_CODE_TIMEOUT",
+                                              "ERROR_CODE_DESTINATION_ERROR", "ERROR_CODE_TLS_ERROR",
+                                              "ERROR_CODE_DNS_ERROR", and
+                                              "ERROR_CODE_CONNECTION_FAILED".
+                                            "http_status": 0,  #
+                                              Optional. The HTTP status the destination returned.
+                                              Absent or ``0`` when no response arrived. The gateway may
+                                              omit ``0``.
+                                            "message": "str"  # Optional.
+                                              A fixed message for the error code. The destination's
+                                              response body is never exposed.
+                                        },
+                                        "last_report_at": "2020-02-20
+                                          00:00:00",  # Optional. The time the region last reported for
+                                          the destination. The region reports while it exports to the
+                                          destination, even with no logs to send.
+                                        "last_success_at": "2020-02-20
+                                          00:00:00",  # Optional. The time of the last successful
+                                          delivery, at 1-minute resolution.
+                                        "region": "str"  # Optional. The
+                                          region slug.
+                                    }
+                                ]
+                            },
+                            "updated_at": "2020-02-20 00:00:00",  # Optional. The time
+                              the destination was last updated.
+                            "uuid": "str"  # Optional. A unique identifier for the
+                              destination.
+                        }
+                    ]
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_insights_list_log_export_destinations_request(
+            pagination_page=pagination_page,
+            pagination_per_page=pagination_per_page,
+            pagination_sort=pagination_sort,
+            pagination_sort_direction=pagination_sort_direction,
+            name=name,
+            enabled=enabled,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create_log_export_destination(
+        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Log Export Destination.
+
+        To create a log export destination, send a POST request to
+        ``/v2/insights/log-export/destinations`` with a ``name`` and an ``endpoint``. A
+        destination is an OTLP/HTTP endpoint that receives exported logs; add a
+        log export policy to choose which logs are sent to it.
+
+        Header values marked ``secret`` are write-only. Subsequent reads never return
+        secret values; they report ``secret_configured`` instead.
+
+        Destination names and endpoints are unique within a team; reusing either
+        returns ``409``. Reaching the team's destination limit returns ``429`` with
+        error ``id`` ``log_export_destination_limit_reached``. Temporary header-
+        encryption failures return ``503``.
+
+        The response status is ``200`` and the body contains the created destination.
+
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. The exporter appends
+                      ``/v1/logs``"" , so the URL must not include it. The scheme must be ``https``"" ,
+                      the URL must not carry a user name or password, and the host must not be
+                      localhost, a cluster-internal or DigitalOcean name, or a private, loopback,
+                      link-local, or otherwise reserved IP address. Do not put credentials or tokens in
+                      the URL; it is stored and returned in plaintext. Use headers instead. Required.
+                    "name": "str",  # The destination's display name, unique within the team.
+                      Required.
+                    "enabled": True,  # Optional. Default value is True. Whether logs are sent to
+                      this destination.
+                    "headers": [
+                        {
+                            "name": "str",  # The header name, such as ``Authorization``
+                              or ``X-Scope-OrgID``. Required.
+                            "secret": False,  # Optional. Default value is False. When
+                              ``true``"" , the value is a credential and is never returned; reads
+                              report only ``secret_configured``. Setting ``secret`` to ``false`` for a
+                              header that was previously secret replaces the stored secret with the
+                              provided value.
+                            "secret_configured": bool,  # Optional. Accepted and ignored
+                              on write, so a header list returned by the API can be sent back
+                              unchanged.
+                            "value": "str"  # Optional. The header value.  For a
+                              non-secret header, the value is stored and returned in plaintext. On
+                              update, an omitted or empty value stores an empty string.  For a secret
+                              header, a non-empty value replaces the stored secret. On update, an empty
+                              value keeps the existing secret with the same name, so a header list read
+                              from the API can be edited and sent back without losing credentials. An
+                              empty value is rejected on create, or on update when the header name is
+                              new. The value ``********`` is always rejected.
+                        }
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "destination": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is stored and
+                          returned in plaintext, so do not put credentials in it; use headers instead.
+                          Required.
+                        "name": "str",  # The destination's display name, unique within the
+                          team. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was created.
+                        "enabled": bool,  # Optional. Whether logs are sent to this
+                          destination. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "headers": [
+                            {
+                                "name": "str",  # Optional. The header name.
+                                "secret": bool,  # Optional. Whether the header was
+                                  stored as a secret. The gateway may omit ``false``"" ; treat a
+                                  missing value as ``false``.
+                                "secret_configured": bool,  # Optional. ``true`` when
+                                  ``secret`` is ``true`` and a value is stored. Absent or ``false``
+                                  when ``secret`` is ``false`` or no secret is stored. The gateway may
+                                  omit ``false``"" ; treat a missing value as ``false``.
+                                "value": "str"  # Optional. The header value.
+                                  Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                  headers.
+                            }
+                        ],
+                        "status": {
+                            "delivery_status": "str",  # Optional. The delivery state of
+                              a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" : The last
+                              delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery is failing;
+                              see ``error`` for the reason.   It stays until a delivery in the region
+                              succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                              attempted in this region   yet. It stays pending until the first
+                              delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                              the destination   recently, so its last reported state is no longer
+                              shown. * ``DELIVERY_STATUS_DISABLED``"" : The destination is disabled, or
+                              no region has   an enabled policy for it. Only returned as the overall
+                              destination status,   never for a single region. *
+                              ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set. Known values
+                              are: "DELIVERY_STATUS_UNSPECIFIED", "DELIVERY_STATUS_ACTIVE",
+                              "DELIVERY_STATUS_ERROR", "DELIVERY_STATUS_PENDING",
+                              "DELIVERY_STATUS_STALE", and "DELIVERY_STATUS_DISABLED".
+                            "regions": [
+                                {
+                                    "delivery_status": "str",  # Optional. The
+                                      delivery state of a log export destination.   *
+                                      ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                      ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see ``error``
+                                      for the reason.   It stays until a delivery in the region
+                                      succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                                      attempted in this region   yet. It stays pending until the first
+                                      delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                      reported for the destination   recently, so its last reported
+                                      state is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                      destination is disabled, or no region has   an enabled policy for
+                                      it. Only returned as the overall destination status,   never for
+                                      a single region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status
+                                      is not set. Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                      "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                      "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                      "DELIVERY_STATUS_DISABLED".
+                                    "error": {
+                                        "code": "str",  # Optional.
+                                          Classifies a delivery or test failure.   *
+                                          ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                          returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                          destination returned ``403``. * ``ERROR_CODE_TIMEOUT``"" :
+                                          The destination did not respond in time. *
+                                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned
+                                          another error   response. * ``ERROR_CODE_TLS_ERROR``"" : The
+                                          TLS handshake with the destination failed. *
+                                          ``ERROR_CODE_DNS_ERROR``"" : The destination hostname did not
+                                          resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection
+                                          to the destination could not   be established. *
+                                          ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                          Known values are: "ERROR_CODE_UNSPECIFIED",
+                                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR",
+                                          "ERROR_CODE_TLS_ERROR", "ERROR_CODE_DNS_ERROR", and
+                                          "ERROR_CODE_CONNECTION_FAILED".
+                                        "http_status": 0,  # Optional. The
+                                          HTTP status the destination returned. Absent or ``0`` when no
+                                          response arrived. The gateway may omit ``0``.
+                                        "message": "str"  # Optional. A fixed
+                                          message for the error code. The destination's response body
+                                          is never exposed.
+                                    },
+                                    "last_report_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time the region last reported for the destination.
+                                      The region reports while it exports to the destination, even with
+                                      no logs to send.
+                                    "last_success_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time of the last successful delivery, at 1-minute
+                                      resolution.
+                                    "region": "str"  # Optional. The region slug.
+                                }
+                            ]
+                        },
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the destination.
+                    }
+                }
+                # response body for status code(s): 400, 409, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def create_log_export_destination(
+        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Log Export Destination.
+
+        To create a log export destination, send a POST request to
+        ``/v2/insights/log-export/destinations`` with a ``name`` and an ``endpoint``. A
+        destination is an OTLP/HTTP endpoint that receives exported logs; add a
+        log export policy to choose which logs are sent to it.
+
+        Header values marked ``secret`` are write-only. Subsequent reads never return
+        secret values; they report ``secret_configured`` instead.
+
+        Destination names and endpoints are unique within a team; reusing either
+        returns ``409``. Reaching the team's destination limit returns ``429`` with
+        error ``id`` ``log_export_destination_limit_reached``. Temporary header-
+        encryption failures return ``503``.
+
+        The response status is ``200`` and the body contains the created destination.
+
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "destination": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is stored and
+                          returned in plaintext, so do not put credentials in it; use headers instead.
+                          Required.
+                        "name": "str",  # The destination's display name, unique within the
+                          team. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was created.
+                        "enabled": bool,  # Optional. Whether logs are sent to this
+                          destination. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "headers": [
+                            {
+                                "name": "str",  # Optional. The header name.
+                                "secret": bool,  # Optional. Whether the header was
+                                  stored as a secret. The gateway may omit ``false``"" ; treat a
+                                  missing value as ``false``.
+                                "secret_configured": bool,  # Optional. ``true`` when
+                                  ``secret`` is ``true`` and a value is stored. Absent or ``false``
+                                  when ``secret`` is ``false`` or no secret is stored. The gateway may
+                                  omit ``false``"" ; treat a missing value as ``false``.
+                                "value": "str"  # Optional. The header value.
+                                  Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                  headers.
+                            }
+                        ],
+                        "status": {
+                            "delivery_status": "str",  # Optional. The delivery state of
+                              a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" : The last
+                              delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery is failing;
+                              see ``error`` for the reason.   It stays until a delivery in the region
+                              succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                              attempted in this region   yet. It stays pending until the first
+                              delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                              the destination   recently, so its last reported state is no longer
+                              shown. * ``DELIVERY_STATUS_DISABLED``"" : The destination is disabled, or
+                              no region has   an enabled policy for it. Only returned as the overall
+                              destination status,   never for a single region. *
+                              ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set. Known values
+                              are: "DELIVERY_STATUS_UNSPECIFIED", "DELIVERY_STATUS_ACTIVE",
+                              "DELIVERY_STATUS_ERROR", "DELIVERY_STATUS_PENDING",
+                              "DELIVERY_STATUS_STALE", and "DELIVERY_STATUS_DISABLED".
+                            "regions": [
+                                {
+                                    "delivery_status": "str",  # Optional. The
+                                      delivery state of a log export destination.   *
+                                      ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                      ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see ``error``
+                                      for the reason.   It stays until a delivery in the region
+                                      succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                                      attempted in this region   yet. It stays pending until the first
+                                      delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                      reported for the destination   recently, so its last reported
+                                      state is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                      destination is disabled, or no region has   an enabled policy for
+                                      it. Only returned as the overall destination status,   never for
+                                      a single region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status
+                                      is not set. Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                      "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                      "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                      "DELIVERY_STATUS_DISABLED".
+                                    "error": {
+                                        "code": "str",  # Optional.
+                                          Classifies a delivery or test failure.   *
+                                          ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                          returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                          destination returned ``403``. * ``ERROR_CODE_TIMEOUT``"" :
+                                          The destination did not respond in time. *
+                                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned
+                                          another error   response. * ``ERROR_CODE_TLS_ERROR``"" : The
+                                          TLS handshake with the destination failed. *
+                                          ``ERROR_CODE_DNS_ERROR``"" : The destination hostname did not
+                                          resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection
+                                          to the destination could not   be established. *
+                                          ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                          Known values are: "ERROR_CODE_UNSPECIFIED",
+                                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR",
+                                          "ERROR_CODE_TLS_ERROR", "ERROR_CODE_DNS_ERROR", and
+                                          "ERROR_CODE_CONNECTION_FAILED".
+                                        "http_status": 0,  # Optional. The
+                                          HTTP status the destination returned. Absent or ``0`` when no
+                                          response arrived. The gateway may omit ``0``.
+                                        "message": "str"  # Optional. A fixed
+                                          message for the error code. The destination's response body
+                                          is never exposed.
+                                    },
+                                    "last_report_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time the region last reported for the destination.
+                                      The region reports while it exports to the destination, even with
+                                      no logs to send.
+                                    "last_success_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time of the last successful delivery, at 1-minute
+                                      resolution.
+                                    "region": "str"  # Optional. The region slug.
+                                }
+                            ]
+                        },
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the destination.
+                    }
+                }
+                # response body for status code(s): 400, 409, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def create_log_export_destination(
+        self, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Log Export Destination.
+
+        To create a log export destination, send a POST request to
+        ``/v2/insights/log-export/destinations`` with a ``name`` and an ``endpoint``. A
+        destination is an OTLP/HTTP endpoint that receives exported logs; add a
+        log export policy to choose which logs are sent to it.
+
+        Header values marked ``secret`` are write-only. Subsequent reads never return
+        secret values; they report ``secret_configured`` instead.
+
+        Destination names and endpoints are unique within a team; reusing either
+        returns ``409``. Reaching the team's destination limit returns ``429`` with
+        error ``id`` ``log_export_destination_limit_reached``. Temporary header-
+        encryption failures return ``503``.
+
+        The response status is ``200`` and the body contains the created destination.
+
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. The exporter appends
+                      ``/v1/logs``"" , so the URL must not include it. The scheme must be ``https``"" ,
+                      the URL must not carry a user name or password, and the host must not be
+                      localhost, a cluster-internal or DigitalOcean name, or a private, loopback,
+                      link-local, or otherwise reserved IP address. Do not put credentials or tokens in
+                      the URL; it is stored and returned in plaintext. Use headers instead. Required.
+                    "name": "str",  # The destination's display name, unique within the team.
+                      Required.
+                    "enabled": True,  # Optional. Default value is True. Whether logs are sent to
+                      this destination.
+                    "headers": [
+                        {
+                            "name": "str",  # The header name, such as ``Authorization``
+                              or ``X-Scope-OrgID``. Required.
+                            "secret": False,  # Optional. Default value is False. When
+                              ``true``"" , the value is a credential and is never returned; reads
+                              report only ``secret_configured``. Setting ``secret`` to ``false`` for a
+                              header that was previously secret replaces the stored secret with the
+                              provided value.
+                            "secret_configured": bool,  # Optional. Accepted and ignored
+                              on write, so a header list returned by the API can be sent back
+                              unchanged.
+                            "value": "str"  # Optional. The header value.  For a
+                              non-secret header, the value is stored and returned in plaintext. On
+                              update, an omitted or empty value stores an empty string.  For a secret
+                              header, a non-empty value replaces the stored secret. On update, an empty
+                              value keeps the existing secret with the same name, so a header list read
+                              from the API can be edited and sent back without losing credentials. An
+                              empty value is rejected on create, or on update when the header name is
+                              new. The value ``********`` is always rejected.
+                        }
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "destination": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is stored and
+                          returned in plaintext, so do not put credentials in it; use headers instead.
+                          Required.
+                        "name": "str",  # The destination's display name, unique within the
+                          team. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was created.
+                        "enabled": bool,  # Optional. Whether logs are sent to this
+                          destination. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "headers": [
+                            {
+                                "name": "str",  # Optional. The header name.
+                                "secret": bool,  # Optional. Whether the header was
+                                  stored as a secret. The gateway may omit ``false``"" ; treat a
+                                  missing value as ``false``.
+                                "secret_configured": bool,  # Optional. ``true`` when
+                                  ``secret`` is ``true`` and a value is stored. Absent or ``false``
+                                  when ``secret`` is ``false`` or no secret is stored. The gateway may
+                                  omit ``false``"" ; treat a missing value as ``false``.
+                                "value": "str"  # Optional. The header value.
+                                  Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                  headers.
+                            }
+                        ],
+                        "status": {
+                            "delivery_status": "str",  # Optional. The delivery state of
+                              a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" : The last
+                              delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery is failing;
+                              see ``error`` for the reason.   It stays until a delivery in the region
+                              succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                              attempted in this region   yet. It stays pending until the first
+                              delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                              the destination   recently, so its last reported state is no longer
+                              shown. * ``DELIVERY_STATUS_DISABLED``"" : The destination is disabled, or
+                              no region has   an enabled policy for it. Only returned as the overall
+                              destination status,   never for a single region. *
+                              ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set. Known values
+                              are: "DELIVERY_STATUS_UNSPECIFIED", "DELIVERY_STATUS_ACTIVE",
+                              "DELIVERY_STATUS_ERROR", "DELIVERY_STATUS_PENDING",
+                              "DELIVERY_STATUS_STALE", and "DELIVERY_STATUS_DISABLED".
+                            "regions": [
+                                {
+                                    "delivery_status": "str",  # Optional. The
+                                      delivery state of a log export destination.   *
+                                      ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                      ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see ``error``
+                                      for the reason.   It stays until a delivery in the region
+                                      succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                                      attempted in this region   yet. It stays pending until the first
+                                      delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                      reported for the destination   recently, so its last reported
+                                      state is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                      destination is disabled, or no region has   an enabled policy for
+                                      it. Only returned as the overall destination status,   never for
+                                      a single region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status
+                                      is not set. Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                      "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                      "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                      "DELIVERY_STATUS_DISABLED".
+                                    "error": {
+                                        "code": "str",  # Optional.
+                                          Classifies a delivery or test failure.   *
+                                          ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                          returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                          destination returned ``403``. * ``ERROR_CODE_TIMEOUT``"" :
+                                          The destination did not respond in time. *
+                                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned
+                                          another error   response. * ``ERROR_CODE_TLS_ERROR``"" : The
+                                          TLS handshake with the destination failed. *
+                                          ``ERROR_CODE_DNS_ERROR``"" : The destination hostname did not
+                                          resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection
+                                          to the destination could not   be established. *
+                                          ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                          Known values are: "ERROR_CODE_UNSPECIFIED",
+                                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR",
+                                          "ERROR_CODE_TLS_ERROR", "ERROR_CODE_DNS_ERROR", and
+                                          "ERROR_CODE_CONNECTION_FAILED".
+                                        "http_status": 0,  # Optional. The
+                                          HTTP status the destination returned. Absent or ``0`` when no
+                                          response arrived. The gateway may omit ``0``.
+                                        "message": "str"  # Optional. A fixed
+                                          message for the error code. The destination's response body
+                                          is never exposed.
+                                    },
+                                    "last_report_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time the region last reported for the destination.
+                                      The region reports while it exports to the destination, even with
+                                      no logs to send.
+                                    "last_success_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time of the last successful delivery, at 1-minute
+                                      resolution.
+                                    "region": "str"  # Optional. The region slug.
+                                }
+                            ]
+                        },
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the destination.
+                    }
+                }
+                # response body for status code(s): 400, 409, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_insights_create_log_export_destination_request(
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 409, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def validate_log_export_destination_config(
+        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Test a Log Export Destination Configuration.
+
+        To send a test payload to a destination that has not been created yet, send
+        a POST request to ``/v2/insights/log-export/destinations/test`` with a
+        ``destination_config``. The endpoint and headers are used for the test and are
+        not stored. The scope required is ``insights:update``.
+
+        The endpoint must pass the same rules as the ``endpoint`` of a create request,
+        or the request returns ``400``. A successful test does not guarantee that
+        creating the destination will succeed: the name is required, the team's
+        destination limit may be reached, and the endpoint must be unique among the
+        team's destinations.
+
+        A failed delivery is reported in the response body (often without a
+        ``success`` key, with ``error`` set); the HTTP status is still ``200``. Treat a
+        missing ``success`` as ``false``. Tests are rate limited per team and return
+        ``429`` when the limit is reached.
+
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "destination_config": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP endpoint URL to test. It is
+                          not stored. It is validated by the same rules as the ``endpoint`` of a create
+                          request. Required.
+                        "enabled": bool,  # Optional. Ignored by the test.
+                        "headers": [
+                            {
+                                "name": "str",  # The header name, such as
+                                  ``Authorization`` or ``X-Scope-OrgID``. Required.
+                                "secret": False,  # Optional. Default value is False.
+                                  When ``true``"" , the value is a credential and is never returned;
+                                  reads report only ``secret_configured``. Setting ``secret`` to
+                                  ``false`` for a header that was previously secret replaces the stored
+                                  secret with the provided value.
+                                "secret_configured": bool,  # Optional. Accepted and
+                                  ignored on write, so a header list returned by the API can be sent
+                                  back unchanged.
+                                "value": "str"  # Optional. The header value.  For a
+                                  non-secret header, the value is stored and returned in plaintext. On
+                                  update, an omitted or empty value stores an empty string.  For a
+                                  secret header, a non-empty value replaces the stored secret. On
+                                  update, an empty value keeps the existing secret with the same name,
+                                  so a header list read from the API can be edited and sent back
+                                  without losing credentials. An empty value is rejected on create, or
+                                  on update when the header name is new. The value ``********`` is
+                                  always rejected.
+                            }
+                        ],
+                        "name": "str"  # Optional. The destination's display name. Ignored by
+                          the test.
+                    }
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "error": {
+                        "code": "str",  # Optional. Classifies a delivery or test failure.
+                          * ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination returned ``401``.
+                          * ``ERROR_CODE_FORBIDDEN``"" : The destination returned ``403``. *
+                          ``ERROR_CODE_TIMEOUT``"" : The destination did not respond in time. *
+                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned another error
+                          response. * ``ERROR_CODE_TLS_ERROR``"" : The TLS handshake with the
+                          destination failed. * ``ERROR_CODE_DNS_ERROR``"" : The destination hostname
+                          did not resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection to the
+                          destination could not   be established. * ``ERROR_CODE_UNSPECIFIED``"" : The
+                          error code is not set. Known values are: "ERROR_CODE_UNSPECIFIED",
+                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR", "ERROR_CODE_TLS_ERROR",
+                          "ERROR_CODE_DNS_ERROR", and "ERROR_CODE_CONNECTION_FAILED".
+                        "http_status": 0,  # Optional. The HTTP status the destination
+                          returned. Absent or ``0`` when no response arrived. The gateway may omit
+                          ``0``.
+                        "message": "str"  # Optional. A fixed message for the error code. The
+                          destination's response body is never exposed.
+                    },
+                    "success": bool  # Optional. Whether the destination accepted the test
+                      payload. Absent means ``false``.
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def validate_log_export_destination_config(
+        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Test a Log Export Destination Configuration.
+
+        To send a test payload to a destination that has not been created yet, send
+        a POST request to ``/v2/insights/log-export/destinations/test`` with a
+        ``destination_config``. The endpoint and headers are used for the test and are
+        not stored. The scope required is ``insights:update``.
+
+        The endpoint must pass the same rules as the ``endpoint`` of a create request,
+        or the request returns ``400``. A successful test does not guarantee that
+        creating the destination will succeed: the name is required, the team's
+        destination limit may be reached, and the endpoint must be unique among the
+        team's destinations.
+
+        A failed delivery is reported in the response body (often without a
+        ``success`` key, with ``error`` set); the HTTP status is still ``200``. Treat a
+        missing ``success`` as ``false``. Tests are rate limited per team and return
+        ``429`` when the limit is reached.
+
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "error": {
+                        "code": "str",  # Optional. Classifies a delivery or test failure.
+                          * ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination returned ``401``.
+                          * ``ERROR_CODE_FORBIDDEN``"" : The destination returned ``403``. *
+                          ``ERROR_CODE_TIMEOUT``"" : The destination did not respond in time. *
+                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned another error
+                          response. * ``ERROR_CODE_TLS_ERROR``"" : The TLS handshake with the
+                          destination failed. * ``ERROR_CODE_DNS_ERROR``"" : The destination hostname
+                          did not resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection to the
+                          destination could not   be established. * ``ERROR_CODE_UNSPECIFIED``"" : The
+                          error code is not set. Known values are: "ERROR_CODE_UNSPECIFIED",
+                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR", "ERROR_CODE_TLS_ERROR",
+                          "ERROR_CODE_DNS_ERROR", and "ERROR_CODE_CONNECTION_FAILED".
+                        "http_status": 0,  # Optional. The HTTP status the destination
+                          returned. Absent or ``0`` when no response arrived. The gateway may omit
+                          ``0``.
+                        "message": "str"  # Optional. A fixed message for the error code. The
+                          destination's response body is never exposed.
+                    },
+                    "success": bool  # Optional. Whether the destination accepted the test
+                      payload. Absent means ``false``.
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def validate_log_export_destination_config(
+        self, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Test a Log Export Destination Configuration.
+
+        To send a test payload to a destination that has not been created yet, send
+        a POST request to ``/v2/insights/log-export/destinations/test`` with a
+        ``destination_config``. The endpoint and headers are used for the test and are
+        not stored. The scope required is ``insights:update``.
+
+        The endpoint must pass the same rules as the ``endpoint`` of a create request,
+        or the request returns ``400``. A successful test does not guarantee that
+        creating the destination will succeed: the name is required, the team's
+        destination limit may be reached, and the endpoint must be unique among the
+        team's destinations.
+
+        A failed delivery is reported in the response body (often without a
+        ``success`` key, with ``error`` set); the HTTP status is still ``200``. Treat a
+        missing ``success`` as ``false``. Tests are rate limited per team and return
+        ``429`` when the limit is reached.
+
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "destination_config": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP endpoint URL to test. It is
+                          not stored. It is validated by the same rules as the ``endpoint`` of a create
+                          request. Required.
+                        "enabled": bool,  # Optional. Ignored by the test.
+                        "headers": [
+                            {
+                                "name": "str",  # The header name, such as
+                                  ``Authorization`` or ``X-Scope-OrgID``. Required.
+                                "secret": False,  # Optional. Default value is False.
+                                  When ``true``"" , the value is a credential and is never returned;
+                                  reads report only ``secret_configured``. Setting ``secret`` to
+                                  ``false`` for a header that was previously secret replaces the stored
+                                  secret with the provided value.
+                                "secret_configured": bool,  # Optional. Accepted and
+                                  ignored on write, so a header list returned by the API can be sent
+                                  back unchanged.
+                                "value": "str"  # Optional. The header value.  For a
+                                  non-secret header, the value is stored and returned in plaintext. On
+                                  update, an omitted or empty value stores an empty string.  For a
+                                  secret header, a non-empty value replaces the stored secret. On
+                                  update, an empty value keeps the existing secret with the same name,
+                                  so a header list read from the API can be edited and sent back
+                                  without losing credentials. An empty value is rejected on create, or
+                                  on update when the header name is new. The value ``********`` is
+                                  always rejected.
+                            }
+                        ],
+                        "name": "str"  # Optional. The destination's display name. Ignored by
+                          the test.
+                    }
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "error": {
+                        "code": "str",  # Optional. Classifies a delivery or test failure.
+                          * ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination returned ``401``.
+                          * ``ERROR_CODE_FORBIDDEN``"" : The destination returned ``403``. *
+                          ``ERROR_CODE_TIMEOUT``"" : The destination did not respond in time. *
+                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned another error
+                          response. * ``ERROR_CODE_TLS_ERROR``"" : The TLS handshake with the
+                          destination failed. * ``ERROR_CODE_DNS_ERROR``"" : The destination hostname
+                          did not resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection to the
+                          destination could not   be established. * ``ERROR_CODE_UNSPECIFIED``"" : The
+                          error code is not set. Known values are: "ERROR_CODE_UNSPECIFIED",
+                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR", "ERROR_CODE_TLS_ERROR",
+                          "ERROR_CODE_DNS_ERROR", and "ERROR_CODE_CONNECTION_FAILED".
+                        "http_status": 0,  # Optional. The HTTP status the destination
+                          returned. Absent or ``0`` when no response arrived. The gateway may omit
+                          ``0``.
+                        "message": "str"  # Optional. A fixed message for the error code. The
+                          destination's response body is never exposed.
+                    },
+                    "success": bool  # Optional. Whether the destination accepted the test
+                      payload. Absent means ``false``.
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_insights_validate_log_export_destination_config_request(
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_log_export_destination(self, uuid: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Log Export Destination.
+
+        To retrieve a log export destination, send a GET request to
+        ``/v2/insights/log-export/destinations/{uuid}``. Secret header values are never
+        returned.
+
+        :param uuid: A unique identifier for a log export destination. Required.
+        :type uuid: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "destination": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is stored and
+                          returned in plaintext, so do not put credentials in it; use headers instead.
+                          Required.
+                        "name": "str",  # The destination's display name, unique within the
+                          team. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was created.
+                        "enabled": bool,  # Optional. Whether logs are sent to this
+                          destination. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "headers": [
+                            {
+                                "name": "str",  # Optional. The header name.
+                                "secret": bool,  # Optional. Whether the header was
+                                  stored as a secret. The gateway may omit ``false``"" ; treat a
+                                  missing value as ``false``.
+                                "secret_configured": bool,  # Optional. ``true`` when
+                                  ``secret`` is ``true`` and a value is stored. Absent or ``false``
+                                  when ``secret`` is ``false`` or no secret is stored. The gateway may
+                                  omit ``false``"" ; treat a missing value as ``false``.
+                                "value": "str"  # Optional. The header value.
+                                  Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                  headers.
+                            }
+                        ],
+                        "status": {
+                            "delivery_status": "str",  # Optional. The delivery state of
+                              a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" : The last
+                              delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery is failing;
+                              see ``error`` for the reason.   It stays until a delivery in the region
+                              succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                              attempted in this region   yet. It stays pending until the first
+                              delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                              the destination   recently, so its last reported state is no longer
+                              shown. * ``DELIVERY_STATUS_DISABLED``"" : The destination is disabled, or
+                              no region has   an enabled policy for it. Only returned as the overall
+                              destination status,   never for a single region. *
+                              ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set. Known values
+                              are: "DELIVERY_STATUS_UNSPECIFIED", "DELIVERY_STATUS_ACTIVE",
+                              "DELIVERY_STATUS_ERROR", "DELIVERY_STATUS_PENDING",
+                              "DELIVERY_STATUS_STALE", and "DELIVERY_STATUS_DISABLED".
+                            "regions": [
+                                {
+                                    "delivery_status": "str",  # Optional. The
+                                      delivery state of a log export destination.   *
+                                      ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                      ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see ``error``
+                                      for the reason.   It stays until a delivery in the region
+                                      succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                                      attempted in this region   yet. It stays pending until the first
+                                      delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                      reported for the destination   recently, so its last reported
+                                      state is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                      destination is disabled, or no region has   an enabled policy for
+                                      it. Only returned as the overall destination status,   never for
+                                      a single region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status
+                                      is not set. Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                      "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                      "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                      "DELIVERY_STATUS_DISABLED".
+                                    "error": {
+                                        "code": "str",  # Optional.
+                                          Classifies a delivery or test failure.   *
+                                          ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                          returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                          destination returned ``403``. * ``ERROR_CODE_TIMEOUT``"" :
+                                          The destination did not respond in time. *
+                                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned
+                                          another error   response. * ``ERROR_CODE_TLS_ERROR``"" : The
+                                          TLS handshake with the destination failed. *
+                                          ``ERROR_CODE_DNS_ERROR``"" : The destination hostname did not
+                                          resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection
+                                          to the destination could not   be established. *
+                                          ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                          Known values are: "ERROR_CODE_UNSPECIFIED",
+                                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR",
+                                          "ERROR_CODE_TLS_ERROR", "ERROR_CODE_DNS_ERROR", and
+                                          "ERROR_CODE_CONNECTION_FAILED".
+                                        "http_status": 0,  # Optional. The
+                                          HTTP status the destination returned. Absent or ``0`` when no
+                                          response arrived. The gateway may omit ``0``.
+                                        "message": "str"  # Optional. A fixed
+                                          message for the error code. The destination's response body
+                                          is never exposed.
+                                    },
+                                    "last_report_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time the region last reported for the destination.
+                                      The region reports while it exports to the destination, even with
+                                      no logs to send.
+                                    "last_success_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time of the last successful delivery, at 1-minute
+                                      resolution.
+                                    "region": "str"  # Optional. The region slug.
+                                }
+                            ]
+                        },
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the destination.
+                    }
+                }
+                # response body for status code(s): 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_insights_get_log_export_destination_request(
+            uuid=uuid,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def update_log_export_destination(
+        self,
+        uuid: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Log Export Destination.
+
+        To update a log export destination, send a PUT request to
+        ``/v2/insights/log-export/destinations/{uuid}``.
+
+        Omitted ``name``\\ , ``endpoint``\\ , and ``enabled`` keep their stored values.
+
+        ``headers`` always replaces the stored list. A null, omitted, or empty
+        ``headers`` value clears every header, including secrets. On every update that
+        should keep headers, send the full list again. To keep a secret header,
+        include it with its ``name`` and ``secret`` set to ``true`` and omit ``value``.
+
+        Changing the name or endpoint to one already used by another destination in
+        your team returns ``409``. A concurrent header update may also return ``409``
+        (retry). Temporary header-encryption failures return ``503``.
+
+        :param uuid: A unique identifier for a log export destination. Required.
+        :type uuid: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "enabled": bool,  # Optional. The new enabled state.
+                    "endpoint": "str",  # Optional. The HTTPS OTLP/HTTP base URL. The exporter
+                      appends ``/v1/logs``"" , so the URL must not include it. The scheme must be
+                      ``https``"" , the URL must not carry a user name or password, and the host must
+                      not be localhost, a cluster-internal or DigitalOcean name, or a private,
+                      loopback, link-local, or otherwise reserved IP address. Do not put credentials or
+                      tokens in the URL; it is stored and returned in plaintext. Use headers instead.
+                    "headers": [
+                        {
+                            "name": "str",  # The header name, such as ``Authorization``
+                              or ``X-Scope-OrgID``. Required.
+                            "secret": False,  # Optional. Default value is False. When
+                              ``true``"" , the value is a credential and is never returned; reads
+                              report only ``secret_configured``. Setting ``secret`` to ``false`` for a
+                              header that was previously secret replaces the stored secret with the
+                              provided value.
+                            "secret_configured": bool,  # Optional. Accepted and ignored
+                              on write, so a header list returned by the API can be sent back
+                              unchanged.
+                            "value": "str"  # Optional. The header value.  For a
+                              non-secret header, the value is stored and returned in plaintext. On
+                              update, an omitted or empty value stores an empty string.  For a secret
+                              header, a non-empty value replaces the stored secret. On update, an empty
+                              value keeps the existing secret with the same name, so a header list read
+                              from the API can be edited and sent back without losing credentials. An
+                              empty value is rejected on create, or on update when the header name is
+                              new. The value ``********`` is always rejected.
+                        }
+                    ],
+                    "name": "str"  # Optional. The new display name, unique within the team.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "destination": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is stored and
+                          returned in plaintext, so do not put credentials in it; use headers instead.
+                          Required.
+                        "name": "str",  # The destination's display name, unique within the
+                          team. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was created.
+                        "enabled": bool,  # Optional. Whether logs are sent to this
+                          destination. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "headers": [
+                            {
+                                "name": "str",  # Optional. The header name.
+                                "secret": bool,  # Optional. Whether the header was
+                                  stored as a secret. The gateway may omit ``false``"" ; treat a
+                                  missing value as ``false``.
+                                "secret_configured": bool,  # Optional. ``true`` when
+                                  ``secret`` is ``true`` and a value is stored. Absent or ``false``
+                                  when ``secret`` is ``false`` or no secret is stored. The gateway may
+                                  omit ``false``"" ; treat a missing value as ``false``.
+                                "value": "str"  # Optional. The header value.
+                                  Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                  headers.
+                            }
+                        ],
+                        "status": {
+                            "delivery_status": "str",  # Optional. The delivery state of
+                              a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" : The last
+                              delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery is failing;
+                              see ``error`` for the reason.   It stays until a delivery in the region
+                              succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                              attempted in this region   yet. It stays pending until the first
+                              delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                              the destination   recently, so its last reported state is no longer
+                              shown. * ``DELIVERY_STATUS_DISABLED``"" : The destination is disabled, or
+                              no region has   an enabled policy for it. Only returned as the overall
+                              destination status,   never for a single region. *
+                              ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set. Known values
+                              are: "DELIVERY_STATUS_UNSPECIFIED", "DELIVERY_STATUS_ACTIVE",
+                              "DELIVERY_STATUS_ERROR", "DELIVERY_STATUS_PENDING",
+                              "DELIVERY_STATUS_STALE", and "DELIVERY_STATUS_DISABLED".
+                            "regions": [
+                                {
+                                    "delivery_status": "str",  # Optional. The
+                                      delivery state of a log export destination.   *
+                                      ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                      ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see ``error``
+                                      for the reason.   It stays until a delivery in the region
+                                      succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                                      attempted in this region   yet. It stays pending until the first
+                                      delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                      reported for the destination   recently, so its last reported
+                                      state is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                      destination is disabled, or no region has   an enabled policy for
+                                      it. Only returned as the overall destination status,   never for
+                                      a single region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status
+                                      is not set. Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                      "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                      "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                      "DELIVERY_STATUS_DISABLED".
+                                    "error": {
+                                        "code": "str",  # Optional.
+                                          Classifies a delivery or test failure.   *
+                                          ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                          returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                          destination returned ``403``. * ``ERROR_CODE_TIMEOUT``"" :
+                                          The destination did not respond in time. *
+                                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned
+                                          another error   response. * ``ERROR_CODE_TLS_ERROR``"" : The
+                                          TLS handshake with the destination failed. *
+                                          ``ERROR_CODE_DNS_ERROR``"" : The destination hostname did not
+                                          resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection
+                                          to the destination could not   be established. *
+                                          ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                          Known values are: "ERROR_CODE_UNSPECIFIED",
+                                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR",
+                                          "ERROR_CODE_TLS_ERROR", "ERROR_CODE_DNS_ERROR", and
+                                          "ERROR_CODE_CONNECTION_FAILED".
+                                        "http_status": 0,  # Optional. The
+                                          HTTP status the destination returned. Absent or ``0`` when no
+                                          response arrived. The gateway may omit ``0``.
+                                        "message": "str"  # Optional. A fixed
+                                          message for the error code. The destination's response body
+                                          is never exposed.
+                                    },
+                                    "last_report_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time the region last reported for the destination.
+                                      The region reports while it exports to the destination, even with
+                                      no logs to send.
+                                    "last_success_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time of the last successful delivery, at 1-minute
+                                      resolution.
+                                    "region": "str"  # Optional. The region slug.
+                                }
+                            ]
+                        },
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the destination.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def update_log_export_destination(
+        self,
+        uuid: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Log Export Destination.
+
+        To update a log export destination, send a PUT request to
+        ``/v2/insights/log-export/destinations/{uuid}``.
+
+        Omitted ``name``\\ , ``endpoint``\\ , and ``enabled`` keep their stored values.
+
+        ``headers`` always replaces the stored list. A null, omitted, or empty
+        ``headers`` value clears every header, including secrets. On every update that
+        should keep headers, send the full list again. To keep a secret header,
+        include it with its ``name`` and ``secret`` set to ``true`` and omit ``value``.
+
+        Changing the name or endpoint to one already used by another destination in
+        your team returns ``409``. A concurrent header update may also return ``409``
+        (retry). Temporary header-encryption failures return ``503``.
+
+        :param uuid: A unique identifier for a log export destination. Required.
+        :type uuid: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "destination": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is stored and
+                          returned in plaintext, so do not put credentials in it; use headers instead.
+                          Required.
+                        "name": "str",  # The destination's display name, unique within the
+                          team. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was created.
+                        "enabled": bool,  # Optional. Whether logs are sent to this
+                          destination. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "headers": [
+                            {
+                                "name": "str",  # Optional. The header name.
+                                "secret": bool,  # Optional. Whether the header was
+                                  stored as a secret. The gateway may omit ``false``"" ; treat a
+                                  missing value as ``false``.
+                                "secret_configured": bool,  # Optional. ``true`` when
+                                  ``secret`` is ``true`` and a value is stored. Absent or ``false``
+                                  when ``secret`` is ``false`` or no secret is stored. The gateway may
+                                  omit ``false``"" ; treat a missing value as ``false``.
+                                "value": "str"  # Optional. The header value.
+                                  Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                  headers.
+                            }
+                        ],
+                        "status": {
+                            "delivery_status": "str",  # Optional. The delivery state of
+                              a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" : The last
+                              delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery is failing;
+                              see ``error`` for the reason.   It stays until a delivery in the region
+                              succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                              attempted in this region   yet. It stays pending until the first
+                              delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                              the destination   recently, so its last reported state is no longer
+                              shown. * ``DELIVERY_STATUS_DISABLED``"" : The destination is disabled, or
+                              no region has   an enabled policy for it. Only returned as the overall
+                              destination status,   never for a single region. *
+                              ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set. Known values
+                              are: "DELIVERY_STATUS_UNSPECIFIED", "DELIVERY_STATUS_ACTIVE",
+                              "DELIVERY_STATUS_ERROR", "DELIVERY_STATUS_PENDING",
+                              "DELIVERY_STATUS_STALE", and "DELIVERY_STATUS_DISABLED".
+                            "regions": [
+                                {
+                                    "delivery_status": "str",  # Optional. The
+                                      delivery state of a log export destination.   *
+                                      ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                      ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see ``error``
+                                      for the reason.   It stays until a delivery in the region
+                                      succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                                      attempted in this region   yet. It stays pending until the first
+                                      delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                      reported for the destination   recently, so its last reported
+                                      state is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                      destination is disabled, or no region has   an enabled policy for
+                                      it. Only returned as the overall destination status,   never for
+                                      a single region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status
+                                      is not set. Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                      "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                      "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                      "DELIVERY_STATUS_DISABLED".
+                                    "error": {
+                                        "code": "str",  # Optional.
+                                          Classifies a delivery or test failure.   *
+                                          ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                          returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                          destination returned ``403``. * ``ERROR_CODE_TIMEOUT``"" :
+                                          The destination did not respond in time. *
+                                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned
+                                          another error   response. * ``ERROR_CODE_TLS_ERROR``"" : The
+                                          TLS handshake with the destination failed. *
+                                          ``ERROR_CODE_DNS_ERROR``"" : The destination hostname did not
+                                          resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection
+                                          to the destination could not   be established. *
+                                          ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                          Known values are: "ERROR_CODE_UNSPECIFIED",
+                                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR",
+                                          "ERROR_CODE_TLS_ERROR", "ERROR_CODE_DNS_ERROR", and
+                                          "ERROR_CODE_CONNECTION_FAILED".
+                                        "http_status": 0,  # Optional. The
+                                          HTTP status the destination returned. Absent or ``0`` when no
+                                          response arrived. The gateway may omit ``0``.
+                                        "message": "str"  # Optional. A fixed
+                                          message for the error code. The destination's response body
+                                          is never exposed.
+                                    },
+                                    "last_report_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time the region last reported for the destination.
+                                      The region reports while it exports to the destination, even with
+                                      no logs to send.
+                                    "last_success_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time of the last successful delivery, at 1-minute
+                                      resolution.
+                                    "region": "str"  # Optional. The region slug.
+                                }
+                            ]
+                        },
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the destination.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def update_log_export_destination(
+        self, uuid: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Log Export Destination.
+
+        To update a log export destination, send a PUT request to
+        ``/v2/insights/log-export/destinations/{uuid}``.
+
+        Omitted ``name``\\ , ``endpoint``\\ , and ``enabled`` keep their stored values.
+
+        ``headers`` always replaces the stored list. A null, omitted, or empty
+        ``headers`` value clears every header, including secrets. On every update that
+        should keep headers, send the full list again. To keep a secret header,
+        include it with its ``name`` and ``secret`` set to ``true`` and omit ``value``.
+
+        Changing the name or endpoint to one already used by another destination in
+        your team returns ``409``. A concurrent header update may also return ``409``
+        (retry). Temporary header-encryption failures return ``503``.
+
+        :param uuid: A unique identifier for a log export destination. Required.
+        :type uuid: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "enabled": bool,  # Optional. The new enabled state.
+                    "endpoint": "str",  # Optional. The HTTPS OTLP/HTTP base URL. The exporter
+                      appends ``/v1/logs``"" , so the URL must not include it. The scheme must be
+                      ``https``"" , the URL must not carry a user name or password, and the host must
+                      not be localhost, a cluster-internal or DigitalOcean name, or a private,
+                      loopback, link-local, or otherwise reserved IP address. Do not put credentials or
+                      tokens in the URL; it is stored and returned in plaintext. Use headers instead.
+                    "headers": [
+                        {
+                            "name": "str",  # The header name, such as ``Authorization``
+                              or ``X-Scope-OrgID``. Required.
+                            "secret": False,  # Optional. Default value is False. When
+                              ``true``"" , the value is a credential and is never returned; reads
+                              report only ``secret_configured``. Setting ``secret`` to ``false`` for a
+                              header that was previously secret replaces the stored secret with the
+                              provided value.
+                            "secret_configured": bool,  # Optional. Accepted and ignored
+                              on write, so a header list returned by the API can be sent back
+                              unchanged.
+                            "value": "str"  # Optional. The header value.  For a
+                              non-secret header, the value is stored and returned in plaintext. On
+                              update, an omitted or empty value stores an empty string.  For a secret
+                              header, a non-empty value replaces the stored secret. On update, an empty
+                              value keeps the existing secret with the same name, so a header list read
+                              from the API can be edited and sent back without losing credentials. An
+                              empty value is rejected on create, or on update when the header name is
+                              new. The value ``********`` is always rejected.
+                        }
+                    ],
+                    "name": "str"  # Optional. The new display name, unique within the team.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "destination": {
+                        "endpoint": "str",  # The HTTPS OTLP/HTTP base URL. It is stored and
+                          returned in plaintext, so do not put credentials in it; use headers instead.
+                          Required.
+                        "name": "str",  # The destination's display name, unique within the
+                          team. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was created.
+                        "enabled": bool,  # Optional. Whether logs are sent to this
+                          destination. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "headers": [
+                            {
+                                "name": "str",  # Optional. The header name.
+                                "secret": bool,  # Optional. Whether the header was
+                                  stored as a secret. The gateway may omit ``false``"" ; treat a
+                                  missing value as ``false``.
+                                "secret_configured": bool,  # Optional. ``true`` when
+                                  ``secret`` is ``true`` and a value is stored. Absent or ``false``
+                                  when ``secret`` is ``false`` or no secret is stored. The gateway may
+                                  omit ``false``"" ; treat a missing value as ``false``.
+                                "value": "str"  # Optional. The header value.
+                                  Returned only when ``secret`` is ``false``"" ; omitted for secret
+                                  headers.
+                            }
+                        ],
+                        "status": {
+                            "delivery_status": "str",  # Optional. The delivery state of
+                              a log export destination.   * ``DELIVERY_STATUS_ACTIVE``"" : The last
+                              delivery succeeded. * ``DELIVERY_STATUS_ERROR``"" : Delivery is failing;
+                              see ``error`` for the reason.   It stays until a delivery in the region
+                              succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                              attempted in this region   yet. It stays pending until the first
+                              delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not reported for
+                              the destination   recently, so its last reported state is no longer
+                              shown. * ``DELIVERY_STATUS_DISABLED``"" : The destination is disabled, or
+                              no region has   an enabled policy for it. Only returned as the overall
+                              destination status,   never for a single region. *
+                              ``DELIVERY_STATUS_UNSPECIFIED``"" : The status is not set. Known values
+                              are: "DELIVERY_STATUS_UNSPECIFIED", "DELIVERY_STATUS_ACTIVE",
+                              "DELIVERY_STATUS_ERROR", "DELIVERY_STATUS_PENDING",
+                              "DELIVERY_STATUS_STALE", and "DELIVERY_STATUS_DISABLED".
+                            "regions": [
+                                {
+                                    "delivery_status": "str",  # Optional. The
+                                      delivery state of a log export destination.   *
+                                      ``DELIVERY_STATUS_ACTIVE``"" : The last delivery succeeded. *
+                                      ``DELIVERY_STATUS_ERROR``"" : Delivery is failing; see ``error``
+                                      for the reason.   It stays until a delivery in the region
+                                      succeeds. * ``DELIVERY_STATUS_PENDING``"" : No delivery has been
+                                      attempted in this region   yet. It stays pending until the first
+                                      delivery. * ``DELIVERY_STATUS_STALE``"" : The region has not
+                                      reported for the destination   recently, so its last reported
+                                      state is no longer shown. * ``DELIVERY_STATUS_DISABLED``"" : The
+                                      destination is disabled, or no region has   an enabled policy for
+                                      it. Only returned as the overall destination status,   never for
+                                      a single region. * ``DELIVERY_STATUS_UNSPECIFIED``"" : The status
+                                      is not set. Known values are: "DELIVERY_STATUS_UNSPECIFIED",
+                                      "DELIVERY_STATUS_ACTIVE", "DELIVERY_STATUS_ERROR",
+                                      "DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_STALE", and
+                                      "DELIVERY_STATUS_DISABLED".
+                                    "error": {
+                                        "code": "str",  # Optional.
+                                          Classifies a delivery or test failure.   *
+                                          ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination
+                                          returned ``401``. * ``ERROR_CODE_FORBIDDEN``"" : The
+                                          destination returned ``403``. * ``ERROR_CODE_TIMEOUT``"" :
+                                          The destination did not respond in time. *
+                                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned
+                                          another error   response. * ``ERROR_CODE_TLS_ERROR``"" : The
+                                          TLS handshake with the destination failed. *
+                                          ``ERROR_CODE_DNS_ERROR``"" : The destination hostname did not
+                                          resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection
+                                          to the destination could not   be established. *
+                                          ``ERROR_CODE_UNSPECIFIED``"" : The error code is not set.
+                                          Known values are: "ERROR_CODE_UNSPECIFIED",
+                                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR",
+                                          "ERROR_CODE_TLS_ERROR", "ERROR_CODE_DNS_ERROR", and
+                                          "ERROR_CODE_CONNECTION_FAILED".
+                                        "http_status": 0,  # Optional. The
+                                          HTTP status the destination returned. Absent or ``0`` when no
+                                          response arrived. The gateway may omit ``0``.
+                                        "message": "str"  # Optional. A fixed
+                                          message for the error code. The destination's response body
+                                          is never exposed.
+                                    },
+                                    "last_report_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time the region last reported for the destination.
+                                      The region reports while it exports to the destination, even with
+                                      no logs to send.
+                                    "last_success_at": "2020-02-20 00:00:00",  #
+                                      Optional. The time of the last successful delivery, at 1-minute
+                                      resolution.
+                                    "region": "str"  # Optional. The region slug.
+                                }
+                            ]
+                        },
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          destination was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the destination.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_insights_update_log_export_destination_request(
+            uuid=uuid,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404, 409, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete_log_export_destination(self, uuid: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Delete a Log Export Destination.
+
+        To delete a log export destination, send a DELETE request to
+        ``/v2/insights/log-export/destinations/{uuid}``.
+
+        A destination that is still referenced by a log export policy, enabled or
+        disabled, cannot be deleted and the request returns ``400``. Delete the policies
+        or point them at another destination first.
+
+        A successful request returns ``200`` with an empty JSON object as the body.
+
+        :param uuid: A unique identifier for a log export destination. Required.
+        :type uuid: str
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_insights_delete_log_export_destination_request(
+            uuid=uuid,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def validate_log_export_destination(self, uuid: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Test a Log Export Destination.
+
+        To send a test payload to an existing log export destination, send a POST
+        request to ``/v2/insights/log-export/destinations/{uuid}/test``. The test uses
+        the stored endpoint and headers, including secret headers, so it requires
+        the ``insights:update`` scope.
+
+        The test never changes the destination's delivery status. A failed delivery
+        is reported in the response body (often without a ``success`` key, with
+        ``error`` set); the HTTP status is still ``200``. Treat a missing ``success`` as
+        ``false``. A stored endpoint that no longer passes egress validation returns
+        ``400``. Tests are rate limited per team and return ``429`` when the limit is
+        reached.
+
+        :param uuid: A unique identifier for a log export destination. Required.
+        :type uuid: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "error": {
+                        "code": "str",  # Optional. Classifies a delivery or test failure.
+                          * ``ERROR_CODE_AUTHENTICATION_FAILED``"" : The destination returned ``401``.
+                          * ``ERROR_CODE_FORBIDDEN``"" : The destination returned ``403``. *
+                          ``ERROR_CODE_TIMEOUT``"" : The destination did not respond in time. *
+                          ``ERROR_CODE_DESTINATION_ERROR``"" : The destination returned another error
+                          response. * ``ERROR_CODE_TLS_ERROR``"" : The TLS handshake with the
+                          destination failed. * ``ERROR_CODE_DNS_ERROR``"" : The destination hostname
+                          did not resolve. * ``ERROR_CODE_CONNECTION_FAILED``"" : A connection to the
+                          destination could not   be established. * ``ERROR_CODE_UNSPECIFIED``"" : The
+                          error code is not set. Known values are: "ERROR_CODE_UNSPECIFIED",
+                          "ERROR_CODE_AUTHENTICATION_FAILED", "ERROR_CODE_FORBIDDEN",
+                          "ERROR_CODE_TIMEOUT", "ERROR_CODE_DESTINATION_ERROR", "ERROR_CODE_TLS_ERROR",
+                          "ERROR_CODE_DNS_ERROR", and "ERROR_CODE_CONNECTION_FAILED".
+                        "http_status": 0,  # Optional. The HTTP status the destination
+                          returned. Absent or ``0`` when no response arrived. The gateway may omit
+                          ``0``.
+                        "message": "str"  # Optional. A fixed message for the error code. The
+                          destination's response body is never exposed.
+                    },
+                    "success": bool  # Optional. Whether the destination accepted the test
+                      payload. Absent means ``false``.
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_insights_validate_log_export_destination_request(
+            uuid=uuid,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def list_log_export_policies(
+        self,
+        *,
+        pagination_page: int = 1,
+        pagination_per_page: int = 20,
+        pagination_sort: Optional[str] = None,
+        pagination_sort_direction: Optional[str] = None,
+        name: Optional[str] = None,
+        destination_uuid: Optional[str] = None,
+        region: Optional[str] = None,
+        enabled: Optional[bool] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Log Export Policies.
+
+        To list the log export policies in your team, send a GET request to
+        ``/v2/insights/log-export/policies``.
+
+        Results are paginated with ``pagination.page`` and ``pagination.per_page``
+        (default ``20``\\ , maximum ``200``\\ ) and can be sorted with ``pagination.sort``
+        (\\ ``name``\\ , ``region``\\ , ``created_at``\\ , or ``updated_at``\\ ) and
+        ``pagination.sort_direction``. Optionally filter by ``name`` (substring match),
+        ``destination_uuid``\\ , ``region``\\ , and ``enabled``.
+
+        :keyword pagination_page: Which 'page' of paginated results to return. Default value is 1.
+        :paramtype pagination_page: int
+        :keyword pagination_per_page: Number of items returned per page. Default value is 20.
+        :paramtype pagination_per_page: int
+        :keyword pagination_sort: Field to sort by. Matched case-insensitively. Any other value is
+         rejected with ``400``. Known values are: "name", "region", "created_at", and "updated_at".
+         Default value is None.
+        :paramtype pagination_sort: str
+        :keyword pagination_sort_direction: Sort direction. Known values are: "asc" and "desc". Default
+         value is None.
+        :paramtype pagination_sort_direction: str
+        :keyword name: Only return policies whose name contains this value. Default value is None.
+        :paramtype name: str
+        :keyword destination_uuid: Only return policies that send to this destination. Default value is
+         None.
+        :paramtype destination_uuid: str
+        :keyword region: Only return policies for this region. Default value is None.
+        :paramtype region: str
+        :keyword enabled: Only return items with this enabled state. Default value is None.
+        :paramtype enabled: bool
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "pagination": {
+                        "page": 0,  # The current page number. Required.
+                        "per_page": 0,  # The number of items per page. Required.
+                        "pages": 0,  # Optional. The total number of pages. Omitted when
+                          there are no results.
+                        "total": 0  # Optional. The total number of items across all pages.
+                          Omitted when there are no results.
+                    },
+                    "policies": [
+                        {
+                            "destination_uuid": "str",  # The unique identifier of a
+                              destination in your team. Required.
+                            "name": "str",  # The policy's display name, unique within
+                              the team. Required.
+                            "region": "str",  # The region whose logs are exported. It
+                              cannot be changed after creation. Required.
+                            "created_at": "2020-02-20 00:00:00",  # Optional. The time
+                              the policy was created.
+                            "enabled": bool,  # Optional. Whether logs are exported by
+                              this policy. The gateway may omit ``false``"" ; treat a missing value as
+                              ``false``.
+                            "resource_urns": [
+                                "str"  # Optional. The resource URNs whose logs are
+                                  exported. Empty selects all logs of the team in the region.
+                            ],
+                            "updated_at": "2020-02-20 00:00:00",  # Optional. The time
+                              the policy was last updated.
+                            "uuid": "str"  # Optional. A unique identifier for the
+                              policy.
+                        }
+                    ]
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_insights_list_log_export_policies_request(
+            pagination_page=pagination_page,
+            pagination_per_page=pagination_per_page,
+            pagination_sort=pagination_sort,
+            pagination_sort_direction=pagination_sort_direction,
+            name=name,
+            destination_uuid=destination_uuid,
+            region=region,
+            enabled=enabled,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create_log_export_policy(
+        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Log Export Policy.
+
+        To create a log export policy, send a POST request to
+        ``/v2/insights/log-export/policies`` with a ``name``\\ , a ``destination_uuid``\\ , and a
+        ``region``. A policy selects your team's logs in one region and sends them to a
+        destination. When ``resource_urns`` is empty, all of the team's logs in the
+        region are exported.
+
+        Policy names are unique within a team; reusing one returns ``409``. An unknown
+        destination, or one owned by another team, returns ``404``. Reaching the team's
+        policy limit returns ``429`` with error ``id`` ``log_export_policy_limit_reached``.
+        Reaching the destination's per-destination policy limit returns ``429`` with
+        error ``id`` ``log_export_policies_per_destination_limit_reached``.
+
+        The response status is ``200`` and the body contains the created policy.
+
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "destination_uuid": "str",  # The unique identifier of a destination in your
+                      team. Required.
+                    "name": "str",  # The policy's display name, unique within the team.
+                      Required.
+                    "region": "str",  # The region whose logs are exported. It cannot be changed
+                      later. Required.
+                    "enabled": True,  # Optional. Default value is True. Whether logs are
+                      exported by this policy.
+                    "resource_urns": [
+                        "str"  # Optional. The resource URNs whose logs are exported. Empty
+                          selects all logs of the team in the region.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "policy": {
+                        "destination_uuid": "str",  # The unique identifier of a destination
+                          in your team. Required.
+                        "name": "str",  # The policy's display name, unique within the team.
+                          Required.
+                        "region": "str",  # The region whose logs are exported. It cannot be
+                          changed after creation. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was created.
+                        "enabled": bool,  # Optional. Whether logs are exported by this
+                          policy. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "resource_urns": [
+                            "str"  # Optional. The resource URNs whose logs are exported.
+                              Empty selects all logs of the team in the region.
+                        ],
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the policy.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def create_log_export_policy(
+        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Log Export Policy.
+
+        To create a log export policy, send a POST request to
+        ``/v2/insights/log-export/policies`` with a ``name``\\ , a ``destination_uuid``\\ , and a
+        ``region``. A policy selects your team's logs in one region and sends them to a
+        destination. When ``resource_urns`` is empty, all of the team's logs in the
+        region are exported.
+
+        Policy names are unique within a team; reusing one returns ``409``. An unknown
+        destination, or one owned by another team, returns ``404``. Reaching the team's
+        policy limit returns ``429`` with error ``id`` ``log_export_policy_limit_reached``.
+        Reaching the destination's per-destination policy limit returns ``429`` with
+        error ``id`` ``log_export_policies_per_destination_limit_reached``.
+
+        The response status is ``200`` and the body contains the created policy.
+
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "policy": {
+                        "destination_uuid": "str",  # The unique identifier of a destination
+                          in your team. Required.
+                        "name": "str",  # The policy's display name, unique within the team.
+                          Required.
+                        "region": "str",  # The region whose logs are exported. It cannot be
+                          changed after creation. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was created.
+                        "enabled": bool,  # Optional. Whether logs are exported by this
+                          policy. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "resource_urns": [
+                            "str"  # Optional. The resource URNs whose logs are exported.
+                              Empty selects all logs of the team in the region.
+                        ],
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the policy.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def create_log_export_policy(
+        self, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Log Export Policy.
+
+        To create a log export policy, send a POST request to
+        ``/v2/insights/log-export/policies`` with a ``name``\\ , a ``destination_uuid``\\ , and a
+        ``region``. A policy selects your team's logs in one region and sends them to a
+        destination. When ``resource_urns`` is empty, all of the team's logs in the
+        region are exported.
+
+        Policy names are unique within a team; reusing one returns ``409``. An unknown
+        destination, or one owned by another team, returns ``404``. Reaching the team's
+        policy limit returns ``429`` with error ``id`` ``log_export_policy_limit_reached``.
+        Reaching the destination's per-destination policy limit returns ``429`` with
+        error ``id`` ``log_export_policies_per_destination_limit_reached``.
+
+        The response status is ``200`` and the body contains the created policy.
+
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "destination_uuid": "str",  # The unique identifier of a destination in your
+                      team. Required.
+                    "name": "str",  # The policy's display name, unique within the team.
+                      Required.
+                    "region": "str",  # The region whose logs are exported. It cannot be changed
+                      later. Required.
+                    "enabled": True,  # Optional. Default value is True. Whether logs are
+                      exported by this policy.
+                    "resource_urns": [
+                        "str"  # Optional. The resource URNs whose logs are exported. Empty
+                          selects all logs of the team in the region.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "policy": {
+                        "destination_uuid": "str",  # The unique identifier of a destination
+                          in your team. Required.
+                        "name": "str",  # The policy's display name, unique within the team.
+                          Required.
+                        "region": "str",  # The region whose logs are exported. It cannot be
+                          changed after creation. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was created.
+                        "enabled": bool,  # Optional. Whether logs are exported by this
+                          policy. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "resource_urns": [
+                            "str"  # Optional. The resource URNs whose logs are exported.
+                              Empty selects all logs of the team in the region.
+                        ],
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the policy.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_insights_create_log_export_policy_request(
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_log_export_policy(self, uuid: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Log Export Policy.
+
+        To retrieve a log export policy, send a GET request to
+        ``/v2/insights/log-export/policies/{uuid}``.
+
+        :param uuid: A unique identifier for a log export policy. Required.
+        :type uuid: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "policy": {
+                        "destination_uuid": "str",  # The unique identifier of a destination
+                          in your team. Required.
+                        "name": "str",  # The policy's display name, unique within the team.
+                          Required.
+                        "region": "str",  # The region whose logs are exported. It cannot be
+                          changed after creation. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was created.
+                        "enabled": bool,  # Optional. Whether logs are exported by this
+                          policy. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "resource_urns": [
+                            "str"  # Optional. The resource URNs whose logs are exported.
+                              Empty selects all logs of the team in the region.
+                        ],
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the policy.
+                    }
+                }
+                # response body for status code(s): 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_insights_get_log_export_policy_request(
+            uuid=uuid,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def update_log_export_policy(
+        self,
+        uuid: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Log Export Policy.
+
+        To update a log export policy, send a PUT request to
+        ``/v2/insights/log-export/policies/{uuid}``.
+
+        Omitted ``name``\\ , ``destination_uuid``\\ , and ``enabled`` keep their stored values.
+        The region cannot be changed. ``resource_urns`` always replaces the stored list;
+        a null or empty value selects all of the team's logs in the policy's region.
+
+        Changing the name to one already used by another policy in your team returns
+        ``409``. An unknown destination, or one owned by another team, returns ``404``.
+
+        :param uuid: A unique identifier for a log export policy. Required.
+        :type uuid: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "destination_uuid": "str",  # Optional. The unique identifier of a new
+                      destination in your team.
+                    "enabled": bool,  # Optional. The new enabled state.
+                    "name": "str",  # Optional. The new display name, unique within the team.
+                    "resource_urns": [
+                        "str"  # Optional. Replaces all resource URNs. A null or empty value
+                          selects all logs of the team in the policy's region.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "policy": {
+                        "destination_uuid": "str",  # The unique identifier of a destination
+                          in your team. Required.
+                        "name": "str",  # The policy's display name, unique within the team.
+                          Required.
+                        "region": "str",  # The region whose logs are exported. It cannot be
+                          changed after creation. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was created.
+                        "enabled": bool,  # Optional. Whether logs are exported by this
+                          policy. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "resource_urns": [
+                            "str"  # Optional. The resource URNs whose logs are exported.
+                              Empty selects all logs of the team in the region.
+                        ],
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the policy.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def update_log_export_policy(
+        self,
+        uuid: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Log Export Policy.
+
+        To update a log export policy, send a PUT request to
+        ``/v2/insights/log-export/policies/{uuid}``.
+
+        Omitted ``name``\\ , ``destination_uuid``\\ , and ``enabled`` keep their stored values.
+        The region cannot be changed. ``resource_urns`` always replaces the stored list;
+        a null or empty value selects all of the team's logs in the policy's region.
+
+        Changing the name to one already used by another policy in your team returns
+        ``409``. An unknown destination, or one owned by another team, returns ``404``.
+
+        :param uuid: A unique identifier for a log export policy. Required.
+        :type uuid: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "policy": {
+                        "destination_uuid": "str",  # The unique identifier of a destination
+                          in your team. Required.
+                        "name": "str",  # The policy's display name, unique within the team.
+                          Required.
+                        "region": "str",  # The region whose logs are exported. It cannot be
+                          changed after creation. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was created.
+                        "enabled": bool,  # Optional. Whether logs are exported by this
+                          policy. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "resource_urns": [
+                            "str"  # Optional. The resource URNs whose logs are exported.
+                              Empty selects all logs of the team in the region.
+                        ],
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the policy.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def update_log_export_policy(
+        self, uuid: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Log Export Policy.
+
+        To update a log export policy, send a PUT request to
+        ``/v2/insights/log-export/policies/{uuid}``.
+
+        Omitted ``name``\\ , ``destination_uuid``\\ , and ``enabled`` keep their stored values.
+        The region cannot be changed. ``resource_urns`` always replaces the stored list;
+        a null or empty value selects all of the team's logs in the policy's region.
+
+        Changing the name to one already used by another policy in your team returns
+        ``409``. An unknown destination, or one owned by another team, returns ``404``.
+
+        :param uuid: A unique identifier for a log export policy. Required.
+        :type uuid: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "destination_uuid": "str",  # Optional. The unique identifier of a new
+                      destination in your team.
+                    "enabled": bool,  # Optional. The new enabled state.
+                    "name": "str",  # Optional. The new display name, unique within the team.
+                    "resource_urns": [
+                        "str"  # Optional. Replaces all resource URNs. A null or empty value
+                          selects all logs of the team in the policy's region.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "policy": {
+                        "destination_uuid": "str",  # The unique identifier of a destination
+                          in your team. Required.
+                        "name": "str",  # The policy's display name, unique within the team.
+                          Required.
+                        "region": "str",  # The region whose logs are exported. It cannot be
+                          changed after creation. Required.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was created.
+                        "enabled": bool,  # Optional. Whether logs are exported by this
+                          policy. The gateway may omit ``false``"" ; treat a missing value as
+                          ``false``.
+                        "resource_urns": [
+                            "str"  # Optional. The resource URNs whose logs are exported.
+                              Empty selects all logs of the team in the region.
+                        ],
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. The time the policy
+                          was last updated.
+                        "uuid": "str"  # Optional. A unique identifier for the policy.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_insights_update_log_export_policy_request(
+            uuid=uuid,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete_log_export_policy(self, uuid: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Delete a Log Export Policy.
+
+        To delete a log export policy, send a DELETE request to
+        ``/v2/insights/log-export/policies/{uuid}``.
+
+        A successful request returns ``200`` with an empty JSON object as the body.
+
+        :param uuid: A unique identifier for a log export policy. Required.
+        :type uuid: str
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_insights_delete_log_export_policy_request(
+            uuid=uuid,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
     async def list_notification_channels(
         self, *, page: int = 1, per_page: int = 20, **kwargs: Any
     ) -> JSON:
@@ -221879,6 +229197,150 @@ class MicrovmsOperations:
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
+
+        return deserialized  # type: ignore
+
+    @distributed_trace_async
+    async def get_port_forward(
+        self, microvm_id: str, *, port: int, **kwargs: Any
+    ) -> Optional[JSON]:
+        """Forward a port to a MicroVM.
+
+        To open a TCP connection to a port inside a MicroVM, open a WebSocket connection to
+        ``wss://api.digitalocean.com/v2/microvms/{microvm_id}/port_forward?port={port}``. The
+        connection goes to ``127.0.0.1:{port}`` in the MicroVM, so the port does not need to be
+        public.
+
+        One WebSocket carries one TCP connection. To forward a local port, open a new WebSocket
+        for each local connection.
+
+        Send the API token in the ``Authorization`` header of the handshake. Browsers cannot set this
+        header, so you cannot open a port forward from browser JavaScript. Requires the
+        ``port_forward`` feature. If the MicroVM is paused and auto-resume is on, opening a port
+        forward resumes it.
+
+        :param microvm_id: The unique ID of the MicroVM. Required.
+        :type microvm_id: str
+        :keyword port: The TCP port to connect to inside the MicroVM. Port 50051 is reserved and cannot
+         be forwarded. Required.
+        :paramtype port: int
+        :return: JSON object or None
+        :rtype: JSON or None
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "code": "str",  # A service-defined error code. Required.
+                    "message": "str"  # A human-readable description of the error. Required.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
+
+        _request = build_microvms_get_port_forward_request(
+            microvm_id=microvm_id,
+            port=port,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [101, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        deserialized = None
+        response_headers = {}
+        if response.status_code == 101:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
 
         if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
@@ -253123,7 +260585,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     }
                 }
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -253176,7 +260638,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -253240,7 +260702,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     }
                 }
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -253316,14 +260778,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 201, 400, 403, 404, 409, 422, 429]:
+        if response.status_code not in [201, 400, 403, 404, 409, 422, 429]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
         response_headers = {}
-        if response.status_code == 200:
+        if response.status_code == 201:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -253333,24 +260795,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 201:
             response_headers["Location"] = self._deserialize(
                 "str", response.headers.get("Location")
-            )
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
             )
 
             if response.content:
@@ -253439,439 +260885,6 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 429:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-    @distributed_trace_async
-    async def list_snapshots(
-        self,
-        *,
-        sandbox_id: Optional[str] = None,
-        page_size: Optional[int] = None,
-        page_token: Optional[str] = None,
-        **kwargs: Any
-    ) -> JSON:
-        # pylint: disable=line-too-long
-        """List Snapshots.
-
-        List your team's snapshots, newest first. Pass ``sandbox_id`` to list the
-        snapshots of one sandbox.
-
-        :keyword sandbox_id: Return only the snapshots of this sandbox. When unset, return every
-         snapshot of your team. Default value is None.
-        :paramtype sandbox_id: str
-        :keyword page_size: The maximum number of sandboxes to return. Default value is None.
-        :paramtype page_size: int
-        :keyword page_token: The ``next_page_token`` of the previous page. Empty starts from the
-         beginning. Default value is None.
-        :paramtype page_token: str
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 200
-                response == {
-                    "next_page_token": "str",  # Optional. Pass this as ``page_token`` to get the
-                      next page. Empty on the last page.
-                    "snapshots": [
-                        {
-                            "created_at": "2020-02-20 00:00:00",  # The time the snapshot
-                              was created, in ISO 8601 format. Required.
-                            "sandbox_id": "str",  # The ID of the sandbox the snapshot
-                              was taken from. Required.
-                            "snapshot_id": "str",  # The ID of the snapshot. Required.
-                            "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
-                              "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
-                              ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
-                              ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts
-                              are uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot
-                              is ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``""
-                              : The snapshot failed. See ``error_message``. Known values are:
-                              "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
-                              "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
-                              "SNAPSHOT_STATE_FAILED".
-                            "error_message": "str",  # Optional. Why the snapshot failed.
-                              Set when the state is ``FAILED``.
-                            "name": "str",  # Optional. The name given when the snapshot
-                              was created, if any.
-                            "size_bytes": "str",  # Optional. The size of the snapshot in
-                              bytes. Set when the snapshot is ``COMPLETE``.
-                            "ttl": "str"  # Optional. How long the snapshot is kept.
-                              Unset when the platform default applies.
-                        }
-                    ]
-                }
-                # response body for status code(s): 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_sandboxes_list_snapshots_request(
-            sandbox_id=sandbox_id,
-            page_size=page_size,
-            page_token=page_token,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 403, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-    @distributed_trace_async
-    async def delete_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
-        """Delete a Snapshot.
-
-        Delete a snapshot. Sandboxes already started from it are not affected.
-
-        :param snapshot_id: The ID of the snapshot. Required.
-        :type snapshot_id: str
-        :return: JSON or JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_sandboxes_delete_snapshot_request(
-            snapshot_id=snapshot_id,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 403, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-    @distributed_trace_async
-    async def get_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
-        # pylint: disable=line-too-long
-        """Retrieve a Snapshot.
-
-        Retrieve a snapshot by its ID. Use it to poll a snapshot until it is
-        ``COMPLETE``. The snapshot must belong to your team.
-
-        :param snapshot_id: The ID of the snapshot. Required.
-        :type snapshot_id: str
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 200
-                response == {
-                    "snapshot": {
-                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
-                          created, in ISO 8601 format. Required.
-                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
-                          from. Required.
-                        "snapshot_id": "str",  # The ID of the snapshot. Required.
-                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
-                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
-                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
-                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
-                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
-                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
-                          snapshot failed. See ``error_message``. Known values are:
-                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
-                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
-                          "SNAPSHOT_STATE_FAILED".
-                        "error_message": "str",  # Optional. Why the snapshot failed. Set
-                          when the state is ``FAILED``.
-                        "name": "str",  # Optional. The name given when the snapshot was
-                          created, if any.
-                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
-                          Set when the snapshot is ``COMPLETE``.
-                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
-                          the platform default applies.
-                    }
-                }
-                # response body for status code(s): 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_sandboxes_get_snapshot_request(
-            snapshot_id=snapshot_id,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 403, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -254080,7 +261093,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       ; parsed into an image source server-side. Required.
                 }
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "template": {
                         "name": "str",  # The template name. Required.
@@ -254148,7 +261161,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "template": {
                         "name": "str",  # The template name. Required.
@@ -254224,7 +261237,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       ; parsed into an image source server-side. Required.
                 }
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "template": {
                         "name": "str",  # The template name. Required.
@@ -254313,14 +261326,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 201, 400, 403, 409, 422]:
+        if response.status_code not in [201, 400, 403, 409, 422]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
         response_headers = {}
-        if response.status_code == 200:
+        if response.status_code == 201:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -254330,24 +261343,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 201:
             response_headers["Location"] = self._deserialize(
                 "str", response.headers.get("Location")
-            )
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
             )
 
             if response.content:
@@ -254404,124 +261401,6 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 422:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-    @distributed_trace_async
-    async def delete_template(self, template_id: str, **kwargs: Any) -> JSON:
-        """Delete a Template.
-
-        Delete a team custom template.
-
-        :param template_id: The unique ID of the template. Required.
-        :type template_id: str
-        :return: JSON or JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_sandboxes_delete_template_request(
-            template_id=template_id,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 403, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -255074,6 +261953,124 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
+    async def delete_template(self, template_id: str, **kwargs: Any) -> JSON:
+        """Delete a Template.
+
+        Delete a team custom template.
+
+        :param template_id: The unique ID of the template. Required.
+        :type template_id: str
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_delete_template_request(
+            template_id=template_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
     async def list_template_builds(
         self,
         template_id: str,
@@ -255409,13 +262406,328 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
-    async def delete(self, sandbox_id: str, **kwargs: Any) -> JSON:
-        """Delete a Sandbox.
+    async def list_snapshots(
+        self,
+        *,
+        sandbox_id: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Snapshots.
 
-        Delete a sandbox.
+        List your team's snapshots, newest first. Pass ``sandbox_id`` to list the
+        snapshots of one sandbox.
 
-        :param sandbox_id: The unique ID of the sandbox. Required.
-        :type sandbox_id: str
+        :keyword sandbox_id: Return only the snapshots of this sandbox. When unset, return every
+         snapshot of your team. Default value is None.
+        :paramtype sandbox_id: str
+        :keyword page_size: The maximum number of sandboxes to return. Default value is None.
+        :paramtype page_size: int
+        :keyword page_token: The ``next_page_token`` of the previous page. Empty starts from the
+         beginning. Default value is None.
+        :paramtype page_token: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "next_page_token": "str",  # Optional. Pass this as ``page_token`` to get the
+                      next page. Empty on the last page.
+                    "snapshots": [
+                        {
+                            "created_at": "2020-02-20 00:00:00",  # The time the snapshot
+                              was created, in ISO 8601 format. Required.
+                            "sandbox_id": "str",  # The ID of the sandbox the snapshot
+                              was taken from. Required.
+                            "snapshot_id": "str",  # The ID of the snapshot. Required.
+                            "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                              "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                              ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                              ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts
+                              are uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot
+                              is ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``""
+                              : The snapshot failed. See ``error_message``. Known values are:
+                              "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                              "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                              "SNAPSHOT_STATE_FAILED".
+                            "error_message": "str",  # Optional. Why the snapshot failed.
+                              Set when the state is ``FAILED``.
+                            "name": "str",  # Optional. The name given when the snapshot
+                              was created, if any.
+                            "size_bytes": "str",  # Optional. The size of the snapshot in
+                              bytes. Set when the snapshot is ``COMPLETE``.
+                            "ttl": "str"  # Optional. How long the snapshot is kept.
+                              Unset when the platform default applies.
+                        }
+                    ]
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_list_snapshots_request(
+            sandbox_id=sandbox_id,
+            page_size=page_size,
+            page_token=page_token,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Snapshot.
+
+        Retrieve a snapshot by its ID. Use it to poll a snapshot until it is
+        ``COMPLETE``. The snapshot must belong to your team.
+
+        :param snapshot_id: The ID of the snapshot. Required.
+        :type snapshot_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_snapshot_request(
+            snapshot_id=snapshot_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
+        """Delete a Snapshot.
+
+        Delete a snapshot. Sandboxes already started from it are not affected.
+
+        :param snapshot_id: The ID of the snapshot. Required.
+        :type snapshot_id: str
         :return: JSON or JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -255450,8 +262762,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         cls: ClsType[JSON] = kwargs.pop("cls", None)
 
-        _request = build_sandboxes_delete_request(
-            sandbox_id=sandbox_id,
+        _request = build_sandboxes_delete_snapshot_request(
+            snapshot_id=snapshot_id,
             headers=_headers,
             params=_params,
         )
@@ -255615,6 +262927,784 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response_headers = {}
         if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete(self, sandbox_id: str, **kwargs: Any) -> JSON:
+        """Delete a Sandbox.
+
+        Delete a sandbox.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_delete_request(
+            sandbox_id=sandbox_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Pause a Sandbox.
+
+        Pause a running sandbox. Resume it to use it again. An ephemeral sandbox
+        cannot be paused.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                          slug.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_post_pause_request(
+            sandbox_id=sandbox_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def post_resume(self, sandbox_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Resume a Sandbox.
+
+        Resume a paused sandbox. Resuming a running sandbox changes nothing.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                          slug.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_post_resume_request(
+            sandbox_id=sandbox_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create_snapshot(
+        self,
+        sandbox_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Snapshot.
+
+        Start a snapshot of a ready or paused sandbox. The snapshot is created
+        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
+        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
+        on a microVM cell. The snapshot captures the boot disk and memory, not the
+        workspace data disk.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "name": "str",  # Optional. An optional name for the snapshot. 1 to 63
+                      characters: lowercase letters, digits and hyphens.
+                    "ttl": "str"  # Optional. How long to keep the snapshot. When unset, the
+                      platform default applies.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def create_snapshot(
+        self,
+        sandbox_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Snapshot.
+
+        Start a snapshot of a ready or paused sandbox. The snapshot is created
+        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
+        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
+        on a microVM cell. The snapshot captures the boot disk and memory, not the
+        workspace data disk.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 202
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def create_snapshot(
+        self,
+        sandbox_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Snapshot.
+
+        Start a snapshot of a ready or paused sandbox. The snapshot is created
+        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
+        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
+        on a microVM cell. The snapshot captures the boot disk and memory, not the
+        workspace data disk.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "name": "str",  # Optional. An optional name for the snapshot. 1 to 63
+                      characters: lowercase letters, digits and hyphens.
+                    "ttl": "str"  # Optional. How long to keep the snapshot. When unset, the
+                      platform default applies.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_create_snapshot_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [202, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -259585,682 +267675,6 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 503:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-    @distributed_trace_async
-    async def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:
-        # pylint: disable=line-too-long
-        """Pause a Sandbox.
-
-        Pause a running sandbox. Resume it to use it again. An ephemeral sandbox
-        cannot be paused.
-
-        :param sandbox_id: The unique ID of the sandbox. Required.
-        :type sandbox_id: str
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 200
-                response == {
-                    "sandbox": {
-                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
-                          created, in ISO 8601 format. Required.
-                        "sandbox_id": "str",  # The ID of the sandbox. Required.
-                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
-                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
-                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
-                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
-                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
-                          be   used yet. CreateSandbox answers only after the sandbox is running, so
-                          only   a concurrent get or list sees this state. Known values are:
-                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
-                          and "SANDBOX_STATE_CREATING".
-                        "template": "str",  # The name of the template the sandbox was
-                          created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
-                          slug.
-                    }
-                }
-                # response body for status code(s): 400, 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_sandboxes_post_pause_request(
-            sandbox_id=sandbox_id,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 400, 403, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 400:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-    @distributed_trace_async
-    async def post_resume(self, sandbox_id: str, **kwargs: Any) -> JSON:
-        # pylint: disable=line-too-long
-        """Resume a Sandbox.
-
-        Resume a paused sandbox. Resuming a running sandbox changes nothing.
-
-        :param sandbox_id: The unique ID of the sandbox. Required.
-        :type sandbox_id: str
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 200
-                response == {
-                    "sandbox": {
-                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
-                          created, in ISO 8601 format. Required.
-                        "sandbox_id": "str",  # The ID of the sandbox. Required.
-                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
-                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
-                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
-                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
-                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
-                          be   used yet. CreateSandbox answers only after the sandbox is running, so
-                          only   a concurrent get or list sees this state. Known values are:
-                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
-                          and "SANDBOX_STATE_CREATING".
-                        "template": "str",  # The name of the template the sandbox was
-                          created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
-                          slug.
-                    }
-                }
-                # response body for status code(s): 400, 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_sandboxes_post_resume_request(
-            sandbox_id=sandbox_id,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 400, 403, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 400:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-    @overload
-    async def create_snapshot(
-        self,
-        sandbox_id: str,
-        body: Optional[JSON] = None,
-        *,
-        content_type: str = "application/json",
-        **kwargs: Any
-    ) -> JSON:
-        # pylint: disable=line-too-long
-        """Create a Snapshot.
-
-        Start a snapshot of a ready or paused sandbox. The snapshot is created
-        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
-        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
-        on a microVM cell. The snapshot captures the boot disk and memory, not the
-        workspace data disk.
-
-        :param sandbox_id: The unique ID of the sandbox. Required.
-        :type sandbox_id: str
-        :param body: Default value is None.
-        :type body: JSON
-        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
-         Default value is "application/json".
-        :paramtype content_type: str
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # JSON input template you can fill out and use as your body input.
-                body = {
-                    "name": "str",  # Optional. An optional name for the snapshot. 1 to 63
-                      characters: lowercase letters, digits and hyphens.
-                    "ttl": "str"  # Optional. How long to keep the snapshot. When unset, the
-                      platform default applies.
-                }
-
-                # response body for status code(s): 200, 202
-                response == {
-                    "snapshot": {
-                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
-                          created, in ISO 8601 format. Required.
-                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
-                          from. Required.
-                        "snapshot_id": "str",  # The ID of the snapshot. Required.
-                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
-                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
-                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
-                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
-                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
-                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
-                          snapshot failed. See ``error_message``. Known values are:
-                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
-                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
-                          "SNAPSHOT_STATE_FAILED".
-                        "error_message": "str",  # Optional. Why the snapshot failed. Set
-                          when the state is ``FAILED``.
-                        "name": "str",  # Optional. The name given when the snapshot was
-                          created, if any.
-                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
-                          Set when the snapshot is ``COMPLETE``.
-                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
-                          the platform default applies.
-                    }
-                }
-                # response body for status code(s): 400, 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-
-    @overload
-    async def create_snapshot(
-        self,
-        sandbox_id: str,
-        body: Optional[IO[bytes]] = None,
-        *,
-        content_type: str = "application/json",
-        **kwargs: Any
-    ) -> JSON:
-        # pylint: disable=line-too-long
-        """Create a Snapshot.
-
-        Start a snapshot of a ready or paused sandbox. The snapshot is created
-        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
-        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
-        on a microVM cell. The snapshot captures the boot disk and memory, not the
-        workspace data disk.
-
-        :param sandbox_id: The unique ID of the sandbox. Required.
-        :type sandbox_id: str
-        :param body: Default value is None.
-        :type body: IO[bytes]
-        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
-         Default value is "application/json".
-        :paramtype content_type: str
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 200, 202
-                response == {
-                    "snapshot": {
-                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
-                          created, in ISO 8601 format. Required.
-                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
-                          from. Required.
-                        "snapshot_id": "str",  # The ID of the snapshot. Required.
-                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
-                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
-                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
-                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
-                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
-                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
-                          snapshot failed. See ``error_message``. Known values are:
-                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
-                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
-                          "SNAPSHOT_STATE_FAILED".
-                        "error_message": "str",  # Optional. Why the snapshot failed. Set
-                          when the state is ``FAILED``.
-                        "name": "str",  # Optional. The name given when the snapshot was
-                          created, if any.
-                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
-                          Set when the snapshot is ``COMPLETE``.
-                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
-                          the platform default applies.
-                    }
-                }
-                # response body for status code(s): 400, 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-
-    @distributed_trace_async
-    async def create_snapshot(
-        self,
-        sandbox_id: str,
-        body: Optional[Union[JSON, IO[bytes]]] = None,
-        **kwargs: Any
-    ) -> JSON:
-        # pylint: disable=line-too-long
-        """Create a Snapshot.
-
-        Start a snapshot of a ready or paused sandbox. The snapshot is created
-        asynchronously: the response is ``202`` with state ``CREATING``. Poll retrieve
-        a snapshot until the state is ``COMPLETE`` or ``FAILED``. The sandbox must be
-        on a microVM cell. The snapshot captures the boot disk and memory, not the
-        workspace data disk.
-
-        :param sandbox_id: The unique ID of the sandbox. Required.
-        :type sandbox_id: str
-        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
-        :type body: JSON or IO[bytes]
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # JSON input template you can fill out and use as your body input.
-                body = {
-                    "name": "str",  # Optional. An optional name for the snapshot. 1 to 63
-                      characters: lowercase letters, digits and hyphens.
-                    "ttl": "str"  # Optional. How long to keep the snapshot. When unset, the
-                      platform default applies.
-                }
-
-                # response body for status code(s): 200, 202
-                response == {
-                    "snapshot": {
-                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
-                          created, in ISO 8601 format. Required.
-                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
-                          from. Required.
-                        "snapshot_id": "str",  # The ID of the snapshot. Required.
-                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
-                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
-                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
-                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
-                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
-                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
-                          snapshot failed. See ``error_message``. Known values are:
-                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
-                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
-                          "SNAPSHOT_STATE_FAILED".
-                        "error_message": "str",  # Optional. Why the snapshot failed. Set
-                          when the state is ``FAILED``.
-                        "name": "str",  # Optional. The name given when the snapshot was
-                          created, if any.
-                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
-                          Set when the snapshot is ``COMPLETE``.
-                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
-                          the platform default applies.
-                    }
-                }
-                # response body for status code(s): 400, 403, 404
-                response == {
-                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
-                      Required.
-                    "message": "str",  # A message that explains the error. Required.
-                    "request_id": "str"  # Optional. The ID of the request. Give it to support
-                      when you report a problem.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
-        _params = kwargs.pop("params", {}) or {}
-
-        content_type: Optional[str] = kwargs.pop(
-            "content_type", _headers.pop("Content-Type", None)
-        )
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        content_type = content_type or "application/json"
-        _json = None
-        _content = None
-        if isinstance(body, (IOBase, bytes)):
-            _content = body
-        else:
-            if body is not None:
-                _json = body
-            else:
-                _json = None
-
-        _request = build_sandboxes_create_snapshot_request(
-            sandbox_id=sandbox_id,
-            content_type=content_type,
-            json=_json,
-            content=_content,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 202, 400, 403, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 202:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 400:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
