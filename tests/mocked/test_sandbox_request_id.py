@@ -64,17 +64,3 @@ def test_a_non_json_gateway_error_carries_the_header_id():
     with pytest.raises(ServiceError) as info:
         Sandbox.get(MISSING, **CONN)
     assert info.value.request_id == "req-gw"
-
-
-@responses.activate
-def test_sandbox_not_found_points_agent_sandboxes_to_box_agent():
-    responses.add(
-        responses.GET,
-        f"{API}/v2/sandboxes/{MISSING}",
-        json={"id": "not_found", "message": "sandbox not found"},
-        status=404,
-    )
-    with pytest.raises(NotFoundError) as info:
-        Sandbox.get(MISSING, **CONN)
-    assert "box.agent.exec" in str(info.value)
-    assert str(build_error(404, {"message": "template not found"})) == "template not found"

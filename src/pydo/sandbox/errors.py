@@ -114,19 +114,6 @@ _BY_STATUS = {
 }
 
 
-_AGENT_HINT = (
-    " If this is an agent sandbox (created with an agent), the sandbox API does not "
-    "serve it yet: use box.agent.exec, box.agent.files or box.agent.spawn instead."
-)
-
-
-def _with_agent_hint(status: int, message: str) -> str:
-    """The API answers "sandbox not found" for an agent session's sandbox id too. Say where to go."""
-    if status == 404 and message.strip().rstrip(".").lower() == "sandbox not found":
-        return message.strip().rstrip(".") + "." + _AGENT_HINT
-    return message
-
-
 def _header(headers: Any, name: str) -> Optional[str]:
     """Reads a response header, ignoring case. ``None`` when it is not there."""
     if headers is None:
@@ -158,7 +145,7 @@ def build_error(
             retry_after = int(raw)
     cls = _BY_STATUS.get(status) or (ServiceError if status >= 500 else SandboxError)
     return cls(
-        _with_agent_hint(status, body.get("message") or message or "HTTP %s" % status),
+        body.get("message") or message or "HTTP %s" % status,
         status=status,
         code=body.get("id"),
         request_id=body.get("request_id") or _header(headers, "x-request-id"),
