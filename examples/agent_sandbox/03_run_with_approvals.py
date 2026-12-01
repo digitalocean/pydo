@@ -2,7 +2,8 @@
 
     python examples/agent_sandbox/03_run_with_approvals.py
 
-This calls the model, so it spends inference budget. Set MODEL to choose one.
+This calls the model, so it spends inference budget. Set MODEL to choose one. Set
+REJECT=1 to reject every request, to see the agent cope with a refusal.
 
 The permissions say what needs a person: `git` commands are allowed, `rm -rf` is denied,
 and anything else asks. `on_approval` gets each request; a request you leave unanswered
@@ -28,16 +29,16 @@ agent = Agent(
 
 
 def on_approval(request):
-    print(f"\n[approval] {request.tool}")
-    if request.tool == "bash":
+    print(f"\n[approval] {request.tool}: {request.command}")
+    if request.tool == "bash" and os.environ.get("REJECT") != "1":
         request.approve()
     else:
-        request.reject("only bash is allowed here")
+        request.reject("not allowed here")
 
 
 with Sandbox.create(agent=agent) as box:
     result = box.agent.run(
-        "Create hello.txt containing 'hi' in /workspace, then show it with cat.",
+        "Use the shell: run `mkdir /workspace/demo`, then `ls /workspace`. Reply with one short line.",
         on_text=lambda text: print(text, end="", flush=True),
         on_approval=on_approval,
     )

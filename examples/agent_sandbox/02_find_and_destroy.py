@@ -17,7 +17,8 @@ from pydo import Sandbox
 from pydo.sandbox import NotFoundError
 
 for box in Sandbox.list(kind="session"):
-    print(box.session_id, box.status, box.sandbox_id)
+    # sandbox_id raises while a session is still starting, so read it from the record
+    print(box.session_id, box.status, (box.agent.info or {}).get("sandbox_id"))
 
 session_id = os.environ.get("SESSION_ID")
 if session_id:

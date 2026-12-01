@@ -110,14 +110,14 @@ agent = Agent("opencode", model=..., permissions=Permissions(
     default="ask", allow=[Bash("git *"), "file.read"], deny=[Bash("rm -rf *")]))
 
 with Sandbox.create(agent=agent) as box:
-    result = box.agent.run("Create hello.txt ...",
+    result = box.agent.run("Use the shell: run `mkdir /workspace/demo` ...",
                            on_text=lambda t: print(t, end=""),
                            on_approval=on_approval)
 ```
 
-This one calls the model and spends budget; set `MODEL` to choose one. `on_text` gets the answer as it streams. `on_approval` gets one `ApprovalRequest` per tool call that needs a person: call `request.approve()`, `request.reject("why")` or `request.defer()`. A request you leave unanswered stays pending, and `box.agent.approve(request_id)` answers it later from any process. The SDK never approves for you. This script was only compiled and tested with mocks, not run against a model.
+This one calls the model and spends budget; set `MODEL` to choose one. `on_text` gets the answer as it streams. `on_approval` gets one `ApprovalRequest` per tool call that needs a person: call `request.approve()`, `request.reject("why")` or `request.defer()`. A request you leave unanswered stays pending, and `box.agent.approve(request_id)` answers it later from any process. The SDK never approves for you. The request carries `request.tool` (such as `bash`) and, for `bash`, `request.command`; `request.payload` has the raw data. The script approves `bash` and rejects every other tool. It was run live: the agent asks to approve its `mkdir`, the script approves it, and the run completes with `status: completed`. With `REJECT=1` the script rejects every request, the agent adapts, and the run still completes.
 
-Try this: change `on_approval` to reject everything and watch the agent adapt.
+Try this: `REJECT=1 python examples/agent_sandbox/03_run_with_approvals.py` and watch the agent adapt.
 
 ## 4. Triggers
 
@@ -204,7 +204,7 @@ box.agent.send("prompt")             # queues a prompt, returns the run id
 box.agent.run("prompt")              # send, then read the feed until the turn ends
 ```
 
-`send` returns at once and the answer arrives on `events()`; `run` waits for it. `history(before=...)` reads older events, so it needs an event id. A new session has already logged a few `run.log` events while it starts (`preparing workspace`, `starting opencode`, and so on), so the script reads the feed for 3 seconds, closes it, and pages back through history from the newest event it saw. The feed stays open until you close it, so the script closes it from a timer. Set `PROMPT="say hi"` to send one prompt and read the events for up to 30 seconds (this calls the model).
+`send` returns at once and the answer arrives on `events()`; `run` waits for it. `history(before=...)` reads older events, so it needs an event id (the API only pages backwards from one). `events()` takes no `timeout`: close the stream yourself. A new session has already logged a few `run.log` events while it starts (`preparing workspace`, `starting opencode`, and so on), so the script reads the feed for 3 seconds, closes it, and pages back through history from the newest event it saw. The feed stays open until you close it, so the script closes it from a timer. Set `PROMPT="say hi"` to send one prompt and read the events for up to 30 seconds (this calls the model).
 
 Try this: `PROMPT="say hi" python examples/agent_sandbox/10_events_history.py`
 
@@ -265,7 +265,7 @@ Try this: print `first.agent.refresh().status` after the kill.
 | --- | --- | --- |
 | Sandbox API on a session's sandbox: `box.exec`, `box.exec_stream`, `box.spawn`, `box.files`, `box.commands`, `box.pause`, `box.resume`, `box.get_info`, `box.is_running`, `box.create_snapshot` | `NotFoundError` (404): "sandbox not found". The sandbox API does not serve agent sessions' sandboxes on this API yet | Use `box.agent.exec`, `box.agent.pause`, `box.agent.resume`, `box.agent.refresh` |
 | Leaving `box.agent.events()` early | Closing the stream from a timer makes urllib3 raise an `AttributeError` inside the loop, and azure-core logs "Unable to stream download" | Catch `(OSError, ValueError, AttributeError)` as example 10 does |
-| Model runs | `box.agent.run` completed one tiny prompt live ("Reply with exactly one word: ok" streamed `ok`). Examples 03 and 10 (with `PROMPT`) were not run in full | Try them with your own budget |
+| Model runs | `box.agent.run` completed one tiny prompt live ("Reply with exactly one word: ok" streamed `ok`). Examples 03 (approve and reject paths) and 10 (with `PROMPT`) were run live and complete | Each spends a few tokens |
 
 Differences from the other SDKs' agent sandbox that you will meet in pydo:
 

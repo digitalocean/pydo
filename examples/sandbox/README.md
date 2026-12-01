@@ -50,7 +50,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`03_stream_output.py`](03_stream_output.py) | Streams output with an `on_stdout` callback, then reads `exec.start` events |
 | [`04_stdin.py`](04_stdin.py) | Writes to `cat` through a session, then pipes text to `wc -l` with `stdin=` |
 | [`05_lifecycle.py`](05_lifecycle.py) | Create, list, get, pause, resume, connect by id, get_info, is_running, delete |
-| [`06_files.py`](06_files.py) | Files API, with an exec and base64 fallback when the API does not answer |
+| [`06_files.py`](06_files.py) | Files API under `/workspace`, with an exec and base64 fallback when the API does not answer |
 | [`07_snapshots.py`](07_snapshots.py) | Creates a snapshot, waits for it, gets it, tries to list, deletes it |
 | [`08_templates.py`](08_templates.py) | Lists templates; with `TEMPLATE_IMAGE` builds one, uses it, deletes it |
 | [`09_errors.py`](09_errors.py) | Catches `NotFoundError`, `InvalidRequestError`, `AuthenticationError` and the base `SandboxError` |
@@ -88,7 +88,7 @@ except CommandError as err:
 
 A string runs through `bash -lc`; a list runs as given. A non-zero exit is data, not an exception, unless you ask for `check=True`. `timeout` takes seconds or `"30s"`, `"10m"`, `"2h"`. Expect `/tmp` and `GREETING=hi`, `$HOME` unexpanded for the list form, `ok=False exit_code=3`, and the `CommandError` with exit code 4.
 
-Try this: set `timeout=1` on `sleep 5` and see what happens.
+Try this: set `timeout=1` on `sleep 5`. On this API a plain `exec` whose timeout fires answers `ServiceError` (504, a gateway page) after the command ran; the SDK does not retry it, because a retry would run the command again. To get a clean timeout error, use `sbx.exec.start(..., timeout_seconds=1)` and read its events: you get `SandboxError: exec timed out`.
 
 ## 3. Stream output
 
@@ -140,16 +140,16 @@ Try this: write a file with `exec`, pause and resume, and read it back.
 ## 6. Files
 
 ```python
-sbx.files.make_dir("/tmp/demo")
-sbx.files.write("/tmp/demo/hello.txt", "hello files\n")
-sbx.files.read_text("/tmp/demo/hello.txt")
-sbx.files.list("/tmp/demo"); sbx.files.exists(path)
+sbx.files.make_dir("/workspace/demo")
+sbx.files.write("/workspace/demo/hello.txt", "hello files\n")
+sbx.files.read_text("/workspace/demo/hello.txt")
+sbx.files.list("/workspace/demo"); sbx.files.exists(path)
 sbx.files.move(src, dst); sbx.files.remove(path)
 ```
 
-On the test API every files call fails (see below). The script catches `ConflictError` and `NotFoundError`, prints "the files API is not available on this template yet", then does the job through `exec`: it writes with `echo <base64> | base64 -d > path` and reads with `cat`. It exits 0 either way.
+The files API works on the default template, but only inside `/workspace`: any other path answers `PermissionDeniedError` (403, "path is outside the workspace"). The script prints each result and "files API works". If a template has no file system support (404 or 409), it catches `ConflictError` and `NotFoundError`, says so, and does the job through `exec`: it writes with `echo <base64> | base64 -d > path` and reads with `cat`. It exits 0 either way.
 
-Try this: copy the two fallback helpers into your own code until the files API works.
+Try this: write to `/tmp/x` and watch the 403, then use a `/workspace` path.
 
 ## 7. Snapshots
 
@@ -226,18 +226,16 @@ Try this: `MAX_AGE_HOURS=24 python examples/sandbox/11_cleanup.py`
 
 ## What works today / known issues
 
-Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/kill`; snapshot create, wait, get, delete; template list, create, wait, delete.
+Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with its options (but see the timeout row below); files under `/workspace`; PTY with `exec.start(pty=True)`; `Snapshot.list`; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/kill`; snapshot create, wait, get, list, delete; template list, create, wait, delete.
 
 Known issues, which the examples handle:
 
 | Area | What happens | Workaround |
 | --- | --- | --- |
-| `sbx.files.upload` / `download` (`write`, `read`) | `NotFoundError` (404) | Write and read through `exec` and base64 (example 6) |
-| Other `sbx.files.*` calls | `ConflictError` (409): "template image does not support file system operations" | Same |
-| `Snapshot.list` | `NotFoundError` (404) | Keep the snapshot ids you create |
-| PTY: `exec.start(pty=...)` | `InvalidRequestError` | Use `exec` without a PTY |
-| `sbx.commands` stdin | 404 | Use `sbx.exec.start` for stdin (example 4) |
-| `sbx.commands.run` | Fails for commands that exit at once | Use `sbx.exec` |
+| `sbx.files.*` outside `/workspace` | `PermissionDeniedError` (403): "path is outside the workspace" | Use `/workspace/...` paths (example 6) |
+| `sbx.commands` with `stdin=True`, or a command that exits at once | `NotFoundError` (404): output can only be read while the command runs | Use `sbx.exec.start` for stdin (example 4) |
+| `sbx.commands.run` | Fails for commands that exit at once (same 404) | Use `sbx.exec` |
+| `sbx.exec(..., timeout=N)` when the timeout fires | `ServiceError` (504) | Use `sbx.exec.start(..., timeout_seconds=N)` |
 
 ## Cost and cleanup
 
