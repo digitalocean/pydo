@@ -204,7 +204,7 @@ box.agent.send("prompt")             # queues a prompt, returns the run id
 box.agent.run("prompt")              # send, then read the feed until the turn ends
 ```
 
-`send` returns at once and the answer arrives on `events()`; `run` waits for it. `history(before=...)` reads older events, so it needs an event id. On an idle session nothing has run, and the test API has no event feed yet, so the script prints "the API has no event feed for this session yet (404)" and skips history. Set `PROMPT="say hi"` to send one prompt and read the events (this calls the model; not verified).
+`send` returns at once and the answer arrives on `events()`; `run` waits for it. `history(before=...)` reads older events, so it needs an event id. A new session has already logged a few `run.log` events while it starts (`preparing workspace`, `starting opencode`, and so on), so the script reads the feed for 3 seconds, closes it, and pages back through history from the newest event it saw. The feed stays open until you close it, so the script closes it from a timer. Set `PROMPT="say hi"` to send one prompt and read the events for up to 30 seconds (this calls the model).
 
 Try this: `PROMPT="say hi" python examples/agent_sandbox/10_events_history.py`
 
@@ -264,8 +264,8 @@ Try this: print `first.agent.refresh().status` after the kill.
 | Area | What happens | What to do |
 | --- | --- | --- |
 | Sandbox API on a session's sandbox: `box.exec`, `box.exec_stream`, `box.spawn`, `box.files`, `box.commands`, `box.pause`, `box.resume`, `box.get_info`, `box.is_running`, `box.create_snapshot` | `NotFoundError` (404): "sandbox not found". The sandbox API does not serve agent sessions' sandboxes on this API yet | Use `box.agent.exec`, `box.agent.pause`, `box.agent.resume`, `box.agent.refresh` |
-| `box.agent.events()` and `box.agent.history(...)` | `NotFoundError` (404) on the test API | Example 10 catches it |
-| Model runs | `box.agent.run` and `send` were not run against a model. Examples 03 and 10 (with `PROMPT`) are checked with `py_compile` and the mocked tests only | Try them with your own budget |
+| Leaving `box.agent.events()` early | Closing the stream from a timer makes urllib3 raise an `AttributeError` inside the loop, and azure-core logs "Unable to stream download" | Catch `(OSError, ValueError, AttributeError)` as example 10 does |
+| Model runs | `box.agent.run` completed one tiny prompt live ("Reply with exactly one word: ok" streamed `ok`). Examples 03 and 10 (with `PROMPT`) were not run in full | Try them with your own budget |
 
 Differences from the other SDKs' agent sandbox that you will meet in pydo:
 
