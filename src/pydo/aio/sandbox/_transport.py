@@ -13,6 +13,7 @@ from azure.core.exceptions import HttpResponseError
 
 from pydo.sandbox._transport import guard_response, keep_response, response_error
 from pydo.sandbox.errors import (
+    closed_connection_error,
     from_harness_error,
     to_sandbox_error,
     unwrap,
@@ -33,6 +34,11 @@ async def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
         )
     except HttpResponseError as err:
         raise to_sandbox_error(err) from err
+    except AttributeError as err:
+        closed = closed_connection_error(err)
+        if closed is None:
+            raise
+        raise closed from err
 
 
 async def via_harness(operation: Any, *args: Any, **kwargs: Any) -> Any:

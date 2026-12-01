@@ -187,6 +187,20 @@ def unwrap(result: Any) -> Any:
     return body
 
 
+def closed_connection_error(err: BaseException) -> Optional[SandboxError]:
+    """A typed error for the failure a closed client gives, or ``None`` for any other error.
+
+    A closed client has no HTTP session left, so the transport fails on ``None``.
+    """
+    if isinstance(err, AttributeError) and "'NoneType' object has no attribute" in str(
+        err
+    ):
+        return SandboxError(
+            "the connection is closed: create a new handle or use the class method with the id"
+        )
+    return None
+
+
 def from_harness_error(err: BaseException) -> BaseException:
     """Maps an error from the Hosted Agents client to the sandbox error of the same status.
 
@@ -203,7 +217,7 @@ def from_harness_error(err: BaseException) -> BaseException:
         return build_error(err.http_code or 0, None, str(err))
     if isinstance(err, TimeoutError):
         return SandboxTimeoutError(str(err))
-    return err
+    return closed_connection_error(err) or err
 
 
 def via_harness(operation: Any, *args: Any, **kwargs: Any) -> Any:

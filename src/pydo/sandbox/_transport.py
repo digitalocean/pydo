@@ -12,7 +12,13 @@ from typing import Any
 
 from azure.core.exceptions import HttpResponseError
 
-from .errors import build_error, to_sandbox_error, unwrap, with_response
+from .errors import (
+    build_error,
+    closed_connection_error,
+    to_sandbox_error,
+    unwrap,
+    with_response,
+)
 
 
 def guard_response(pipeline_response: Any) -> None:
@@ -56,6 +62,11 @@ def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
         )
     except HttpResponseError as err:
         raise to_sandbox_error(err) from err
+    except AttributeError as err:
+        closed = closed_connection_error(err)
+        if closed is None:
+            raise
+        raise closed from err
 
 
 def open_stream(client: Any, sandbox_id: str, pid: int) -> Any:
@@ -91,7 +102,10 @@ def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
         headers={"Accept": "application/json"},
     )
     request.url = client._client.format_url(request.url)
-    return client._client._pipeline.run(request, stream=True).http_response
+    # No retries: a retry would run the command a second time (the API answers 504 when `timeout` fires).
+    return client._client._pipeline.run(
+        request, stream=True, retry_total=0
+    ).http_response
 
 
 def keep_response(pipeline_response: Any, _deserialized: Any, _headers: Any) -> Any:
