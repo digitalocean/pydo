@@ -78,12 +78,12 @@ def test_create_sends_name_and_ttl_and_accepts_202(rsps):
     assert snapshot.info.ttl == "168h"
 
 
-def test_create_without_options_sends_no_body_and_accepts_200(rsps):
+def test_create_without_options_sends_no_body_and_accepts_202(rsps):
     rsps.add(
         responses.POST,
         API + "/v2/sandboxes/sb-1/snapshots",
         json={"snapshot": snap()},
-        status=200,
+        status=202,
     )
     snapshot = Snapshot.create("sb-1", **CONN)
     assert not rsps.calls[0].request.body

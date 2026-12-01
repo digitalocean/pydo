@@ -38,32 +38,6 @@ from azure.core.tracing.decorator_async import distributed_trace_async
 from azure.core.utils import case_insensitive_dict
 
 from ...operations._operations import (
-    build_sandboxes_create_command_request,
-    build_sandboxes_create_request,
-    build_sandboxes_create_template_request,
-    build_sandboxes_delete_request,
-    build_sandboxes_delete_template_request,
-    build_sandboxes_get_commands_stream_request,
-    build_sandboxes_get_file_info_request,
-    build_sandboxes_get_files_download_request,
-    build_sandboxes_get_files_exists_request,
-    build_sandboxes_get_request,
-    build_sandboxes_get_template_build_request,
-    build_sandboxes_get_template_request,
-    build_sandboxes_list_commands_request,
-    build_sandboxes_list_files_request,
-    build_sandboxes_list_request,
-    build_sandboxes_list_template_builds_request,
-    build_sandboxes_list_templates_request,
-    build_sandboxes_post_commands_signal_request,
-    build_sandboxes_post_commands_stdin_request,
-    build_sandboxes_post_files_make_directory_request,
-    build_sandboxes_post_files_move_request,
-    build_sandboxes_post_files_remove_request,
-    build_sandboxes_post_files_upload_request,
-    build_sandboxes_post_pause_request,
-    build_sandboxes_post_resume_request,
-    build_sandboxes_update_template_request,
     build_account_get_request,
     build_actions_get_request,
     build_actions_list_request,
@@ -260620,10 +260594,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                 # response body for status code(s): 201
 =======
                 # response body for status code(s): 200, 201
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+                # response body for status code(s): 201
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -260677,10 +260655,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             .. code-block:: python
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                 # response body for status code(s): 201
 =======
                 # response body for status code(s): 200, 201
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+                # response body for status code(s): 201
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -260745,10 +260727,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                 # response body for status code(s): 201
 =======
                 # response body for status code(s): 200, 201
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+                # response body for status code(s): 201
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
                 response == {
                     "sandbox": {
                         "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
@@ -260825,10 +260811,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         response = pipeline_response.http_response
 
 <<<<<<< HEAD
+<<<<<<< HEAD
         if response.status_code not in [201, 400, 403, 404, 409, 422, 429]:
 =======
         if response.status_code not in [200, 201, 400, 403, 404, 409, 422, 429]:
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+        if response.status_code not in [201, 400, 403, 404, 409, 422, 429]:
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -260836,10 +260826,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response_headers = {}
 <<<<<<< HEAD
+<<<<<<< HEAD
         if response.status_code == 201:
 =======
         if response.status_code == 200:
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+        if response.status_code == 201:
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -260849,6 +260843,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
+<<<<<<< HEAD
 <<<<<<< HEAD
             response_headers["Location"] = self._deserialize(
                 "str", response.headers.get("Location")
@@ -260874,6 +260869,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 "int", response.headers.get("ratelimit-reset")
             )
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+            response_headers["Location"] = self._deserialize(
+                "str", response.headers.get("Location")
+            )
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
 
             if response.content:
                 deserialized = response.json()
@@ -260982,6 +260982,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -261422,6 +261423,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace_async
 >>>>>>> 39449da (feat(sandbox): add snapshot APIs)
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
     async def list_templates(
         self,
         *,
@@ -261610,10 +261613,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                 # response body for status code(s): 201
 =======
                 # response body for status code(s): 200, 201
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+                # response body for status code(s): 201
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
                 response == {
                     "template": {
                         "name": "str",  # The template name. Required.
@@ -261682,10 +261689,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             .. code-block:: python
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                 # response body for status code(s): 201
 =======
                 # response body for status code(s): 200, 201
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+                # response body for status code(s): 201
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
                 response == {
                     "template": {
                         "name": "str",  # The template name. Required.
@@ -261762,10 +261773,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                 # response body for status code(s): 201
 =======
                 # response body for status code(s): 200, 201
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+                # response body for status code(s): 201
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
                 response == {
                     "template": {
                         "name": "str",  # The template name. Required.
@@ -261855,10 +261870,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         response = pipeline_response.http_response
 
 <<<<<<< HEAD
+<<<<<<< HEAD
         if response.status_code not in [201, 400, 403, 409, 422]:
 =======
         if response.status_code not in [200, 201, 400, 403, 409, 422]:
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+        if response.status_code not in [201, 400, 403, 409, 422]:
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -261866,10 +261885,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response_headers = {}
 <<<<<<< HEAD
+<<<<<<< HEAD
         if response.status_code == 201:
 =======
         if response.status_code == 200:
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+        if response.status_code == 201:
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -261879,6 +261902,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
+<<<<<<< HEAD
 <<<<<<< HEAD
             response_headers["Location"] = self._deserialize(
                 "str", response.headers.get("Location")
@@ -261904,6 +261928,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 "int", response.headers.get("ratelimit-reset")
             )
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+            response_headers["Location"] = self._deserialize(
+                "str", response.headers.get("Location")
+            )
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
 
             if response.content:
                 deserialized = response.json()
@@ -261980,6 +262009,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
+<<<<<<< HEAD
 <<<<<<< HEAD
 =======
     async def delete_template(self, template_id: str, **kwargs: Any) -> JSON:
@@ -262101,6 +262131,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace_async
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
     async def get_template(self, template_id: str, **kwargs: Any) -> JSON:
         # pylint: disable=line-too-long
         """Retrieve a Template.
@@ -262633,6 +262665,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace_async
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
     async def delete_template(self, template_id: str, **kwargs: Any) -> JSON:
         """Delete a Template.
 
@@ -262640,8 +262675,122 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param template_id: The unique ID of the template. Required.
         :type template_id: str
+<<<<<<< HEAD
 =======
 =======
+=======
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_delete_template_request(
+            template_id=template_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
     async def list_template_builds(
         self,
         template_id: str,
@@ -262977,15 +263126,340 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
+<<<<<<< HEAD
 >>>>>>> bb58c8b (feat(sandbox): add template APIs)
     async def delete(self, sandbox_id: str, **kwargs: Any) -> JSON:
         """Delete a Sandbox.
+=======
+    async def list_snapshots(
+        self,
+        *,
+        sandbox_id: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Snapshots.
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
 
-        Delete a sandbox.
+        List your team's snapshots, newest first. Pass ``sandbox_id`` to list the
+        snapshots of one sandbox.
 
+<<<<<<< HEAD
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+        :keyword sandbox_id: Return only the snapshots of this sandbox. When unset, return every
+         snapshot of your team. Default value is None.
+        :paramtype sandbox_id: str
+        :keyword page_size: The maximum number of sandboxes to return. Default value is None.
+        :paramtype page_size: int
+        :keyword page_token: The ``next_page_token`` of the previous page. Empty starts from the
+         beginning. Default value is None.
+        :paramtype page_token: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "next_page_token": "str",  # Optional. Pass this as ``page_token`` to get the
+                      next page. Empty on the last page.
+                    "snapshots": [
+                        {
+                            "created_at": "2020-02-20 00:00:00",  # The time the snapshot
+                              was created, in ISO 8601 format. Required.
+                            "sandbox_id": "str",  # The ID of the sandbox the snapshot
+                              was taken from. Required.
+                            "snapshot_id": "str",  # The ID of the snapshot. Required.
+                            "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                              "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                              ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                              ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts
+                              are uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot
+                              is ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``""
+                              : The snapshot failed. See ``error_message``. Known values are:
+                              "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                              "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                              "SNAPSHOT_STATE_FAILED".
+                            "error_message": "str",  # Optional. Why the snapshot failed.
+                              Set when the state is ``FAILED``.
+                            "name": "str",  # Optional. The name given when the snapshot
+                              was created, if any.
+                            "size_bytes": "str",  # Optional. The size of the snapshot in
+                              bytes. Set when the snapshot is ``COMPLETE``.
+                            "ttl": "str"  # Optional. How long the snapshot is kept.
+                              Unset when the platform default applies.
+                        }
+                    ]
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_list_snapshots_request(
+            sandbox_id=sandbox_id,
+            page_size=page_size,
+            page_token=page_token,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Snapshot.
+
+        Retrieve a snapshot by its ID. Use it to poll a snapshot until it is
+        ``COMPLETE``. The snapshot must belong to your team.
+
+        :param snapshot_id: The ID of the snapshot. Required.
+        :type snapshot_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "snapshot": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the snapshot was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox the snapshot was taken
+                          from. Required.
+                        "snapshot_id": "str",  # The ID of the snapshot. Required.
+                        "state": "SNAPSHOT_STATE_UNSPECIFIED",  # Default value is
+                          "SNAPSHOT_STATE_UNSPECIFIED". Where a snapshot is in its life.   *
+                          ``SNAPSHOT_STATE_CREATING``"" : The capture is in progress. *
+                          ``SNAPSHOT_STATE_UPLOADING``"" : The capture finished and the artifacts are
+                          uploading to storage. * ``SNAPSHOT_STATE_COMPLETE``"" : The snapshot is
+                          ready. You can start sandboxes from it. * ``SNAPSHOT_STATE_FAILED``"" : The
+                          snapshot failed. See ``error_message``. Known values are:
+                          "SNAPSHOT_STATE_UNSPECIFIED", "SNAPSHOT_STATE_CREATING",
+                          "SNAPSHOT_STATE_UPLOADING", "SNAPSHOT_STATE_COMPLETE", and
+                          "SNAPSHOT_STATE_FAILED".
+                        "error_message": "str",  # Optional. Why the snapshot failed. Set
+                          when the state is ``FAILED``.
+                        "name": "str",  # Optional. The name given when the snapshot was
+                          created, if any.
+                        "size_bytes": "str",  # Optional. The size of the snapshot in bytes.
+                          Set when the snapshot is ``COMPLETE``.
+                        "ttl": "str"  # Optional. How long the snapshot is kept. Unset when
+                          the platform default applies.
+                    }
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_snapshot_request(
+            snapshot_id=snapshot_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
+        """Delete a Snapshot.
+
+        Delete a snapshot. Sandboxes already started from it are not affected.
+
+        :param snapshot_id: The ID of the snapshot. Required.
+        :type snapshot_id: str
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
         :return: JSON or JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -263020,6 +263494,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         cls: ClsType[JSON] = kwargs.pop("cls", None)
 
+<<<<<<< HEAD
 <<<<<<< HEAD
         _request = build_sandboxes_delete_template_request(
             template_id=template_id,
@@ -263795,6 +264270,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _request = build_sandboxes_delete_request(
             sandbox_id=sandbox_id,
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
+=======
+        _request = build_sandboxes_delete_snapshot_request(
+            snapshot_id=snapshot_id,
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
             headers=_headers,
             params=_params,
         )
@@ -264013,6 +264492,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
     @distributed_trace_async
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
     async def delete(self, sandbox_id: str, **kwargs: Any) -> JSON:
         """Delete a Sandbox.
 
@@ -264021,6 +264503,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :return: JSON or JSON object
+<<<<<<< HEAD
 =======
     async def list_commands(self, sandbox_id: str, **kwargs: Any) -> JSON:
         """List Sandbox Commands.
@@ -264031,12 +264514,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         :type sandbox_id: str
         :return: JSON object
 >>>>>>> 69a5682 (Add sandbox commands to pydo.sandbox and pydo.aio.sandbox)
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
 
         Example:
             .. code-block:: python
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 =======
                 # response body for status code(s): 200
@@ -264051,6 +264537,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     ]
                 }
 >>>>>>> 69a5682 (Add sandbox commands to pydo.sandbox and pydo.aio.sandbox)
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
                 # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
@@ -264079,10 +264567,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         cls: ClsType[JSON] = kwargs.pop("cls", None)
 
 <<<<<<< HEAD
+<<<<<<< HEAD
         _request = build_sandboxes_delete_request(
 =======
         _request = build_sandboxes_list_commands_request(
 >>>>>>> 69a5682 (Add sandbox commands to pydo.sandbox and pydo.aio.sandbox)
+=======
+        _request = build_sandboxes_delete_request(
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
             sandbox_id=sandbox_id,
             headers=_headers,
             params=_params,
@@ -264158,6 +264650,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
+<<<<<<< HEAD
 <<<<<<< HEAD
     @distributed_trace_async
 =======
@@ -265108,6 +265601,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace_async
 >>>>>>> 69a5682 (Add sandbox commands to pydo.sandbox and pydo.aio.sandbox)
+=======
+    @distributed_trace_async
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
     async def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:
         # pylint: disable=line-too-long
         """Pause a Sandbox.
@@ -265421,6 +265917,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
     @overload
     async def create_snapshot(
         self,
@@ -269711,6 +270210,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
+<<<<<<< HEAD
     @distributed_trace_async
     async def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:
         # pylint: disable=line-too-long
@@ -273103,6 +273603,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 >>>>>>> 8150872 (Add Sandbox SDK at pydo.sandbox and pydo.aio.sandbox)
 =======
 >>>>>>> 39449da (feat(sandbox): add snapshot APIs)
+=======
+>>>>>>> 3fb9338 (Update client from openapi-c661e4b)
 
 class SecurityOperations:
     """
