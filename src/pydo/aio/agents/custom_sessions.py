@@ -743,7 +743,7 @@ class AsyncSessionsOperations:
 
         request = HttpRequest(
             "GET",
-            f"{_BASE_PATH}/{_quote(session_id)}/stream",
+            f"{_BASE_PATH}/{_quote(session_id)}/events",
             headers={"Accept": "text/event-stream, application/json"},
             params=params,
         )

@@ -416,7 +416,7 @@ async def test_async_agent_session_history_binds_session_id():
     page = await resources.attach("s1").history(before="evt-12")
 
     url = resources._proxy._original._pipeline.calls[0].request.url
-    assert "/v2/agents/sessions/s1/stream" in url
+    assert "/v2/agents/sessions/s1/events" in url
     assert page.next_before == "e10"
 
 
