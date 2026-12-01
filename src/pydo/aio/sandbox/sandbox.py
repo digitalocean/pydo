@@ -18,19 +18,31 @@ Hand-written; preserved across ``make generate``. The async twin of
 
 import asyncio
 import time
-from typing import Any, AsyncIterator, List, Mapping, Optional
+from typing import Any, AsyncIterator, List, Mapping, Optional, Union, overload
 
+from pydo.agents.custom_models import SessionStatus
+from pydo.aio.agents.session import AsyncAgentSession
+from pydo.sandbox import _agent
 from pydo.sandbox import _snapshots as _snap
 from pydo.sandbox import types as _t
+from pydo.sandbox._agent import Agent, Manifest, WebhookTrigger
 from pydo.sandbox._connection import resolve
 from pydo.sandbox._hybrid import by_id_or_self
-
-from ._transport import call as _call
-from .commands import Commands
-from .exec import Exec
-from .files import Files
-from .snapshots import Snapshot, _create as _create_snapshot
-from pydo.sandbox.errors import NotFoundError, SandboxError, SandboxTimeoutError
+from pydo.sandbox._spec import (
+    Egress,
+    ImageBase,
+    Secret,
+    egress_to_internet_access,
+    refuse_unknown,
+    resolve_image,
+    secrets_to_env,
+)
+from pydo.sandbox.errors import (
+    NotFoundError,
+    SandboxError,
+    SandboxTimeoutError,
+    UnsupportedError,
+)
 from pydo.sandbox.types import (
     SandboxInfo,
     SandboxState,
@@ -39,12 +51,47 @@ from pydo.sandbox.types import (
     to_info,
 )
 
+from ._transport import call as _call, via_harness
+from .agent_sandbox import AgentSandbox
+from .commands import Commands
+from .exec import Exec, ExecStream
+from .files import Files
+from .snapshots import Snapshot, _create as _create_snapshot
+from .triggers import create_trigger
+
+#: What ``Sandbox.get`` and ``Sandbox.list`` take as ``kind``.
+_KINDS = ("sandbox", "session")
+
 
 def _make_client(token: Optional[str], api_url: Optional[str]) -> Any:
     from pydo.aio import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
-    return Client(resolved, endpoint=url)
+    # The Hosted Agents API is on the same origin; agent sessions use it.
+    return Client(resolved, endpoint=url, agents_endpoint=url)
+
+
+def _check_kind(kind: Any, where: str) -> None:
+    if kind is not None and kind not in _KINDS:
+        raise SandboxError('%s: `kind` must be "sandbox" or "session"' % where)
+
+
+class _NoAgent:
+    """``sandbox.agent`` on a bare sandbox: reading it is fine, any use raises."""
+
+    def _fail(self) -> UnsupportedError:
+        return UnsupportedError(
+            'a bare sandbox (kind "sandbox") has no agent. Create one with '
+            "Sandbox.create(agent=...) or Sandbox.create(manifest=...) to use `sbx.agent`."
+        )
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        raise self._fail()
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("__"):
+            raise AttributeError(name)
+        raise self._fail()
 
 
 class Sandbox:
@@ -54,6 +101,9 @@ class Sandbox:
     :meth:`connect` or :meth:`list`. Use ``async with`` to delete it at the end
     of the block, or call :meth:`close` when you are done with it.
     """
+
+    #: Tells this apart from an ``AgentSandbox``, which has ``kind == "session"``.
+    kind = "sandbox"
 
     def __init__(self, client: Any, info: SandboxInfo) -> None:
         self._client = client
@@ -81,6 +131,15 @@ class Sandbox:
     def template(self) -> str:
         return self.info.template
 
+    @property
+    def agent(self) -> _NoAgent:
+        """A bare sandbox has no agent: reading this is fine, but any use raises
+        :class:`~pydo.sandbox.UnsupportedError`. Create the sandbox with ``agent``
+        or ``manifest`` to get an :class:`~pydo.aio.sandbox.AgentSandbox`.
+        """
+        return _NoAgent()
+
+    @overload
     @classmethod
     async def create(
         cls,
@@ -89,10 +148,81 @@ class Sandbox:
         size: Optional[str] = None,
         allow_internet_access: Optional[bool] = None,
         env_vars: Optional[Mapping[str, str]] = None,
+        image: Union[str, ImageBase, None] = None,
+        environment: Optional[str] = None,
+        egress: Optional[Egress] = None,
+        secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-    ) -> "Sandbox":
-        """Creates a sandbox. Returns once it is running. See :meth:`pydo.sandbox.Sandbox.create`."""
+    ) -> "Sandbox": ...
+
+    @overload
+    @classmethod
+    async def create(
+        cls,
+        *,
+        agent: Union[Agent, Mapping[str, Any], None] = None,
+        manifest: Optional[Manifest] = None,
+        image: Union[str, ImageBase, None] = None,
+        environment: Optional[str] = None,
+        egress: Optional[Egress] = None,
+        secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> AgentSandbox: ...
+
+    @classmethod
+    async def create(
+        cls,
+        *,
+        template: Optional[str] = None,
+        size: Optional[str] = None,
+        allow_internet_access: Optional[bool] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        image: Union[str, ImageBase, None] = None,
+        environment: Optional[str] = None,
+        egress: Optional[Egress] = None,
+        secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
+        agent: Union[Agent, Mapping[str, Any], None] = None,
+        manifest: Optional[Manifest] = None,
+        name: Optional[str] = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+        **unsupported: Any,
+    ) -> Union["Sandbox", AgentSandbox]:
+        """Creates a sandbox. Returns once it is running. See :meth:`pydo.sandbox.Sandbox.create`.
+
+        Without ``agent`` or ``manifest`` it calls the sandbox API and returns a
+        bare :class:`Sandbox`. With one it creates an agent session through the
+        Hosted Agents API and returns an :class:`~pydo.aio.sandbox.AgentSandbox`.
+        """
+        refuse_unknown(unsupported, "Sandbox.create")
+        if agent is not None or manifest is not None:
+            return await cls._create_agent(
+                agent, manifest, name, template, size, allow_internet_access, env_vars,
+                image, environment, egress, secrets, token, api_url,
+            )  # fmt: skip
+        if name is not None:
+            raise UnsupportedError(
+                "Sandbox.create: `name` is not supported on a bare sandbox yet: "
+                "the sandbox API has no name field"
+            )
+        template = _bare_template(template, image, environment)
+        if egress is not None and allow_internet_access is not None:
+            raise SandboxError(
+                "Sandbox.create: pass `egress` or `allow_internet_access`, not both"
+            )
+        if egress is not None:
+            allow_internet_access = egress_to_internet_access(egress, "Sandbox.create")
+        if secrets is not None:
+            plain = secrets_to_env(secrets, "Sandbox.create")
+            dup = [k for k in plain if env_vars and k in env_vars]
+            if dup:
+                raise SandboxError(
+                    "Sandbox.create: %s is in both `secrets` and `env_vars`"
+                    % ", ".join(dup)
+                )
+            env_vars = {**(env_vars or {}), **plain}
         body = create_body(template, size, allow_internet_access, env_vars)
         client = _make_client(token, api_url)
         try:
@@ -102,14 +232,89 @@ class Sandbox:
             raise
 
     @classmethod
+    async def _create_agent(
+        cls, agent, manifest, name, template, size, allow_internet_access, env_vars,
+        image, environment, egress, secrets, token, api_url,
+    ) -> AgentSandbox:  # fmt: skip
+        where = "Sandbox.create"
+        if name is not None:
+            raise UnsupportedError(
+                "Sandbox.create: `name` is not supported yet: the sessions API this SDK calls names the session itself"
+            )
+        bare = {
+            "template": template,
+            "size": size,
+            "allow_internet_access": allow_internet_access,
+            "env_vars": env_vars,
+        }
+        clash = [k for k, v in bare.items() if v is not None]
+        if clash:
+            raise SandboxError(
+                "%s: `manifest` and `agent` cannot be combined with %s"
+                % (where, ", ".join(clash))
+            )
+        if agent is not None and manifest is not None:
+            raise SandboxError("%s: pass `agent` or `manifest`, not both" % where)
+        layered = {
+            "image": image,
+            "environment": environment,
+            "egress": egress,
+            "secrets": secrets,
+        }
+        layers = [k for k, v in layered.items() if v is not None]
+        if manifest is not None and layers:
+            raise SandboxError(
+                "%s: a `manifest` holds the whole spec, so put %s in it, or use `agent`"
+                % (where, ", ".join(layers))
+            )
+        if agent is not None:
+            manifest = _agent.manifest_from_agent(agent, where)
+            _agent.apply_sandbox_layer(
+                manifest, image, environment, egress, secrets, where
+            )
+        _agent.assert_agent_manifest(manifest, where + "(manifest)")
+        client = _make_client(token, api_url)
+        try:
+            handle = await via_harness(
+                client.agents.start, _agent.manifest_text(manifest)
+            )
+            return await cls._ready(client, handle)
+        except BaseException:
+            await client.close()
+            raise
+
+    @staticmethod
+    async def _ready(client: Any, session: AsyncAgentSession) -> AgentSandbox:
+        """Waits for a new session to be ready. One that fails to start is destroyed."""
+        box = AgentSandbox(client, session)
+        try:
+            if session.status != SessionStatus.READY:
+                await via_harness(session.wait_until_ready)
+        except BaseException:
+            try:
+                await box.kill()
+            except Exception:  # pylint: disable=broad-except
+                pass
+            raise
+        return box
+
+    @classmethod
     async def get(
         cls,
         sandbox_id: str,
         *,
+        kind: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-    ) -> "Sandbox":
-        """Fetches a sandbox by id."""
+    ) -> Union["Sandbox", AgentSandbox]:
+        """Fetches a sandbox by id through the sandbox API and returns a bare ``Sandbox``.
+
+        With ``kind="session"`` it fetches an agent session through the harness
+        API only and returns an :class:`~pydo.aio.sandbox.AgentSandbox`.
+        """
+        _check_kind(kind, "Sandbox.get")
+        if kind == "session":
+            return await cls.get_session(sandbox_id, token=token, api_url=api_url)
         client = _make_client(token, api_url)
         try:
             return cls(
@@ -119,6 +324,65 @@ class Sandbox:
         except BaseException:
             await client.close()
             raise
+
+    @classmethod
+    async def get_session(
+        cls,
+        session_id: str,
+        *,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> AgentSandbox:
+        """Fetches an agent session by session id, through the harness API. Returns an :class:`~pydo.aio.sandbox.AgentSandbox`."""
+        if not session_id or not str(session_id).strip():
+            raise SandboxError("`session_id` is required")
+        client = _make_client(token, api_url)
+        try:
+            session = await via_harness(client.agents.sessions.get, session_id)
+            return AgentSandbox(
+                client,
+                AsyncAgentSession(client.agents.sessions, session_id, raw=session),
+            )
+        except BaseException:
+            await client.close()
+            raise
+
+    @classmethod
+    async def trigger(
+        cls,
+        name: str,
+        prompt: str,
+        *,
+        agent: Union[Agent, Mapping[str, Any], None] = None,
+        manifest: Optional[Manifest] = None,
+        cron: Optional[str] = None,
+        webhook: Optional[str] = None,
+        timezone: Optional[str] = None,
+        output: Any = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> Union[Any, WebhookTrigger]:
+        """Runs an agent on a schedule or from a webhook, in a fresh session for each run.
+
+        See :meth:`pydo.sandbox.Sandbox.trigger`.
+        """
+        where = "Sandbox.trigger"
+        _agent.check_trigger_request(name, prompt, cron, webhook, where)
+        if manifest is not None and agent is not None:
+            raise SandboxError("%s: pass `agent` or `manifest`, not both" % where)
+        if manifest is None and agent is None:
+            raise SandboxError(
+                "%s: pass `agent` or `manifest`, the agent each run starts. "
+                "To use an existing session, call box.trigger()" % where
+            )
+        if agent is not None:
+            manifest = _agent.manifest_from_agent(agent, where)
+        _agent.assert_agent_manifest(manifest, where)
+        body = _agent.trigger_body(
+            name, prompt, cron, webhook, timezone, output, manifest=manifest
+        )
+        async with _make_client(token, api_url) as client:
+            return await create_trigger(client, body)
 
     @classmethod
     async def connect(
@@ -138,13 +402,33 @@ class Sandbox:
     def list(
         cls,
         *,
+        kind: Optional[str] = None,
         state: Optional[SandboxState] = None,
         limit: Optional[int] = None,
         next_token: Optional[str] = None,
+        status: Optional[str] = None,
+        search: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-    ) -> "SandboxPaginator":
-        """Lists the team's sandboxes. ``async for`` over it, or await :meth:`SandboxPaginator.next_items`."""
+    ) -> Union["SandboxPaginator", AsyncIterator[AgentSandbox]]:
+        """Lists the team's sandboxes. ``async for`` over it, or await :meth:`SandboxPaginator.next_items`.
+
+        With ``kind="session"`` it lists agent sessions through the harness API
+        only, and returns an async iterator of :class:`~pydo.aio.sandbox.AgentSandbox`;
+        ``status`` and ``search`` filter them, and ``state``, ``limit`` and
+        ``next_token`` are not taken.
+        """
+        _check_kind(kind, "Sandbox.list")
+        if kind == "session":
+            if state is not None or limit is not None or next_token is not None:
+                raise SandboxError(
+                    "Sandbox.list: `state`, `limit` and `next_token` are for sandboxes, not sessions"
+                )
+            return _list_sessions(_make_client(token, api_url), status, search)
+        if status is not None or search is not None:
+            raise SandboxError(
+                'Sandbox.list: `status` and `search` need kind="session"'
+            )
         return SandboxPaginator(
             _make_client(token, api_url),
             state=state,
@@ -207,6 +491,30 @@ class Sandbox:
     ) -> bool:
         async with _make_client(token, api_url) as client:
             return await _delete(client, require_id(sandbox_id))
+
+    def exec_stream(self, command: Any, **options: Any) -> ExecStream:
+        """Runs a command and streams its output as it arrives: ``async for chunk in sandbox.exec_stream("npm ci")``."""
+        return self.exec.stream(command, **options)
+
+    async def spawn(self, command: str, **options: Any) -> Any:
+        """Starts a command in the background and returns while it runs."""
+        return await self.commands.start(command, **options)
+
+    @property
+    def processes(self) -> Commands:
+        """The background commands: ``sandbox.processes.list()``."""
+        return self.commands
+
+    async def delete(self, *, purge_history: bool = False) -> bool:
+        """Deletes the sandbox. The same as :meth:`kill`.
+
+        ``purge_history`` is refused: a bare sandbox keeps no platform records to purge.
+        """
+        if purge_history:
+            raise UnsupportedError(
+                "sandbox.delete: `purge_history` is not supported: a bare sandbox has no platform records"
+            )
+        return await self.kill()
 
     async def create_snapshot(
         self, *, name: Optional[str] = None, ttl: Optional[str] = None
@@ -312,6 +620,36 @@ class SandboxPaginator:
         while self.has_next:
             for item in await self.next_items():
                 yield item
+
+
+def _bare_template(
+    template: Optional[str],
+    image: Union[str, ImageBase, None],
+    environment: Optional[str],
+) -> Optional[str]:
+    resolved = resolve_image(image, environment, "Sandbox.create")
+    if resolved is not None and template is not None:
+        raise SandboxError("Sandbox.create: pass `image` or `template`, not both")
+    return resolved if resolved is not None else template
+
+
+async def _list_sessions(
+    client: Any, status: Optional[str], search: Optional[str]
+) -> AsyncIterator[AgentSandbox]:
+    """Walks the team's sessions. The yielded sandboxes share one connection: closing any of them closes it."""
+    token = None
+    while True:
+        page = await via_harness(
+            client.agents.sessions.list, page_token=token, status=status, name=search
+        )
+        for item in (page or {}).get("sessions") or []:
+            session = AsyncAgentSession(
+                client.agents.sessions, item.get("session_id"), raw=item
+            )
+            yield AgentSandbox(client, session)
+        token = (page or {}).get("next_page_token")
+        if not token:
+            return
 
 
 async def _delete(client: Any, sandbox_id: str) -> bool:

@@ -4,11 +4,12 @@
 # ------------------------------------
 """Binds a token and API origin once (async)."""
 
-from typing import Mapping, Optional
+from typing import Any, Optional, Union
 
-from pydo.sandbox.types import SandboxInfo, SandboxState
+from pydo.sandbox.types import SandboxInfo
 
-from .sandbox import Sandbox, SandboxPaginator
+from .agent_sandbox import AgentSandbox
+from .sandbox import Sandbox
 from .snapshots import Snapshot
 from .templates import Pages, Template
 
@@ -19,38 +20,28 @@ class _BoundSandbox:
     def __init__(self, token: Optional[str], api_url: Optional[str]) -> None:
         self._conn = {"token": token, "api_url": api_url}
 
-    async def create(
-        self,
-        *,
-        template: Optional[str] = None,
-        size: Optional[str] = None,
-        allow_internet_access: Optional[bool] = None,
-        env_vars: Optional[Mapping[str, str]] = None,
-    ) -> Sandbox:
-        return await Sandbox.create(
-            template=template,
-            size=size,
-            allow_internet_access=allow_internet_access,
-            env_vars=env_vars,
-            **self._conn,
-        )
+    async def create(self, **options: Any) -> Union[Sandbox, AgentSandbox]:
+        """:meth:`Sandbox.create`: a bare sandbox, or with ``agent`` or ``manifest`` an agent sandbox."""
+        return await Sandbox.create(**{**self._conn, **options})
 
-    async def get(self, sandbox_id: str) -> Sandbox:
-        return await Sandbox.get(sandbox_id, **self._conn)
+    async def get(
+        self, sandbox_id: str, *, kind: Optional[str] = None
+    ) -> Union[Sandbox, AgentSandbox]:
+        return await Sandbox.get(sandbox_id, kind=kind, **self._conn)
+
+    async def get_session(self, session_id: str) -> AgentSandbox:
+        return await Sandbox.get_session(session_id, **self._conn)
+
+    async def trigger(self, name: str, prompt: str, **options: Any) -> Any:
+        """:meth:`Sandbox.trigger`: runs an agent on a schedule or from a webhook."""
+        return await Sandbox.trigger(name, prompt, **{**self._conn, **options})
 
     async def connect(self, sandbox_id: str) -> Sandbox:
         return await Sandbox.connect(sandbox_id, **self._conn)
 
-    def list(
-        self,
-        *,
-        state: Optional[SandboxState] = None,
-        limit: Optional[int] = None,
-        next_token: Optional[str] = None,
-    ) -> SandboxPaginator:
-        return Sandbox.list(
-            state=state, limit=limit, next_token=next_token, **self._conn
-        )
+    def list(self, **options: Any) -> Any:
+        """:meth:`Sandbox.list`: sandboxes, or with ``kind="session"`` agent sessions."""
+        return Sandbox.list(**{**self._conn, **options})
 
     async def kill(self, sandbox_id: str) -> bool:
         return await Sandbox.kill(sandbox_id, **self._conn)
