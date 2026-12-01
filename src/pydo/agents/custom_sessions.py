@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import inspect
 import json as _json
 import os
 import time
@@ -391,7 +392,10 @@ def _response_body_text(response) -> str:
     try:
         if hasattr(response, "read"):
             try:
-                response.read()
+                pending = response.read()
+                if inspect.iscoroutine(pending):
+                    # An async response: the caller already awaited the read.
+                    pending.close()
             except Exception:  # noqa: BLE001
                 pass
         body = response.text() if hasattr(response, "text") else response.body()
