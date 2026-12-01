@@ -1,0 +1,38 @@
+"""Bind a token and API address once with `SandboxClient`, then use the agent forms through it.
+
+    python examples/agent_sandbox/09_client.py
+
+You should see a session created through the client, found again by id, found in the list of
+sessions, then `destroyed`.
+
+`SandboxClient` fills in `token` and `api_url` for every call, so one program can talk to
+more than one account or API. `client.Sandbox` has the same methods as `Sandbox`.
+
+Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
+"""
+
+import os
+
+from pydo.sandbox import Agent, SandboxClient
+
+client = SandboxClient(
+    token=os.environ["DIGITALOCEAN_ACCESS_TOKEN"],
+    api_url=os.environ.get("DIGITALOCEAN_API_URL"),
+)
+
+box = client.Sandbox.create(
+    agent=Agent("opencode", model="anthropic-claude-sonnet-5.5")
+)
+try:
+    print("created :", box.session_id, box.kind)
+
+    same = client.Sandbox.get_session(box.session_id)  # a second handle on the session
+    print("found   :", same.session_id, same.status)
+    same.close()  # closes its connection only; the session stays
+
+    ids = [s.session_id for s in client.Sandbox.list(kind="session")]
+    print("listed  :", box.session_id in ids, f"({len(ids)} sessions in the account)")
+finally:
+    box.kill()
+    box.close()
+print("destroyed")
