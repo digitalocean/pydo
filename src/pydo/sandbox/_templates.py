@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from .errors import SandboxError
+from .errors import BuildError, SandboxError
 from .types import _parse_time
 
 #: Template status values: ``TEMPLATE_STATUS_PENDING``, ``..._BUILDING``,
@@ -151,11 +151,13 @@ def require_template_id(template_id: str) -> str:
     return template_id
 
 
-def failure_message(template_id: str, builds: List[TemplateBuildInfo]) -> str:
-    """Explains a failed template with the newest failed build's error."""
+def failure(template_id: str, builds: List[TemplateBuildInfo]) -> BuildError:
+    """Explains a failed template with the newest failed build's error, which is also the log."""
     message = "template %s failed to build" % template_id
     failed = [b for b in builds if b.status == BUILD_FAILED and b.error]
     failed.sort(
         key=lambda b: b.updated_at.timestamp() if b.updated_at else 0, reverse=True
     )
-    return "%s: %s" % (message, failed[0].error) if failed else message
+    if not failed:
+        return BuildError(message)
+    return BuildError("%s: %s" % (message, failed[0].error), log=failed[0].error)

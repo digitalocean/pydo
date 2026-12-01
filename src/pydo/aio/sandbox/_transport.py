@@ -12,7 +12,12 @@ from typing import Any
 from azure.core.exceptions import HttpResponseError
 
 from pydo.sandbox._transport import guard_response, keep_response, response_error
-from pydo.sandbox.errors import to_sandbox_error, unwrap, with_response
+from pydo.sandbox.errors import (
+    from_harness_error,
+    to_sandbox_error,
+    unwrap,
+    with_response,
+)
 
 
 async def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
@@ -28,6 +33,17 @@ async def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
         )
     except HttpResponseError as err:
         raise to_sandbox_error(err) from err
+
+
+async def via_harness(operation: Any, *args: Any, **kwargs: Any) -> Any:
+    """Awaits a Hosted Agents call and raises its failure as a sandbox error."""
+    try:
+        return await operation(*args, **kwargs)
+    except Exception as err:  # pylint: disable=broad-except
+        mapped = from_harness_error(err)
+        if mapped is err:
+            raise
+        raise mapped from err
 
 
 async def open_stream(client: Any, sandbox_id: str, pid: int) -> Any:

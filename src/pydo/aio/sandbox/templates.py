@@ -27,7 +27,12 @@ from pydo.sandbox._templates import (
     TemplateInfo,
     TemplateStatus,
 )
-from pydo.sandbox.errors import NotFoundError, SandboxError, SandboxTimeoutError
+from pydo.sandbox.errors import (
+    BuildError,
+    NotFoundError,
+    SandboxError,
+    SandboxTimeoutError,
+)
 
 from ._transport import call as _call
 
@@ -243,13 +248,17 @@ class Template:
     async def wait_until_ready(
         self, *, timeout: float = 600.0, poll_interval: float = 2.0
     ) -> "Template":
-        """Polls until the template is ready. Raises if the build failed or the wait runs out."""
+        """Polls until the template is ready.
+
+        Raises :class:`~pydo.sandbox.BuildError` if the build failed, or
+        :class:`~pydo.sandbox.SandboxTimeoutError` if the wait runs out.
+        """
         deadline = time.monotonic() + timeout
         while True:
             if self.status == _t.READY:
                 return self
             if self.status == _t.FAILED:
-                raise SandboxError(await self._failure())
+                raise await self._failure()
             if time.monotonic() >= deadline:
                 raise SandboxTimeoutError(
                     "template %s was not ready in time (last status %s)"
@@ -268,12 +277,12 @@ class Template:
     async def __aexit__(self, *exc_info: Any) -> None:
         await self.close()
 
-    async def _failure(self) -> str:
+    async def _failure(self) -> BuildError:
         try:
             page = await self.builds().next_items()
         except SandboxError:
             page = []
-        return _t.failure_message(self.template_id, page)
+        return _t.failure(self.template_id, page)
 
 
 async def _fetch(client: Any, template_id: str) -> TemplateInfo:

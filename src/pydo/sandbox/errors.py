@@ -70,6 +70,28 @@ class SandboxTimeoutError(SandboxError):
     """A wait ran out of time. The operation may still finish later."""
 
 
+class UnsupportedError(SandboxError):
+    """The SDK or API cannot do this yet. Raised before any request is sent.
+
+    Also exported as ``NotSupportedError``.
+    """
+
+
+class BuildError(SandboxError):
+    """An image build failed. ``log`` holds the build log when the API returned one."""
+
+    def __init__(self, message: str, log: Optional[str] = None) -> None:
+        super().__init__(message)
+        self.log = log
+
+
+#: The names the Agent Sandbox spec uses for the errors above. Either name works with ``except``.
+AuthError = AuthenticationError
+StateError = ConflictError
+CommandTimeoutError = SandboxTimeoutError
+NotSupportedError = UnsupportedError
+
+
 class CommandError(SandboxError):
     """A command exited non-zero and the call asked to ``check`` it.
 
@@ -163,3 +185,33 @@ def unwrap(result: Any) -> Any:
     if status >= 400:
         raise build_error(status, body, None, headers)
     return body
+
+
+def from_harness_error(err: BaseException) -> BaseException:
+    """Maps an error from the Hosted Agents client to the sandbox error of the same status.
+
+    One ``except`` then covers both APIs. Anything it does not know passes through.
+    """
+    # pylint: disable=import-outside-toplevel
+    from pydo.agents.custom_sessions import HarnessStreamError
+
+    if isinstance(err, SandboxError):
+        return err
+    if isinstance(err, HttpResponseError):
+        return to_sandbox_error(err)
+    if isinstance(err, HarnessStreamError):
+        return build_error(err.http_code or 0, None, str(err))
+    if isinstance(err, TimeoutError):
+        return SandboxTimeoutError(str(err))
+    return err
+
+
+def via_harness(operation: Any, *args: Any, **kwargs: Any) -> Any:
+    """Runs a Hosted Agents call and raises its failure as a sandbox error."""
+    try:
+        return operation(*args, **kwargs)
+    except Exception as err:  # pylint: disable=broad-except
+        mapped = from_harness_error(err)
+        if mapped is err:
+            raise
+        raise mapped from err

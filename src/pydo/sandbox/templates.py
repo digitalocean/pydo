@@ -32,7 +32,7 @@ from ._templates import (
     TemplateStatus,
 )
 from ._transport import call as _call
-from .errors import NotFoundError, SandboxError, SandboxTimeoutError
+from .errors import BuildError, NotFoundError, SandboxError, SandboxTimeoutError
 
 T = TypeVar("T")
 
@@ -252,15 +252,16 @@ class Template:
     ) -> "Template":
         """Polls until the template is ready.
 
-        Raises if the build failed (with the newest failed build's error, when
-        the API gives one) or the wait runs out.
+        Raises :class:`~pydo.sandbox.BuildError` if the build failed (``log`` is
+        the newest failed build's error, when the API gives one), or
+        :class:`~pydo.sandbox.SandboxTimeoutError` if the wait runs out.
         """
         deadline = time.monotonic() + timeout
         while True:
             if self.status == _t.READY:
                 return self
             if self.status == _t.FAILED:
-                raise SandboxError(self._failure())
+                raise self._failure()
             if time.monotonic() >= deadline:
                 raise SandboxTimeoutError(
                     "template %s was not ready in time (last status %s)"
@@ -279,12 +280,12 @@ class Template:
     def __exit__(self, *exc_info: Any) -> None:
         self.close()
 
-    def _failure(self) -> str:
+    def _failure(self) -> BuildError:
         try:
             page = self.builds().next_items()
         except SandboxError:
             page = []
-        return _t.failure_message(self.template_id, page)
+        return _t.failure(self.template_id, page)
 
 
 def _fetch(client: Any, template_id: str) -> TemplateInfo:

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from pydo.aio.sandbox import NotFoundError, SandboxError, Template
+from pydo.aio.sandbox import BuildError, NotFoundError, SandboxError, Template
 from pydo.aio.sandbox import templates as templates_module
 
 pytestmark = pytest.mark.asyncio
@@ -183,8 +183,9 @@ async def test_builds_and_failed_wait(install):
         ],
     )
     template = await Template.get("t-1")
-    with pytest.raises(SandboxError, match="failed to build: image not found"):
+    with pytest.raises(BuildError, match="failed to build: image not found") as err:
         await template.wait_until_ready()
+    assert err.value.log == "image not found"
     assert (await template.build("b-1")).status == "TEMPLATE_BUILD_STATUS_SUCCEEDED"
 
 

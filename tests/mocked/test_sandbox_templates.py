@@ -7,6 +7,7 @@ import pytest
 import responses
 
 from pydo.sandbox import (
+    BuildError,
     NotFoundError,
     Sandbox,
     SandboxClient,
@@ -215,8 +216,9 @@ def test_wait_until_ready_explains_a_failed_build(rsps):
             ]
         },
     )
-    with pytest.raises(SandboxError, match="failed to build: image not found"):
+    with pytest.raises(BuildError, match="failed to build: image not found") as err:
         template.wait_until_ready()
+    assert err.value.log == "image not found"
 
 
 def test_wait_until_ready_times_out(rsps):
