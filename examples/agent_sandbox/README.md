@@ -11,10 +11,11 @@ It is the same `Sandbox` class as the bare-sandbox examples in [`../sandbox`](..
 | Ids | `sandbox_id` | `session_id` and `sandbox_id` |
 | API behind it | Sandbox API, `/v2/sandboxes` | Hosted Agents API, `/v2/agents/sessions` |
 | `box.agent` | raises `UnsupportedError` | the agent: `run`, `send`, `exec`, `pause`, ... |
+| `box.exec`, `box.files`, ... | the sandbox API | `exec`, `pause`, `resume` run through the harness; the rest raise `UnsupportedError` |
 | `kill()` | deletes the sandbox | destroys the session, its sandbox and its saved config |
 | Find by id | `Sandbox.get(id)` | `Sandbox.get_session(id)` or `Sandbox.get(id, kind="session")` |
 
-Status: pre-release. The examples were checked against an internal test API, where some calls do not work yet (see [Known limits](#known-limits)). Those scripts say so and carry on instead of crashing.
+Status: pre-release. The examples were checked against an internal test API. Some sandbox calls are refused on an agent sandbox (see [Known limits](#known-limits)).
 
 ## Set up
 
@@ -62,7 +63,7 @@ Run each script from the repository root, for example `python examples/agent_san
 | [`02_find_and_destroy.py`](02_find_and_destroy.py) | Lists sessions, fetches one by id, destroys it with `DESTROY=1` | no |
 | [`03_run_with_approvals.py`](03_run_with_approvals.py) | Sends a prompt, streams the answer, answers tool approvals | yes |
 | [`04_triggers.py`](04_triggers.py) | Creates a cron trigger that starts a session per run, then deletes it | no (needs `MODEL_ACCESS_KEY` to run later) |
-| [`05_two_apis.py`](05_two_apis.py) | `box.exec` (sandbox API) next to `box.agent.exec` (harness API), and what `kill()` does | no |
+| [`05_two_apis.py`](05_two_apis.py) | `box.exec` next to `box.agent.exec`, a refused sandbox call, and what `kill()` does | no |
 | [`06_permissions.py`](06_permissions.py) | Builds a `Permissions` policy, prints the manifest block, creates a session with it | no |
 | [`07_secrets_egress_image.py`](07_secrets_egress_image.py) | `secrets=`, `egress=`, `image=` on create, and what the SDK refuses | no |
 | [`08_errors.py`](08_errors.py) | Provokes and catches the errors, with the spec's alias names | no |
@@ -134,11 +135,11 @@ Try this: add `output=Email("you@example.com")` to be told when a run finishes.
 
 ```python
 box.agent.exec("echo", "via the harness")   # harness API: /v2/agents/sessions/{session_id}/...
-box.exec("echo via the sandbox API")        # sandbox API: /v2/sandboxes/{sandbox_id}/...
+box.exec("echo via box.exec")               # the same harness exec, with a shell string
 box.kill()                                  # harness: destroys the whole session
 ```
 
-An agent sandbox has two APIs. `box.<call>` (`exec`, `exec_stream`, `spawn`, `processes`, `commands`, `files`, `pause`, `resume`, `get_info`, `is_running`, `create_snapshot`) is the sandbox API, aimed at the session's sandbox. `box.agent.<call>` is the harness API. `kill()` goes to the harness, because deleting only the sandbox would leave the session and its config behind. Expect the ids, `agent.exec : via the harness`, the line about the sandbox API (see [Known limits](#known-limits)), `kill : True -> SESSION_STATUS_DESTROYED`, and `kill again : False`.
+An agent sandbox has one API: the harness. `box.exec`, `box.pause()` and `box.resume()` run through the harness session, as `box.agent.exec`, `box.agent.pause()` and `box.agent.resume()`. The other sandbox calls (`exec_stream`, `spawn`, `processes`, `commands`, `files`, `get_info`, `is_running`, `create_snapshot`) raise `UnsupportedError` and make no request (see [Known limits](#known-limits)). `kill()` destroys the session and its config. Expect the ids, `agent.exec : via the harness`, `box.exec : via box.exec exit 3`, the `box.files` refusal, `kill : True -> SESSION_STATUS_DESTROYED`, and `kill again : False`.
 
 Try this: read `box.status` before and after `box.agent.refresh()`. It is the record from the last read, not a request.
 
@@ -217,7 +218,7 @@ box.agent.resume()
 box.agent.wait_until_ready()
 ```
 
-Pause and resume are on the harness API, so they work on every session. Expect `SESSION_STATUS_READY`, then `SESSION_STATUS_PAUSED` with `pause_reason: manual`, then ready again and a command that still runs. `box.pause()` is the sandbox API and hits the limit below.
+Pause and resume are on the harness API, so they work on every session. Expect `SESSION_STATUS_READY`, then `SESSION_STATUS_PAUSED` with `pause_reason: manual`, then ready again and a command that still runs. `box.pause()` and `box.resume()` are the same calls.
 
 Try this: write a file with `box.agent.exec("sh", "-c", "echo hi > /tmp/a")`, pause, resume and read it back.
 
@@ -263,7 +264,8 @@ Try this: print `first.agent.refresh().status` after the kill.
 
 | Area | What happens | What to do |
 | --- | --- | --- |
-| Sandbox API on a session's sandbox: `box.exec`, `box.exec_stream`, `box.spawn`, `box.files`, `box.commands`, `box.pause`, `box.resume`, `box.get_info`, `box.is_running`, `box.create_snapshot` | `NotFoundError` (404): "sandbox not found". The sandbox API does not serve agent sessions' sandboxes on this API yet | Use `box.agent.exec`, `box.agent.pause`, `box.agent.resume`, `box.agent.refresh` |
+| Sandbox API calls: `box.exec_stream`, `box.spawn`, `box.files`, `box.commands`, `box.processes`, `box.get_info`, `box.is_running`, `box.create_snapshot` | `UnsupportedError`, no request: the sandbox API does not serve a session's sandbox (it answers 404 "sandbox not found") | `box.exec`, `box.pause()` and `box.resume()` are mapped to the harness. Use `box.agent.refresh()` or `box.status`, `box.agent.upload_file` and `box.agent.download_file` |
+| `box.exec` options `env`, `stdin`, `on_stdout`, `on_stderr`, `pty`, `exec.stream`, `exec.start` | `UnsupportedError`: the harness exec takes `cwd` and `timeout` only and returns when the command exits | Put `env` in the command (`FOO=1 cmd`) or use `Agent(env=...)` |
 | Leaving `box.agent.events()` early | Closing the stream from a timer makes urllib3 raise an `AttributeError` inside the loop, and azure-core logs "Unable to stream download" | Catch `(OSError, ValueError, AttributeError)` as example 10 does |
 | Model runs | `box.agent.run` completed one tiny prompt live ("Reply with exactly one word: ok" streamed `ok`). Examples 03 (approve and reject paths) and 10 (with `PROMPT`) were run live and complete | Each spends a few tokens |
 

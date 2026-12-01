@@ -1,20 +1,19 @@
-"""One agent sandbox, two APIs: the sandbox API (`box.exec`) and the harness API (`box.agent.exec`).
+"""One agent sandbox, one API: `box.exec` runs through the harness, and the rest of the sandbox API is refused.
 
     python examples/agent_sandbox/05_two_apis.py
 
-You should see the ids and `kind: session`, the output of `box.agent.exec`, the status before
-and after `kill()`, and one line about the sandbox API (see below). Nothing is left behind.
+You should see the ids and `kind: session`, the output of `box.agent.exec` and of `box.exec`
+(the same harness call, with a shell string and a result like a sandbox exec), a refused
+`box.files`, the status before and after `kill()`. Nothing is left behind.
 
-`box.<call>` is the sandbox API on the session's sandbox; `box.agent.<call>` is the harness
-API on the session. `kill()` is the one call that goes to the harness: it destroys the whole session.
-The sandbox API does not serve agent sessions' sandboxes on the test API yet, so `box.exec`
-raises NotFoundError there. This script says so and carries on.
+The sandbox API does not serve a session's sandbox, so `box.commands`, `box.files`, `box.spawn`
+and the like raise UnsupportedError. `kill()` destroys the whole session.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
 
 from pydo import Sandbox
-from pydo.sandbox import Agent, NotFoundError
+from pydo.sandbox import Agent, UnsupportedError
 
 box = Sandbox.create(agent=Agent("opencode", model="anthropic-claude-sonnet-5.5"))
 try:
@@ -26,14 +25,15 @@ try:
     # Harness API: works on every session.
     print("agent.exec :", box.agent.exec("echo", "via the harness").stdout.strip())
 
-    # Sandbox API: the same code a bare sandbox runs, aimed at the session's sandbox.
+    # box.exec is the same harness exec, with a shell string and an ExecResult.
+    result = box.exec("echo via box.exec; exit 3", check=False)
+    print("box.exec   :", result.stdout.strip(), "exit", result.exit_code)
+
+    # The rest of the sandbox API is refused, with no request.
     try:
-        print("box.exec   :", box.exec("echo via the sandbox API").stdout.strip())
-    except NotFoundError:
-        print(
-            "box.exec   : the sandbox API does not serve agent sessions' sandboxes "
-            "on this API yet; use box.agent.exec"
-        )
+        box.files  # pylint: disable=pointless-statement
+    except UnsupportedError as err:
+        print("box.files  :", err)
 
     # kill() destroys the session, its sandbox and its saved config.
     print("kill       :", box.kill(), "->", box.agent.refresh().status)

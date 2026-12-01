@@ -9,11 +9,13 @@ import responses
 from azure.core.exceptions import HttpResponseError
 
 from pydo.agents import AgentSession
+from pydo.sandbox._exec import ExecResult
 from pydo.sandbox.errors import from_harness_error
 from pydo.sandbox import (
     Agent,
     AgentSandbox,
     AuthenticationError,
+    CommandError,
     ConflictError,
     Email,
     Image,
@@ -266,46 +268,98 @@ def test_the_token_can_come_from_digitalocean_token(monkeypatch, rsps):
 # -- the two APIs on one box ----------------------------------------------
 
 
-def test_box_calls_go_to_the_sandbox_api_by_sandbox_id(box, rsps):
-    rsps.add(responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": SANDBOX})
+def test_exec_runs_through_the_harness_exec(box, rsps):
     rsps.add(
         responses.POST,
-        API + "/v2/sandboxes/sb-1/pause",
-        json={"sandbox": {**SANDBOX, "state": "SANDBOX_STATE_PAUSED"}},
+        SESSIONS + "/ses-1/sandbox/exec",
+        json={"exit_code": 0, "stdout": "hi\n", "stderr": ""},
     )
+    result = box.exec("echo hi", cwd="/workspace", timeout="1m", check=True)
+    assert (result.stdout, result.stderr, result.exit_code, result.ok) == (
+        "hi\n",
+        "",
+        0,
+        True,
+    )
+    assert isinstance(result, ExecResult) and result.duration_ms >= 0
+    assert box.exec.run(["ls", "-la"]).ok
+    assert [c.request.url for c in rsps.calls] == [SESSIONS + "/ses-1/sandbox/exec"] * 2
+    assert json.loads(rsps.calls[0].request.body) == {
+        "argv": ["bash", "-lc", "echo hi"],
+        "workdir": "/workspace",
+        "timeout_seconds": 60,
+    }
+    assert json.loads(rsps.calls[1].request.body) == {"argv": ["ls", "-la"]}
+
+
+def test_exec_returns_a_failed_exit_and_check_raises(box, rsps):
     rsps.add(
-        responses.POST, API + "/v2/sandboxes/sb-1/resume", json={"sandbox": SANDBOX}
+        responses.POST,
+        SESSIONS + "/ses-1/sandbox/exec",
+        json={"exit_code": 3, "stdout": "", "stderr": "boom\n"},
     )
-    assert box.is_running() is True
-    assert box.pause().state == "SANDBOX_STATE_PAUSED"
-    assert box.resume().state == "SANDBOX_STATE_RUNNING"
+    result = box.exec("exit 3")
+    assert (result.exit_code, result.ok, result.stderr) == (3, False, "boom\n")
+    with pytest.raises(CommandError) as err:
+        box.exec("exit 3", check=True)
+    assert err.value.result.exit_code == 3
+    rsps.replace(responses.POST, SESSIONS + "/ses-1/sandbox/exec", json={})
+    assert box.exec("true").ok
+
+
+def test_exec_options_the_harness_cannot_honor_are_refused(box, rsps):
+    for options in (
+        {"env": {"A": "1"}},
+        {"env_vars": {"A": "1"}},
+        {"stdin": "x"},
+        {"on_stdout": print},
+        {"on_stderr": print},
+        {"pty": True},
+    ):
+        with pytest.raises(UnsupportedError, match="box.agent.exec"):
+            box.exec("true", **options)
+    with pytest.raises(UnsupportedError, match="box.agent.exec"):
+        box.exec.stream("true")
+    with pytest.raises(UnsupportedError, match="box.agent.exec"):
+        box.exec.start("cat")
+    with pytest.raises(SandboxError, match="not both"):
+        box.exec("true", timeout=1, timeout_seconds=1)
+    assert not rsps.calls
+
+
+def test_pause_and_resume_go_to_the_harness_session(box, rsps):
+    rsps.add(responses.POST, SESSIONS + "/ses-1/pause", json={"session": SESSION})
+    rsps.add(responses.POST, SESSIONS + "/ses-1/resume", json={"session": SESSION})
+    box.pause()
+    box.resume()
     assert [c.request.url for c in rsps.calls] == [
-        API + "/v2/sandboxes/sb-1",
-        API + "/v2/sandboxes/sb-1/pause",
-        API + "/v2/sandboxes/sb-1/resume",
+        SESSIONS + "/ses-1/pause",
+        SESSIONS + "/ses-1/resume",
     ]
 
 
-def test_exec_and_exec_stream_run_on_the_sandbox_api(box, rsps):
-    body = (
-        json.dumps({"result": {"stdout": "aGkK"}})
-        + "\n"
-        + json.dumps({"result": {"exit": {"exit_code": 0}}})
-        + "\n"
-    )
-    rsps.add(
-        responses.POST,
-        API + "/v2/sandboxes/sb-1/exec",
-        content_type="application/json",
-        body=body,
-    )
-    assert box.exec("echo hi", check=True).stdout == "hi\n"
-    stream = box.exec_stream("echo hi")
-    chunks = list(stream)
-    assert [(c.stream, c.text) for c in chunks] == [("stdout", "hi\n")]
-    assert stream.result.ok
-    assert stream.wait() is stream.result
-    assert {c.request.url for c in rsps.calls} == {API + "/v2/sandboxes/sb-1/exec"}
+def test_the_sandbox_api_members_are_refused_without_a_request(box, rsps):
+    for name in ("commands", "processes", "files"):
+        with pytest.raises(UnsupportedError, match="has no box.%s" % name):
+            getattr(box, name)
+    calls = {
+        "exec_stream": lambda: box.exec_stream("ls"),
+        "spawn": lambda: box.spawn("sleep 1"),
+        "get_info": box.get_info,
+        "is_running": box.is_running,
+        "create_snapshot": lambda: box.create_snapshot(name="s"),
+    }
+    for name, call in calls.items():
+        with pytest.raises(UnsupportedError, match='kind "session"') as err:
+            call()
+        assert "has no box.%s:" % name in str(err.value)
+    with pytest.raises(UnsupportedError, match="use box.agent.refresh"):
+        box.get_info()
+    with pytest.raises(UnsupportedError, match="use box.agent.upload_file"):
+        box.files  # pylint: disable=pointless-statement
+    with pytest.raises(UnsupportedError, match="not supported on an agent sandbox"):
+        box.spawn("sleep 1")
+    assert not rsps.calls
 
 
 def test_a_sandbox_id_follows_the_session_record(box):
@@ -512,6 +566,8 @@ def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(rsps):
         lambda: sbx.agent.run("hi"),
         lambda: sbx.agent.files.write,
         lambda: sbx.agent("codex"),
+        lambda: sbx.agent.exec("ls"),
+        lambda: sbx.agent.refresh(),
     ):
         with pytest.raises(UnsupportedError, match='kind "sandbox"') as err:
             use()

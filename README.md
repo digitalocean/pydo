@@ -341,24 +341,24 @@ agent = Agent("opencode", model="anthropic-claude-sonnet-5.5",
               permissions=Permissions(default="ask", allow=[Bash("git *")]))
 # Or a full manifest (YAML text or a dict) that names an agent: Sandbox.create(manifest=open("agent.yaml").read())
 with Sandbox.create(agent=agent) as box:        # destroyed at the end of the block
-    box.exec("pytest -x", cwd="/workspace", check=True)      # sandbox API, on the session's sandbox
-    box.files.write("/workspace/a.txt", "hi")                # sandbox API
+    box.exec("pytest -x", cwd="/workspace", check=True)      # runs through the harness exec
     result = box.agent.run("Fix the failing test", on_text=print,
                            on_approval=lambda req: req.approve())   # Hosted Agents API
     box.agent.checkpoint()                                   # Hosted Agents API
 ```
 
-`box.<call>` and `box.agent.<call>` are two different APIs:
+The sandbox API (`/v2/sandboxes/{id}/...`) does not serve a session's sandbox, so an agent sandbox does not call it. `box.exec` and `box.pause()` / `resume()` are mapped to the harness; the rest of the sandbox API is refused:
 
-| Call | API | Notes |
-| --- | --- | --- |
-| `box.exec`, `exec_stream`, `spawn`, `processes`, `commands`, `files` | sandbox: `/v2/sandboxes/{sandbox_id}/...` | the same code as a bare sandbox |
-| `box.pause()`, `resume()`, `get_info()`, `is_running()`, `create_snapshot()` | sandbox | the same code as a bare sandbox |
-| `box.kill()`, `box.delete()` | Hosted Agents | the one exception: they destroy the session, which deletes its sandbox and saved config. They return `False` when the session is gone. `delete(purge_history=True)` raises `UnsupportedError` |
-| `box.agent.run`, `send`, `events`, `history`, `approve`, `reject`, `defer`, `on_approval` | Hosted Agents: `/v2/agents/sessions/{session_id}/...` | the agent. `box.agent()` is the same handle. `cancel` and `detach` raise `UnsupportedError` |
-| `box.agent.checkpoint`, `fork`, `rollback`, `pause`, `resume`, `refresh`, `wait_until_ready`, `destroy`, `update_config`, `exec`, `port_forward` | Hosted Agents | the SDK's `AgentSession` methods, under the spec's names (`checkpoint` is `create_checkpoint`, `port_forward` is `port_forward_url`) |
-| `box.trigger` | Hosted Agents | the sandbox API has no triggers |
-| `box.session_id`, `box.sandbox_id`, `box.status` | none | read from the session record |
+| Call | What it does on an agent sandbox |
+| --- | --- |
+| `box.exec(command, cwd=, timeout=, check=)`, `box.exec.run(...)` | runs through `box.agent.exec` (a string runs as `bash -lc`, a list is the argv) and returns the same `ExecResult` as a sandbox exec. `env`, `stdin`, `on_stdout`, `on_stderr`, `pty`, `exec.stream` and `exec.start` raise `UnsupportedError` |
+| `box.pause()`, `box.resume()` | the harness session pause and resume, as `box.agent.pause()` and `resume()`. They return the harness response, not a `SandboxInfo` |
+| `box.commands`, `processes`, `files`, `exec_stream`, `spawn`, `get_info`, `is_running`, `create_snapshot` | raise `UnsupportedError` with no request. The message names the harness call when there is one (`box.agent.refresh()` or `box.status`, `box.agent.upload_file` and `box.agent.download_file`) |
+| `box.kill()`, `box.delete()` | destroy the session, which deletes its sandbox and saved config. They return `False` when the session is gone. `delete(purge_history=True)` raises `UnsupportedError` |
+| `box.agent.run`, `send`, `events`, `history`, `approve`, `reject`, `defer`, `on_approval` | the agent, on the Hosted Agents API: `/v2/agents/sessions/{session_id}/...`. `box.agent()` is the same handle. `cancel` and `detach` raise `UnsupportedError` |
+| `box.agent.checkpoint`, `fork`, `rollback`, `pause`, `resume`, `refresh`, `wait_until_ready`, `destroy`, `update_config`, `exec`, `port_forward` | the SDK's `AgentSession` methods, under the spec's names (`checkpoint` is `create_checkpoint`, `port_forward` is `port_forward_url`) |
+| `box.trigger` | bound to the session; the sandbox API has no triggers |
+| `box.session_id`, `box.sandbox_id`, `box.status` | read from the session record, no request |
 
 - **`kind` on `get` and `list`:** `kind` is `"sandbox"` by default. `kind="session"` uses the Hosted Agents API only, with no fallback to the other API. An unknown kind raises `SandboxError` before any request. `list(kind="session")` takes `status` and `search`; the sandbox form takes `state`, `limit` and `next_token`.
 - **Create options:** `Agent(harness, model=, env=, secrets=, permissions=)` (or a dict of those). `agent` and `manifest` are alternatives, and neither combines with `template`, `size`, `allow_internet_access` or `env_vars`. A manifest must name an agent (`harness: opencode`), not `sandbox` or `none`: for a bare sandbox call `Sandbox.create()`.
@@ -401,7 +401,7 @@ with Sandbox.create(
 
 Known limits, checked against the internal test API:
 
-- Sandbox API calls on an agent session's sandbox (`box.exec`, `box.files`, `box.get_info`, `box.pause`, ...) answer 404 "sandbox not found" there. The Hosted Agents equivalents work (`box.agent.exec`, `box.agent.pause`), so use those until the sandbox API accepts a session's sandbox id. The SDK sends the correct call: the tests mock it.
+- The sandbox API answers 404 "sandbox not found" for a session's sandbox id, so an agent sandbox maps `box.exec`, `pause` and `resume` to the harness and refuses the other sandbox calls (see the table above). The harness exec returns when the command exits, with no stdin, PTY, env or streaming.
 - `Sandbox.create(agent=...)` waits for the session to be ready (about 3 s) and destroys it if it fails. There is no `wait=False`, `timeout`, `name` or `manage_model_access_key`: the sessions API this SDK calls takes none of them.
 
 Runnable examples: [examples/agent_sandbox](examples/agent_sandbox) (create and destroy, find and destroy, run with approvals, triggers).

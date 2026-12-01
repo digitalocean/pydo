@@ -6,32 +6,31 @@
 
 Two APIs, split by where you call from:
 
-* ``box.<call>`` is the sandbox API (``/v2/sandboxes/{sandbox_id}/...``), keyed by
-  the session's ``sandbox_id``: ``exec``, ``exec_stream``, ``spawn``, ``commands``,
-  ``files``, ``pause``, ``resume``, ``create_snapshot``, ``get_info``. It is the same
-  code a bare :class:`~pydo.sandbox.Sandbox` runs. The one exception is ``kill`` (and
-  ``delete``): a session owns its sandbox, so deleting it destroys the session.
+* ``box.<call>`` is the sandbox API on a bare :class:`~pydo.sandbox.Sandbox`, but
+  the sandbox API does not serve a session's sandbox. Here ``exec``, ``pause``
+  and ``resume`` run through the harness session instead, and the other sandbox
+  calls (``commands``, ``processes``, ``files``, ``exec_stream``, ``spawn``,
+  ``get_info``, ``is_running``, ``create_snapshot``) raise
+  :class:`~pydo.sandbox.UnsupportedError`. ``kill`` (and ``delete``) destroy the session.
 * ``box.agent.<call>`` is the harness API (``/v2/agents/sessions/{session_id}/...``).
 
 .. code-block:: python
 
     with Sandbox.create(agent=Agent("opencode", model="anthropic-claude-sonnet-5.5")) as box:
-        box.exec("pytest -x", check=True)             # sandbox API
+        box.exec("pytest -x", check=True)             # the harness exec
         box.agent.run("Fix the failing test")         # harness API
         box.agent.checkpoint()                        # harness API
 """
 
-from typing import Any, Callable, Optional
+import time
+from typing import Any, Callable, Mapping, Optional, Union
 
 from pydo.agents.custom_models import HITLOutcome, ResolutionSource
 from pydo.agents.session import AgentEventType, AgentSession, RunResult
 
-from . import _agent
-from . import _snapshots as _snap
-from . import types as _t
+from . import _agent, _exec
 from ._agent import ApprovalRequest
-from ._transport import call as _call
-from .commands import Commands
+from ._exec import Command, ExecResult
 from .errors import (
     ConflictError,
     NotFoundError,
@@ -39,11 +38,7 @@ from .errors import (
     UnsupportedError,
     via_harness,
 )
-from .exec import Exec, ExecStream
-from .files import Files
-from .snapshots import Snapshot, _create as _create_snapshot
 from .triggers import create_trigger
-from .types import SandboxInfo, to_info
 
 _OUTCOMES = {
     "approve": HITLOutcome.APPROVE,
@@ -194,11 +189,106 @@ class AgentHandle:
         return "AgentHandle(session_id=%r)" % self._session.session_id
 
 
+class AgentExec:
+    """``box.exec`` on an agent sandbox: runs through the harness session's exec.
+
+    ``box.exec("pytest -x")`` and ``box.exec.run(...)`` return the same result a
+    sandbox exec does. The harness exec takes ``cwd`` and ``timeout`` only: ``env``,
+    ``stdin``, the output callbacks, ``pty``, streaming and ``start`` raise
+    :class:`~pydo.sandbox.UnsupportedError`.
+    """
+
+    def __init__(self, session: AgentSession) -> None:
+        self._session = session
+
+    def __call__(
+        self,
+        command: Command,
+        *,
+        cwd: Optional[str] = None,
+        env: Optional[Mapping[str, str]] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        timeout: Union[int, str, None] = None,
+        timeout_seconds: Optional[int] = None,
+        check: bool = False,
+        stdin: Any = None,
+        on_stdout: Optional[Callable[[str], None]] = None,
+        on_stderr: Optional[Callable[[str], None]] = None,
+        pty: Any = None,
+    ) -> ExecResult:
+        """Runs a command and waits for it to exit: ``box.exec("pytest -x")``.
+
+        A string runs as ``bash -lc <command>``; a list is the argv. A non-zero
+        exit is returned; with ``check=True`` it raises :class:`~pydo.sandbox.CommandError`.
+        """
+        result = self.run(
+            command,
+            cwd=cwd,
+            env=env,
+            env_vars=env_vars,
+            timeout=timeout,
+            timeout_seconds=timeout_seconds,
+            stdin=stdin,
+            on_stdout=on_stdout,
+            on_stderr=on_stderr,
+            pty=pty,
+        )
+        return _exec.check_result(result, check)
+
+    def run(
+        self,
+        command: Command,
+        *,
+        cwd: Optional[str] = None,
+        env: Optional[Mapping[str, str]] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        timeout: Union[int, str, None] = None,
+        timeout_seconds: Optional[int] = None,
+        stdin: Any = None,
+        on_stdout: Optional[Callable[[str], None]] = None,
+        on_stderr: Optional[Callable[[str], None]] = None,
+        pty: Any = None,
+    ) -> ExecResult:
+        """Runs a command and waits for it to exit. A non-zero exit code is returned, not raised."""
+        argv, cwd, seconds = _agent.exec_call(
+            command,
+            cwd,
+            timeout,
+            timeout_seconds,
+            {
+                "env": env,
+                "env_vars": env_vars,
+                "stdin": stdin,
+                "on_stdout": on_stdout,
+                "on_stderr": on_stderr,
+                "pty": pty,
+            },
+        )
+        started = time.monotonic()
+        raw = via_harness(
+            self._session.exec,
+            *argv,
+            workdir=cwd,
+            timeout_seconds=seconds,
+            timeout=_agent.http_timeout(seconds),
+        )
+        return _agent.exec_result(raw, started)
+
+    def stream(self, *args: Any, **options: Any) -> Any:
+        """Not built: the harness exec returns when the command exits."""
+        raise _agent.exec_refused_stream("stream")
+
+    def start(self, *args: Any, **options: Any) -> Any:
+        """Not built: the harness exec has no stdin, PTY or session to attach to."""
+        raise _agent.exec_refused_stream("start")
+
+
 class AgentSandbox:
     """A sandbox with an agent in it, from ``Sandbox.create(agent=...)`` or ``Sandbox.get_session(id)``.
 
-    ``kind`` is ``"session"``. ``box.agent`` is the harness API, and every other
-    ``box.<call>`` is the sandbox API. ``kill()`` destroys the session, which
+    ``kind`` is ``"session"``. ``box.agent`` is the harness API. ``box.exec``,
+    ``pause()`` and ``resume()`` run through it too; the other sandbox API calls
+    raise :class:`~pydo.sandbox.UnsupportedError`. ``kill()`` destroys the session, which
     deletes its sandbox and saved config. Use it as a context manager to do that
     at the end of the block.
     """
@@ -221,7 +311,7 @@ class AgentSandbox:
 
     @property
     def sandbox_id(self) -> str:
-        """The sandbox every ``box.<call>`` is made on. A rollback replaces it, so this reads the session each time."""
+        """The session's sandbox. A rollback replaces it, so this reads the session each time."""
         sandbox_id = (getattr(self._session.info, "get", lambda *_: None))("sandbox_id")
         if not sandbox_id:
             raise SandboxError(
@@ -236,55 +326,52 @@ class AgentSandbox:
         return self._session.status
 
     @property
-    def commands(self) -> Commands:
-        """Start, list and stream the commands running in this sandbox. The sandbox API."""
-        return Commands(self._client, self.sandbox_id)
+    def exec(self) -> AgentExec:
+        """Run a command through the harness session: ``box.exec("ls", check=True)``. The harness API."""
+        return AgentExec(self._session)
 
     @property
-    def processes(self) -> Commands:
-        """The background commands: ``box.processes.list()``. The sandbox API."""
-        return self.commands
+    def commands(self) -> Any:
+        """Not supported on an agent sandbox."""
+        raise _agent.not_on_agent_sandbox("commands")
 
     @property
-    def files(self) -> Files:
-        """Read, write and manage the files in this sandbox. The sandbox API."""
-        return Files(self._client, self.sandbox_id)
+    def processes(self) -> Any:
+        """Not supported on an agent sandbox."""
+        raise _agent.not_on_agent_sandbox("processes")
 
     @property
-    def exec(self) -> Exec:
-        """Run processes in this sandbox: ``box.exec("ls", check=True)``. The sandbox API."""
-        return Exec(self._client, self.sandbox_id)
+    def files(self) -> Any:
+        """Not supported on an agent sandbox: use ``box.agent.upload_file`` and ``box.agent.download_file``."""
+        raise _agent.not_on_agent_sandbox("files")
 
-    def exec_stream(self, command: Any, **options: Any) -> ExecStream:
-        """Runs a command and streams its output as it arrives. The sandbox API. See :meth:`pydo.sandbox.exec.Exec.stream`."""
-        return self.exec.stream(command, **options)
+    def exec_stream(self, *args: Any, **options: Any) -> Any:
+        """Not supported on an agent sandbox."""
+        raise _agent.not_on_agent_sandbox("exec_stream")
 
-    def spawn(self, command: str, **options: Any) -> Any:
-        """Starts a shell command (``bash -lc``) in the background and returns while it runs. The sandbox API."""
-        return self.commands.start("bash", args=["-lc", command], **options)
+    def spawn(self, *args: Any, **options: Any) -> Any:
+        """Not supported on an agent sandbox."""
+        raise _agent.not_on_agent_sandbox("spawn")
 
-    def get_info(self) -> SandboxInfo:
-        """Reads the sandbox record. The sandbox API. For the session record use ``box.agent.refresh()``."""
-        return to_info(_call(self._client.sandboxes.get, self.sandbox_id))
+    def get_info(self) -> Any:
+        """Not supported on an agent sandbox: use ``box.agent.refresh()`` or ``box.status``."""
+        raise _agent.not_on_agent_sandbox("get_info")
 
     def is_running(self) -> bool:
-        """True when the sandbox is running right now. The sandbox API."""
-        return self.get_info().state == _t.RUNNING
+        """Not supported on an agent sandbox: use ``box.agent.refresh()`` or ``box.status``."""
+        raise _agent.not_on_agent_sandbox("is_running")
 
-    def pause(self) -> SandboxInfo:
-        """Pauses the sandbox. The sandbox API."""
-        return to_info(_call(self._client.sandboxes.post_pause, self.sandbox_id))
+    def pause(self) -> Any:
+        """Pauses the session, as ``box.agent.pause()`` does. Returns the harness response."""
+        return via_harness(self._session.pause)
 
-    def resume(self) -> SandboxInfo:
-        """Resumes a paused sandbox. The sandbox API."""
-        return to_info(_call(self._client.sandboxes.post_resume, self.sandbox_id))
+    def resume(self) -> Any:
+        """Resumes the session, as ``box.agent.resume()`` does. Returns the harness response."""
+        return via_harness(self._session.resume)
 
-    def create_snapshot(
-        self, *, name: Optional[str] = None, ttl: Optional[str] = None
-    ) -> Snapshot:
-        """Starts a snapshot of this sandbox. The sandbox API. See :meth:`pydo.sandbox.Sandbox.create_snapshot`."""
-        body = _snap.create_body(name, ttl)
-        return _create_snapshot(self._client, self.sandbox_id, body, False)
+    def create_snapshot(self, *args: Any, **options: Any) -> Any:
+        """Not supported on an agent sandbox."""
+        raise _agent.not_on_agent_sandbox("create_snapshot")
 
     def trigger(
         self,
@@ -317,8 +404,7 @@ class AgentSandbox:
     def kill(self) -> bool:
         """Destroys the session for good. Returns ``False`` when it is already gone.
 
-        This is the one call that goes to the harness API instead of the sandbox
-        API: it deletes the sandbox and the config saved for the session, and
+        This deletes the sandbox and the config saved for the session, and
         revokes its managed key. Deleting only the sandbox would leave those behind.
         """
         try:

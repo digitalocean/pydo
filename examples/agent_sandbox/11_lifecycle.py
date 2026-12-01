@@ -6,8 +6,7 @@ You should see the status `SESSION_STATUS_READY`, then `SESSION_STATUS_PAUSED` w
 `pause_reason: manual`, then ready again after `wait_until_ready()`, then `destroyed`.
 
 `box.agent.pause()` and `box.agent.resume()` are the harness API, so they work on every
-session. (`box.pause()` is the sandbox API, which does not serve agent sessions' sandboxes
-on the test API yet.) A paused session keeps its state; a resumed one may take a few seconds
+session. `box.pause()` and `box.resume()` are the same calls. A paused session keeps its state; a resumed one may take a few seconds
 to be ready. `box.status` is the record from the last read: call `box.agent.refresh()` to update it.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.

@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, Mapping, NamedTuple, Optional, Union
 
+from . import _exec
 from ._spec import (
     Email,
     Permissions,
@@ -326,3 +327,73 @@ class ApprovalRequest:
             self.tool,
             self.command,
         )
+
+
+# -- the sandbox calls an agent sandbox maps or refuses ----------------------
+
+#: Harness session calls that stand in for a sandbox call, by name.
+_HARNESS_EQUIVALENT = {
+    "files": "box.agent.upload_file and box.agent.download_file",
+    "get_info": "box.agent.refresh() or box.status",
+    "is_running": "box.agent.refresh() or box.status",
+}
+
+
+def not_on_agent_sandbox(name: str) -> UnsupportedError:
+    """The error for a sandbox API call that an agent sandbox does not have."""
+    equivalent = _HARNESS_EQUIVALENT.get(name)
+    if equivalent:
+        use = "use " + equivalent
+    else:
+        use = "it is not supported on an agent sandbox"
+    return UnsupportedError(
+        'an agent sandbox (kind "session") has no box.%s: %s' % (name, use)
+    )
+
+
+def exec_call(
+    command: Any,
+    cwd: Optional[str],
+    timeout: Any,
+    timeout_seconds: Optional[int],
+    refused: Mapping[str, Any],
+) -> Any:
+    """Checks a ``box.exec`` call on an agent sandbox. Returns ``(argv, cwd, seconds)``.
+
+    ``refused`` maps the options the harness exec cannot honor to their values.
+    """
+    for name, value in refused.items():
+        if value is not None and value is not False:
+            raise UnsupportedError(
+                "box.exec: `%s` is not supported on an agent sandbox: "
+                "use box.agent.exec" % name
+            )
+    if timeout is not None:
+        if timeout_seconds is not None:
+            raise SandboxError("exec: pass `timeout` or `timeout_seconds`, not both")
+        timeout_seconds = _exec.parse_duration(timeout)
+    return _exec.argv_for(command), cwd, timeout_seconds
+
+
+def http_timeout(seconds: Optional[int]) -> Optional[float]:
+    """The client deadline for a harness exec: the command's timeout plus slack. ``None`` keeps the default."""
+    return seconds + 30.0 if seconds else None
+
+
+def exec_result(raw: Any, started: float) -> _exec.ExecResult:
+    """The sandbox exec result for a harness exec response. The duration is measured here."""
+    get = getattr(raw, "get", None) or (lambda *_: None)
+    return _exec.ExecResult(
+        exit_code=_exec._int(get("exit_code")),  # pylint: disable=protected-access
+        stdout=get("stdout") or "",
+        stderr=get("stderr") or "",
+        duration_ms=int((time.monotonic() - started) * 1000),
+        error=get("error") or None,
+    )
+
+
+def exec_refused_stream(name: str) -> UnsupportedError:
+    """``box.exec.stream`` and ``box.exec.start`` have no harness exec to run on."""
+    return UnsupportedError(
+        "box.exec.%s is not supported on an agent sandbox: " "use box.agent.exec" % name
+    )

@@ -21,6 +21,7 @@ from pydo.aio.sandbox import (
     AgentSandbox,
     Bash,
     BuildError,
+    CommandError,
     ConflictError,
     Email,
     Image,
@@ -34,6 +35,7 @@ from pydo.aio.sandbox import (
     UnsupportedError,
 )
 from pydo.aio.sandbox import sandbox as sandbox_module
+from pydo.sandbox._exec import ExecResult
 
 pytestmark = pytest.mark.asyncio
 
@@ -83,6 +85,7 @@ class FakeSessions:
         self.failures = failures or {}
         self.calls = []
         self.resolved = []
+        self.exec_result = {"exit_code": 0, "stdout": "hi\n", "stderr": ""}
 
     def _maybe_fail(self, name):
         failure = self.failures.get(name)
@@ -106,6 +109,14 @@ class FakeSessions:
 
     async def pause(self, session_id):
         self.calls.append(("pause", session_id))
+
+    async def resume(self, session_id):
+        self.calls.append(("resume", session_id))
+
+    async def exec_in_sandbox(self, session_id, **kwargs):
+        self.calls.append(("exec", session_id, kwargs))
+        self._maybe_fail("exec")
+        return self.exec_result
 
     async def create_checkpoint(self, session_id, **kwargs):
         self.calls.append(("checkpoint", session_id, kwargs))
@@ -326,59 +337,83 @@ async def test_a_bare_create_is_the_sandbox_api(install):
 # -- the two APIs ---------------------------------------------------------
 
 
-async def test_box_calls_go_to_the_sandbox_api_by_sandbox_id(install):
-    client = install(
-        routes={
-            "get": (200, {"sandbox": SANDBOX}),
-            "post_pause": (
-                200,
-                {"sandbox": {**SANDBOX, "state": "SANDBOX_STATE_PAUSED"}},
-            ),
-            "post_resume": (200, {"sandbox": SANDBOX}),
-            "create_snapshot": (
-                201,
-                {
-                    "snapshot": {
-                        "snapshot_id": "sn-1",
-                        "sandbox_id": "sb-1",
-                        "state": "SNAPSHOT_STATE_CREATING",
-                    }
-                },
-            ),
-        }
-    )
-    box = await Sandbox.create(agent=AGENT)
-    assert await box.is_running() is True
-    assert (await box.pause()).state == "SANDBOX_STATE_PAUSED"
-    assert (await box.resume()).state == "SANDBOX_STATE_RUNNING"
-    snapshot = await box.create_snapshot(name="s")
-    assert snapshot.snapshot_id == "sn-1"
-    assert [(name, args[0]) for name, args in client.sandboxes.calls] == [
-        ("get", "sb-1"),
-        ("post_pause", "sb-1"),
-        ("post_resume", "sb-1"),
-        ("create_snapshot", "sb-1"),
+async def test_exec_runs_through_the_harness_exec(box):
+    sessions = box._client.agents.sessions
+    result = await box.exec("echo hi", cwd="/workspace", timeout="1m", check=True)
+    assert (result.stdout, result.exit_code, result.ok) == ("hi\n", 0, True)
+    assert isinstance(result, ExecResult) and result.duration_ms >= 0
+    assert (await box.exec.run(["ls", "-la"])).ok
+    assert [c[:2] for c in sessions.calls if c[0] == "exec"] == [
+        ("exec", "ses-1"),
+        ("exec", "ses-1"),
     ]
-    assert not [c for c in client.agents.sessions.calls if c[0] != "get"]
+    first, second = [c[2] for c in sessions.calls if c[0] == "exec"]
+    assert first["argv"] == ("bash", "-lc", "echo hi")
+    assert (first["workdir"], first["timeout_seconds"]) == ("/workspace", 60)
+    assert second["argv"] == ("ls", "-la")
+    assert box._client.requested == []
 
 
-async def test_exec_stream_is_lazy_and_runs_on_the_sandbox_api(install):
-    lines = "".join(
-        json.dumps({"result": r}) + "\n"
-        for r in (
-            {"stdout": base64.b64encode(b"hi\n").decode()},
-            {"exit": {"exit_code": 0}},
-        )
-    )
-    client = install(exec_body=lines)
-    box = await Sandbox.create(agent=AGENT)
-    stream = box.exec_stream("echo hi")
-    assert client.requested == []
-    chunks = [(c.stream, c.text) async for c in stream]
-    assert chunks == [("stdout", "hi\n")]
-    assert stream.result.ok and await stream.wait() is stream.result
-    assert client.requested == ["https://sandbox.test/v2/sandboxes/sb-1/exec"]
-    assert box.exec._sandbox_id == "sb-1" and box.files._sandbox_id == "sb-1"
+async def test_exec_returns_a_failed_exit_and_check_raises(box):
+    box._client.agents.sessions.exec_result = {
+        "exit_code": 3,
+        "stdout": "",
+        "stderr": "boom\n",
+    }
+    result = await box.exec("exit 3")
+    assert (result.exit_code, result.ok, result.stderr) == (3, False, "boom\n")
+    with pytest.raises(CommandError) as err:
+        await box.exec("exit 3", check=True)
+    assert err.value.result.exit_code == 3
+
+
+async def test_exec_options_the_harness_cannot_honor_are_refused(box):
+    sessions = box._client.agents.sessions
+    for options in (
+        {"env": {"A": "1"}},
+        {"stdin": "x"},
+        {"on_stdout": print},
+        {"pty": True},
+    ):
+        with pytest.raises(UnsupportedError, match="box.agent.exec"):
+            await box.exec("true", **options)
+    with pytest.raises(UnsupportedError, match="box.agent.exec"):
+        box.exec.stream("true")
+    with pytest.raises(UnsupportedError, match="box.agent.exec"):
+        box.exec.start("cat")
+    with pytest.raises(SandboxError, match="not both"):
+        await box.exec("true", timeout=1, timeout_seconds=1)
+    assert not [c for c in sessions.calls if c[0] == "exec"]
+
+
+async def test_pause_and_resume_go_to_the_harness_session(box):
+    await box.pause()
+    await box.resume()
+    assert [c for c in box._client.agents.sessions.calls if c[0] != "get"] == [
+        ("pause", "ses-1"),
+        ("resume", "ses-1"),
+    ]
+
+
+async def test_the_sandbox_api_members_are_refused_without_a_request(box):
+    for name in ("commands", "processes", "files"):
+        with pytest.raises(UnsupportedError, match="has no box.%s" % name):
+            getattr(box, name)
+    calls = {
+        "exec_stream": lambda: box.exec_stream("ls"),
+        "spawn": lambda: box.spawn("sleep 1"),
+        "get_info": box.get_info,
+        "is_running": box.is_running,
+        "create_snapshot": lambda: box.create_snapshot(name="s"),
+    }
+    for name, call in calls.items():
+        with pytest.raises(UnsupportedError, match='kind "session"') as err:
+            call()
+        assert "has no box.%s:" % name in str(err.value)
+    with pytest.raises(UnsupportedError, match="use box.agent.refresh"):
+        box.get_info()
+    assert box._client.requested == []
+    assert box._client.sandboxes.calls == []
 
 
 async def test_agent_calls_pass_through_to_the_harness_session(box):
@@ -492,6 +527,7 @@ async def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(install):
         lambda: sbx.agent.run("hi"),
         lambda: sbx.agent.a.b.c,
         lambda: sbx.agent(),
+        lambda: sbx.agent.exec("ls"),
     ):
         with pytest.raises(UnsupportedError, match='kind "sandbox"') as err:
             use()
