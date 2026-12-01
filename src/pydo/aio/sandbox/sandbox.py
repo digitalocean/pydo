@@ -497,8 +497,8 @@ class Sandbox:
         return self.exec.stream(command, **options)
 
     async def spawn(self, command: str, **options: Any) -> Any:
-        """Starts a command in the background and returns while it runs."""
-        return await self.commands.start(command, **options)
+        """Starts a shell command (``bash -lc``) in the background and returns while it runs."""
+        return await self.commands.start("bash", args=["-lc", command], **options)
 
     @property
     def processes(self) -> Commands:

@@ -302,3 +302,11 @@ def test_json_object_reader():
     assert reader.push('1}}\n{"b"') == [{"a": {"x": 1}}]
     assert reader.push(":2}") == [{"b": 2}]
     assert reader.push('{"s":"} { \\" }"}{"t":"x"}') == [{"s": '} { " }'}, {"t": "x"}]
+
+
+def test_spawn_runs_a_shell_string_in_bash(sandbox):
+    sb, rsps = sandbox
+    rsps.add(responses.POST, API + "/v2/sandboxes/%s/commands" % ID, json={"pid": 7})
+    assert sb.spawn("sleep 30 && echo done", cwd="/workspace").pid == 7
+    assert body_of(rsps)["cmd"] == "bash"
+    assert body_of(rsps)["args"] == ["-lc", "sleep 30 && echo done"]

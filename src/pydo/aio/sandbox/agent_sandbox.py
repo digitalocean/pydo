@@ -152,12 +152,17 @@ class AgentHandle:
     async def events(self, **options: Any) -> Any:
         """The live event stream: ``async for`` over it, and ``await close()`` it to disconnect.
 
-        Takes the harness ``stream`` options, such as ``replay_from``.
+        Takes the harness ``stream`` options, such as ``replay_from``. There is no ``timeout``
+        option: the feed stays open, so close it yourself (a timer, or leave the loop).
         """
         return await via_harness(self._session.stream, **options)
 
     async def history(self, *, before: str, limit: Optional[int] = None) -> Any:
-        """One page of events older than the event id ``before``, oldest first."""
+        """One page of events older than the event id ``before``, oldest first.
+
+        ``before`` is required: the API only pages backwards from an event id. To read the
+        newest events, iterate :meth:`events`, which replays them first.
+        """
         return await via_harness(self._session.history, before=before, limit=limit)
 
     def cancel(self, run_id: Optional[str] = None) -> Any:
@@ -260,8 +265,8 @@ class AgentSandbox:
         return self.exec.stream(command, **options)
 
     async def spawn(self, command: str, **options: Any) -> Any:
-        """Starts a command in the background and returns while it runs. The sandbox API."""
-        return await self.commands.start(command, **options)
+        """Starts a shell command (``bash -lc``) in the background and returns while it runs. The sandbox API."""
+        return await self.commands.start("bash", args=["-lc", command], **options)
 
     async def get_info(self) -> SandboxInfo:
         """Reads the sandbox record. The sandbox API. For the session record use ``await box.agent.refresh()``."""
