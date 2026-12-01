@@ -215,7 +215,7 @@ except RateLimitError as err:
     print("retry in", err.retry_after, "s")
 ```
 
-The other types are `AuthenticationError` (401), `PermissionDeniedError` (403), `InvalidRequestError` (400, 422), `ConflictError` (409), `ServiceError` (5xx) and `SandboxTimeoutError`. An argument the SDK does not support, such as `timeout=` on `create`, raises `TypeError` before any request is sent.
+The other types are `AuthenticationError` (401), `PermissionDeniedError` (403), `InvalidRequestError` (400, 422), `ConflictError` (409), `ServiceError` (5xx) and `SandboxTimeoutError`. An argument the SDK does not support raises `TypeError` before any request is sent. The ones the Agent Sandbox spec names but no API honors (`timeout`, `cpu`, `labels` and so on) raise `UnsupportedError`, which is also a `TypeError` there.
 
 Run commands with `sandbox.commands`:
 
@@ -321,6 +321,90 @@ with sandbox.exec.start(pty={"rows": 24, "cols": 80}) as shell:  # PTY: no comma
 ```
 
 `env` is an alias of `env_vars`, and `timeout` of `timeout_seconds`: it takes seconds or a string such as `"90s"`, `"10m"` or `"2h"`. Passing both an option and its alias raises `SandboxError`. `CommandError` is a `SandboxError`; its `result` is the `ExecResult`. `session.wait()` returns the `ExecResult`. A stream that ends before the process exits raises `SandboxError`, because the outcome is unknown. An error before the stream starts (such as a template that does not support stdin or a PTY) raises `InvalidRequestError`. The async version has the same names: `await sandbox.exec(...)`, `await sandbox.exec.run(...)` and `async for event in session`.
+
+#### Agent sessions (managed harness)
+
+`Sandbox` is one entry point for two APIs. The kind of object decides the API for every call on it:
+
+| You call | API | You get |
+| --- | --- | --- |
+| `Sandbox.create()` | sandbox API, `POST /v2/sandboxes` | `Sandbox` (`kind == "sandbox"`, has `sandbox_id`) |
+| `Sandbox.create(agent=...)` or `Sandbox.create(manifest=...)` | Hosted Agents API, `POST /v2/agents/sessions` | `AgentSandbox` (`kind == "session"`, has `session_id` and `sandbox_id`) |
+| `Sandbox.get(id)`, `Sandbox.connect(id)`, `Sandbox.list()` | sandbox API | `Sandbox` |
+| `Sandbox.get(id, kind="session")`, `Sandbox.get_session(id)` | Hosted Agents API | `AgentSandbox` |
+| `Sandbox.list(kind="session")` | Hosted Agents API | iterator of `AgentSandbox` |
+
+```python
+from pydo.sandbox import Agent, Bash, Permissions, Sandbox
+
+agent = Agent("opencode", model="anthropic-claude-sonnet-5.5",
+              permissions=Permissions(default="ask", allow=[Bash("git *")]))
+# Or a full manifest (YAML text or a dict) that names an agent: Sandbox.create(manifest=open("agent.yaml").read())
+with Sandbox.create(agent=agent) as box:        # destroyed at the end of the block
+    box.exec("pytest -x", cwd="/workspace", check=True)      # sandbox API, on the session's sandbox
+    box.files.write("/workspace/a.txt", "hi")                # sandbox API
+    result = box.agent.run("Fix the failing test", on_text=print,
+                           on_approval=lambda req: req.approve())   # Hosted Agents API
+    box.agent.checkpoint()                                   # Hosted Agents API
+```
+
+`box.<call>` and `box.agent.<call>` are two different APIs:
+
+| Call | API | Notes |
+| --- | --- | --- |
+| `box.exec`, `exec_stream`, `spawn`, `processes`, `commands`, `files` | sandbox: `/v2/sandboxes/{sandbox_id}/...` | the same code as a bare sandbox |
+| `box.pause()`, `resume()`, `get_info()`, `is_running()`, `create_snapshot()` | sandbox | the same code as a bare sandbox |
+| `box.kill()`, `box.delete()` | Hosted Agents | the one exception: they destroy the session, which deletes its sandbox and saved config. They return `False` when the session is gone. `delete(purge_history=True)` raises `UnsupportedError` |
+| `box.agent.run`, `send`, `events`, `history`, `approve`, `reject`, `defer`, `on_approval` | Hosted Agents: `/v2/agents/sessions/{session_id}/...` | the agent. `box.agent()` is the same handle. `cancel` and `detach` raise `UnsupportedError` |
+| `box.agent.checkpoint`, `fork`, `rollback`, `pause`, `resume`, `refresh`, `wait_until_ready`, `destroy`, `update_config`, `exec`, `port_forward` | Hosted Agents | the SDK's `AgentSession` methods, under the spec's names (`checkpoint` is `create_checkpoint`, `port_forward` is `port_forward_url`) |
+| `box.trigger` | Hosted Agents | the sandbox API has no triggers |
+| `box.session_id`, `box.sandbox_id`, `box.status` | none | read from the session record |
+
+- **`kind` on `get` and `list`:** `kind` is `"sandbox"` by default. `kind="session"` uses the Hosted Agents API only, with no fallback to the other API. An unknown kind raises `SandboxError` before any request. `list(kind="session")` takes `status` and `search`; the sandbox form takes `state`, `limit` and `next_token`.
+- **Create options:** `Agent(harness, model=, env=, secrets=, permissions=)` (or a dict of those). `agent` and `manifest` are alternatives, and neither combines with `template`, `size`, `allow_internet_access` or `env_vars`. A manifest must name an agent (`harness: opencode`), not `sandbox` or `none`: for a bare sandbox call `Sandbox.create()`.
+- **Bare sandbox:** it has an `agent` attribute, but any use of it (`sbx.agent.run(...)`, `sbx.agent("codex")`) raises `UnsupportedError` and makes no request.
+- **Approvals:** `on_approval` gets an `ApprovalRequest` (`req.id`, `req.tool`) and answers with `approve()`, `reject(reason)` or `defer()`. A request left unanswered stays pending: answer it later with `box.agent.approve(req.id)`. Unlike `AgentSession.run`, `box.agent.run` does not approve on its own.
+- **Errors:** Hosted Agents errors come back as the sandbox error classes by HTTP status (`NotFoundError`, `ConflictError`, ...), so one `except` covers both APIs. `AuthError`, `StateError` and `CommandTimeoutError` are the spec's names for `AuthenticationError`, `ConflictError` and `SandboxTimeoutError`; `NotSupportedError` is `UnsupportedError`. A failed image build raises `BuildError` (with `.log`).
+- **Triggers:** `Sandbox.trigger(name, prompt, agent=... | manifest=..., cron="0 9 * * 1-5" | webhook="github", timezone=, output=Email(...) | Slack(url))` starts a fresh session per run and returns the trigger record (a webhook returns `WebhookTrigger(trigger, setup)`; `setup.secret` is shown once). `box.trigger(...)` binds the trigger to that session (`pause=True` pauses it first). `Trigger.create(...)` and `Trigger.cron(expr, ...)` are the same calls. A fresh trigger needs an agent with `permissions` that never ask, and its own model key in `secrets`. Manage the trigger afterwards with `client.agents.triggers`.
+- **Async:** `from pydo.aio.sandbox import Sandbox, Agent` has the same names with `await`, `async with` and `async for`. `box.exec_stream(...)` is not a coroutine: `async for chunk in box.exec_stream("npm ci")`.
+
+#### Agent Sandbox spec: what is built
+
+The shapes from the Agent Sandbox spec are in `pydo.sandbox`. Anything the spec names that no API can honor yet raises `UnsupportedError` (also `NotSupportedError`) before any request, so a setting is never quietly ignored.
+
+```python
+from pydo.sandbox import Agent, Bash, Image, Permissions, Sandbox
+
+with Sandbox.create(
+    image=Image.coding(),
+    egress=["github.com", "api.openai.com"],
+    secrets={"GITHUB_TOKEN": gh_token},
+    agent=Agent("opencode", secrets={"OPENAI_API_KEY": key},
+                permissions=Permissions(default="ask", allow=[Bash("git *")], deny=[Bash("rm -rf *")])),
+) as sbx:
+    for chunk in sbx.exec_stream("pytest -q"):      # chunk.stream is "stdout" or "stderr"; chunk.text
+        print(chunk.text, end="")
+```
+
+| Spec | Status |
+| --- | --- |
+| `Agent`, `box.agent.run/send/events/history/approve/reject/defer/on_approval` | Built |
+| `Permissions`, `Bash`, `egress` (host list, `"none"`, `"unrestricted"`, `{"allow_hosts", "allow_ips"}`), plain `secrets`, `image` (a name, `Image.coding()`) | Built on an agent. A bare sandbox takes `egress` as `"none"`, `[]` or `"unrestricted"` only, and `secrets` as env vars |
+| `exec_stream`, `spawn`, `processes`, `delete()` | Built (`purge_history` is refused) |
+| `Trigger.create`, `Trigger.cron`, `Email`, `Slack` | Built, over `Sandbox.trigger` and `box.trigger` |
+| `Image.from_registry(ref).build(name)`, `Image.list()`, `BuildError` | Built |
+| `Image.ubuntu`, `from_dockerfile`, `apt_install`, `pip_install`, `run`, `with_harness`, the other ready-made environments | Not built: they raise when used to create or build |
+| `Secret(value, hosts=...)`, `managed`, `cpu`, `memory_gb`, `timeout`, `idle_timeout`, `on_idle`, `metadata`, `labels`, `workspace`, `profile`, `signals`, `mounts`, `gpu`, and `name` | Not built: refused. There is no API for them (`name` on an agent too: the sessions API names the session itself) |
+| `box.agent.cancel`, `detach`, `box.agent.spawn`, `box.agent.files` | Not built: `cancel` and `detach` raise; the SDK's `AgentSession` has no `spawn` or `files` (it has `upload_file` and `download_file`) |
+
+`image` on an agent is sent as the manifest key `template`, and `egress` as `egress`. The token is read from `DIGITALOCEAN_ACCESS_TOKEN`, then `DIGITALOCEAN_TOKEN`.
+
+Known limits, checked against the internal test API:
+
+- Sandbox API calls on an agent session's sandbox (`box.exec`, `box.files`, `box.get_info`, `box.pause`, ...) answer 404 "sandbox not found" there. The Hosted Agents equivalents work (`box.agent.exec`, `box.agent.pause`), so use those until the sandbox API accepts a session's sandbox id. The SDK sends the correct call: the tests mock it.
+- `Sandbox.create(agent=...)` waits for the session to be ready (about 3 s) and destroys it if it fails. There is no `wait=False`, `timeout`, `name` or `manage_model_access_key`: the sessions API this SDK calls takes none of them.
+
+Runnable examples: [examples/agent_sandbox](examples/agent_sandbox) (create and destroy, find and destroy, run with approvals, triggers).
 
 ## **AI & Inference**
 
