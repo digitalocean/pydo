@@ -287,10 +287,23 @@ class ApprovalRequest:
     def __init__(self, event: Any) -> None:
         self.event = event
         self.id: Optional[str] = event.request_id
-        #: The tool the agent wants to use.
         data = event.data if isinstance(event.data, Mapping) else {}
+        payload = data.get("payload")
+        #: What the agent asks for, as the API sent it (``permission``, ``metadata``, ``patterns``).
+        self.payload: Mapping[str, Any] = (
+            payload if isinstance(payload, Mapping) else {}
+        )
+        #: The tool the agent wants to use, such as ``"bash"``.
         self.tool: Optional[str] = (
-            data.get("tool_name") or data.get("tool") or data.get("name")
+            data.get("tool_name")
+            or data.get("name")
+            or self.payload.get("permission")
+            or (data.get("tool") if isinstance(data.get("tool"), str) else None)
+        )
+        #: The shell command, when the tool is ``bash``.
+        metadata = self.payload.get("metadata")
+        self.command: Optional[str] = (
+            metadata.get("command") if isinstance(metadata, Mapping) else None
         )
         self.outcome: Optional[str] = None
         self.reason: Optional[str] = None
@@ -308,4 +321,8 @@ class ApprovalRequest:
         self.outcome, self.reason = outcome, reason
 
     def __repr__(self) -> str:
-        return "ApprovalRequest(id=%r, tool=%r)" % (self.id, self.tool)
+        return "ApprovalRequest(id=%r, tool=%r, command=%r)" % (
+            self.id,
+            self.tool,
+            self.command,
+        )

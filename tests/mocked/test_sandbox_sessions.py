@@ -802,3 +802,28 @@ def test_the_client_binds_the_connection_for_every_form(rsps):
     assert all(
         c.request.headers["Authorization"] == "Bearer test-token" for c in rsps.calls
     )
+
+
+def test_approval_request_reads_the_tool_and_command_from_the_payload():
+    turn = [
+        {
+            "type": "run.human_input_requested",
+            "data": {
+                "hitl_id": "h2",
+                "payload": {
+                    "permission": "bash",
+                    "metadata": {"command": "mkdir /workspace/x"},
+                    "patterns": ["mkdir /workspace/x"],
+                },
+            },
+            "run_id": "r1",
+        },
+        {"type": "run.completed", "data": {}, "run_id": "r1"},
+    ]
+    box, _sessions = fake_box(turn)
+    seen = []
+    box.agent.run(
+        "hi",
+        on_approval=lambda r: seen.append((r.id, r.tool, r.command)) or r.approve(),
+    )
+    assert seen == [("h2", "bash", "mkdir /workspace/x")]
