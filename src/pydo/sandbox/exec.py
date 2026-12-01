@@ -30,6 +30,7 @@ from typing import Any, Callable, Deque, Iterator, Mapping, Optional, Union
 
 from . import _exec as _e
 from ._exec import Command, ExecEvent, ExecResult
+from ._spec import StreamChunk
 from ._transport import call as _call, open_exec
 from .errors import SandboxError, build_error
 
@@ -102,6 +103,35 @@ class Exec:
         finally:
             session.close()
 
+    def stream(
+        self,
+        command: Command,
+        *,
+        cwd: Optional[str] = None,
+        env: Optional[Mapping[str, str]] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        timeout: Union[int, str, None] = None,
+        timeout_seconds: Optional[int] = None,
+        check: bool = False,
+        stdin: Any = None,
+    ) -> "ExecStream":
+        """Runs a command and streams its output as it arrives.
+
+        .. code-block:: python
+
+            stream = sandbox.exec.stream("npm ci")
+            for chunk in stream:
+                print(chunk.stream, chunk.text, end="")
+            print(stream.result.exit_code)
+        """
+        env_vars, timeout_seconds = _e.call_options(
+            env, env_vars, timeout, timeout_seconds
+        )
+        argv = _e.argv_for(command)
+        body = _e.exec_body(argv, cwd, env_vars, timeout_seconds, False, None, stdin)
+        session = ExecSession(self._client, self._sandbox_id, _open(self, body))
+        return ExecStream(session, check)
+
     def start(
         self,
         command: Optional[Command] = None,
@@ -149,6 +179,52 @@ def _open(exec_: Exec, body: Any) -> Any:
         finally:
             response.close()
     return response
+
+
+class ExecStream:
+    """The output of a command as it arrives: iterate it for :class:`~pydo.sandbox.StreamChunk`.
+
+    After the loop, ``result`` holds the same result ``exec`` returns.
+    ``wait()`` gives it without iterating. With ``check=True`` a non-zero
+    exit raises :class:`~pydo.sandbox.CommandError` at the end of the loop.
+    """
+
+    def __init__(self, session: "ExecSession", check: bool = False) -> None:
+        self._session = session
+        self._check = check
+        self._started = False
+        #: The command's result, set once it has exited.
+        self.result: Optional[ExecResult] = None
+
+    def __iter__(self) -> Iterator[StreamChunk]:
+        if self._started:
+            raise SandboxError("this exec stream was already read")
+        self._started = True
+        text = _e.TextAssembler()
+        try:
+            for event in self._session.events():
+                if event.type in ("stdout", "stderr"):
+                    chunk = text.feed(event)  # type: ignore[arg-type]
+                    if chunk:
+                        yield StreamChunk(event.type, chunk)
+                elif event.type == "exit":
+                    self.result = _e.result_from(event, text)
+                    _e.check_result(self.result, self._check)
+                    return
+        finally:
+            self._session.close()
+        raise SandboxError(_e.STREAM_ENDED)
+
+    def wait(self) -> ExecResult:
+        """Reads the rest of the output and returns the result."""
+        if not self._started:
+            for _ in self:
+                pass
+        if self.result is None:
+            raise SandboxError(
+                "the exec stream has no result: it was not read to the end"
+            )
+        return self.result
 
 
 class ExecSession:
