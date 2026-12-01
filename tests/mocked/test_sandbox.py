@@ -244,6 +244,36 @@ def test_errors_are_typed():
 
 
 @responses.activate
+def test_request_id_falls_back_to_x_request_id_header():
+    # Sandbox API error bodies are often only {id, message}; the id lives on the header.
+    responses.add(
+        responses.GET,
+        API + "/v2/sandboxes/00000000-0000-0000-0000-000000000000",
+        json={"id": "not_found", "message": "sandbox not found"},
+        status=404,
+        headers={"x-request-id": "7aabeca3-808e-497f-8d59-d4a896712e1d"},
+    )
+    with pytest.raises(NotFoundError) as info:
+        Sandbox.get("00000000-0000-0000-0000-000000000000", **CONN)
+    assert info.value.request_id == "7aabeca3-808e-497f-8d59-d4a896712e1d"
+    assert info.value.code == "not_found"
+
+
+@responses.activate
+def test_body_request_id_wins_over_header():
+    responses.add(
+        responses.GET,
+        API + "/v2/sandboxes/missing",
+        json={"id": "not_found", "message": "gone", "request_id": "from-body"},
+        status=404,
+        headers={"X-Request-Id": "from-header"},
+    )
+    with pytest.raises(NotFoundError) as info:
+        Sandbox.get("missing", **CONN)
+    assert info.value.request_id == "from-body"
+
+
+@responses.activate
 def test_sandbox_client_binds_options():
     responses.add(
         responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201

@@ -193,7 +193,7 @@ except SandboxError as err:   # base class of all of them
     ...
 ```
 
-Every failure is a `SandboxError` subclass chosen by HTTP status: `AuthenticationError` (401), `PermissionDeniedError` (403), `NotFoundError` (404), `ConflictError` (409), `InvalidRequestError` (400, 422), `RateLimitError` (429, see `retry_after`), `ServiceError` (5xx), `SandboxTimeoutError` (a wait ran out), `CommandError` (`check=True`). The script triggers 404 (unknown id), 422 (`size="no-such-size"`), 401 (a wrong `token=` passed to that one call, so your environment is untouched), and shows that the SDK checks some arguments itself: the snapshot name `"Bad Name"` raises `SandboxError` with status 0 before any request. `request_id` can be `None` on this API.
+Every failure is a `SandboxError` subclass chosen by HTTP status: `AuthenticationError` (401), `PermissionDeniedError` (403), `NotFoundError` (404), `ConflictError` (409), `InvalidRequestError` (400, 422), `RateLimitError` (429, see `retry_after`), `ServiceError` (5xx), `SandboxTimeoutError` (a wait ran out), `CommandError` (`check=True`). The script triggers 404 (unknown id), 422 (`size="no-such-size"`), 401 (a wrong `token=` passed to that one call, so your environment is untouched), and shows that the SDK checks some arguments itself: the snapshot name `"Bad Name"` raises `SandboxError` with status 0 before any request. `request_id` comes from the error body when present, otherwise from the `x-request-id` response header (include it in bug reports).
 
 Try this: catch `CommandError` around `exec(..., check=True)` and print `err.result.stderr`.
 

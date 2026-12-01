@@ -32,7 +32,7 @@ class SandboxError(Exception):
         self.status = status
         #: Short stable error id from the API body, such as ``not_found``.
         self.code = code
-        #: ``request_id`` from the error body, for support.
+        #: Request id for support: body ``request_id``, else ``x-request-id``.
         self.request_id = request_id
         #: ``Retry-After`` in seconds, when the server sent one.
         self.retry_after = retry_after
@@ -92,23 +92,47 @@ _BY_STATUS = {
 }
 
 
+def _header(headers: Any, *names: str) -> Optional[str]:
+    """Returns the first non-empty header value, case-insensitive for plain dicts."""
+    if headers is None:
+        return None
+    for name in names:
+        value = headers.get(name)
+        if value:
+            return str(value)
+    try:
+        items = headers.items()
+    except Exception:  # pylint: disable=broad-except
+        return None
+    lower = {str(key).lower(): value for key, value in items}
+    for name in names:
+        value = lower.get(name.lower())
+        if value:
+            return str(value)
+    return None
+
+
 def build_error(
     status: int, body: Any, message: Optional[str] = None, headers: Any = None
 ) -> SandboxError:
-    """Builds the typed error for a status and its ``{id, message, request_id}`` body."""
+    """Builds the typed error for a status and its ``{id, message, request_id}`` body.
+
+    ``request_id`` prefers the body field, then the ``x-request-id`` response header
+    (DigitalOcean APIs often put the id only on the header).
+    """
     if not isinstance(body, dict):
         body = {}
     retry_after = None
-    if headers is not None:
-        raw = headers.get("Retry-After")
-        if raw is not None and str(raw).isdigit():
-            retry_after = int(raw)
+    raw = _header(headers, "Retry-After")
+    if raw is not None and raw.isdigit():
+        retry_after = int(raw)
+    request_id = body.get("request_id") or _header(headers, "x-request-id")
     cls = _BY_STATUS.get(status) or (ServiceError if status >= 500 else SandboxError)
     return cls(
         body.get("message") or message or "HTTP %s" % status,
         status=status,
         code=body.get("id"),
-        request_id=body.get("request_id"),
+        request_id=request_id,
         retry_after=retry_after,
     )
 

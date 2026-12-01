@@ -3,8 +3,9 @@
     python examples/sandbox/09_errors.py
 
 You should see three API errors caught by type (not found, invalid request,
-authentication) with status, code and request id (the request id may be None),
-a name check done by the SDK itself, then the base class `SandboxError`.
+authentication) with status, code and request id (from the body or
+``x-request-id`` header), a name check done by the SDK itself, then the base
+class `SandboxError`.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
