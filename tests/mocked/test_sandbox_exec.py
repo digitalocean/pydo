@@ -430,3 +430,19 @@ def test_a_silent_server_past_the_command_timeout_raises_a_timeout_error(sandbox
     rsps.add(responses.POST, EXEC, body=requests.exceptions.ReadTimeout("slow"))
     with pytest.raises(SandboxTimeoutError, match="gave up"):
         sb.exec(["sleep", "30"], timeout=5)
+
+
+def test_a_failure_with_no_response_is_a_sandbox_error():
+    with pytest.raises(SandboxError, match="could not complete"):
+        Sandbox.get(ID, token="t", api_url="https://127.0.0.1:1")
+
+
+def test_a_read_timeout_on_a_plain_call_is_a_sandbox_timeout_error():
+    with responses.RequestsMock() as rsps:
+        rsps.add(
+            responses.GET,
+            API + "/v2/sandboxes/" + ID,
+            body=requests.exceptions.ReadTimeout("Read timed out. (read timeout=100)"),
+        )
+        with pytest.raises(SandboxTimeoutError, match="timed out"):
+            Sandbox.get(ID, **CONN)

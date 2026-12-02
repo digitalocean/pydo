@@ -19,8 +19,10 @@ from pydo.sandbox._transport import (
     response_error,
 )
 from pydo.sandbox.errors import (
+    TRANSPORT_ERRORS,
     closed_connection_error,
     from_harness_error,
+    transport_error,
     is_no_content,
     to_sandbox_error,
     unwrap,
@@ -48,6 +50,8 @@ async def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
         if closed is None:
             raise
         raise closed from err
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
 
 
 async def via_harness(operation: Any, *args: Any, **kwargs: Any) -> Any:
@@ -74,7 +78,10 @@ async def open_stream(client: Any, sandbox_id: str, pid: int) -> Any:
         sandbox_id=sandbox_id, pid=pid, headers={"Accept": "application/json"}
     )
     request.url = client._client.format_url(request.url)
-    return (await client._client._pipeline.run(request, stream=True)).http_response
+    try:
+        return (await client._client._pipeline.run(request, stream=True)).http_response
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
 
 
 async def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
@@ -102,10 +109,10 @@ async def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
         return (
             await client._client._pipeline.run(request, stream=True, **options)
         ).http_response
-    except ServiceResponseError as err:
-        if read_timeout:  # the server never answered within the command timeout
-            raise stalled_error() from err
-        raise
+    except TRANSPORT_ERRORS as err:
+        if read_timeout and isinstance(err, ServiceResponseError):
+            raise stalled_error() from err  # no answer within the command timeout
+        raise transport_error(err) from err
 
 
 async def download(operation: Any, *args: Any, **kwargs: Any) -> bytes:
@@ -121,6 +128,8 @@ async def download(operation: Any, *args: Any, **kwargs: Any) -> bytes:
         body = await response.read()
     except HttpResponseError as err:
         raise to_sandbox_error(err) from err
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
     if status >= 400:
         raise response_error(status, body, response.headers)
     return body
