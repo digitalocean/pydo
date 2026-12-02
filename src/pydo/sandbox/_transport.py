@@ -10,8 +10,9 @@ Hand-written; preserved across ``make generate``.
 import json
 from typing import Any
 
-from azure.core.exceptions import HttpResponseError
+from azure.core.exceptions import HttpResponseError, ServiceResponseError
 
+from ._exec import stalled_error
 from .errors import (
     build_error,
     closed_connection_error,
@@ -88,6 +89,18 @@ def open_stream(client: Any, sandbox_id: str, pid: int) -> Any:
     return client._client._pipeline.run(request, stream=True).http_response
 
 
+#: Seconds the stream may stay silent past the command's own ``timeout_seconds``
+#: before the client gives up on it. The server is expected to end the stream at
+#: the timeout; if it does not, this stops the call from hanging.
+EXEC_TIMEOUT_GRACE = 15
+
+
+def exec_read_timeout(body: Any) -> Any:
+    """The per-read timeout for an exec with a ``timeout_seconds``, else ``None``."""
+    seconds = body.get("timeout_seconds") if isinstance(body, dict) else None
+    return int(seconds) + EXEC_TIMEOUT_GRACE if seconds else None
+
+
 def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
     """Opens the exec stream and returns the streaming HTTP response.
 
@@ -106,9 +119,18 @@ def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
     )
     request.url = client._client.format_url(request.url)
     # No retries: a retry would run the command a second time (the API answers 504 when `timeout` fires).
-    return client._client._pipeline.run(
-        request, stream=True, retry_total=0
-    ).http_response
+    options = {"retry_total": 0}
+    read_timeout = exec_read_timeout(body)
+    if read_timeout:
+        options["read_timeout"] = read_timeout
+    try:
+        return client._client._pipeline.run(
+            request, stream=True, **options
+        ).http_response
+    except ServiceResponseError as err:
+        if read_timeout:  # the server never answered within the command timeout
+            raise stalled_error() from err
+        raise
 
 
 def keep_response(pipeline_response: Any, _deserialized: Any, _headers: Any) -> Any:

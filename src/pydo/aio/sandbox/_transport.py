@@ -9,9 +9,15 @@ Hand-written; preserved across ``make generate``.
 
 from typing import Any
 
-from azure.core.exceptions import HttpResponseError
+from azure.core.exceptions import HttpResponseError, ServiceResponseError
 
-from pydo.sandbox._transport import guard_response, keep_response, response_error
+from pydo.sandbox._exec import stalled_error
+from pydo.sandbox._transport import (
+    exec_read_timeout,
+    guard_response,
+    keep_response,
+    response_error,
+)
 from pydo.sandbox.errors import (
     closed_connection_error,
     from_harness_error,
@@ -88,7 +94,18 @@ async def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
         headers={"Accept": "application/json"},
     )
     request.url = client._client.format_url(request.url)
-    return (await client._client._pipeline.run(request, stream=True)).http_response
+    options = {}
+    read_timeout = exec_read_timeout(body)
+    if read_timeout:
+        options["read_timeout"] = read_timeout
+    try:
+        return (
+            await client._client._pipeline.run(request, stream=True, **options)
+        ).http_response
+    except ServiceResponseError as err:
+        if read_timeout:  # the server never answered within the command timeout
+            raise stalled_error() from err
+        raise
 
 
 async def download(operation: Any, *args: Any, **kwargs: Any) -> bytes:

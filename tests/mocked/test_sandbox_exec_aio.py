@@ -80,7 +80,7 @@ class FakeClient:
         self.requested = []
         self.bodies = []
 
-        async def run(request, stream=False):
+        async def run(request, stream=False, **_options):
             self.requested.append((request.url, stream))
             self.bodies.append(json.loads(request.content) if request.content else None)
             return SimpleNamespace(http_response=self.stream)

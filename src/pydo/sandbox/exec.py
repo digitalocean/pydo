@@ -28,6 +28,8 @@ import threading
 from collections import deque
 from typing import Any, Callable, Deque, Iterator, Mapping, Optional, Union
 
+from azure.core.exceptions import ServiceResponseTimeoutError
+
 from . import _exec as _e
 from ._exec import Command, ExecEvent, ExecResult
 from ._spec import StreamChunk
@@ -358,5 +360,7 @@ class ExecSession:
                         return
             if not exited and not self._closed:
                 raise SandboxError(_e.STREAM_ENDED)
+        except ServiceResponseTimeoutError as err:
+            raise _e.stalled_error() from err
         finally:
             self.close()
