@@ -15,6 +15,7 @@ from azure.core.exceptions import HttpResponseError
 from .errors import (
     build_error,
     closed_connection_error,
+    is_no_content,
     to_sandbox_error,
     unwrap,
     with_response,
@@ -61,6 +62,8 @@ def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
             )
         )
     except HttpResponseError as err:
+        if is_no_content(err):
+            return None
         raise to_sandbox_error(err) from err
     except AttributeError as err:
         closed = closed_connection_error(err)

@@ -64,3 +64,9 @@ def test_a_non_json_gateway_error_carries_the_header_id():
     with pytest.raises(ServiceError) as info:
         Sandbox.get(MISSING, **CONN)
     assert info.value.request_id == "req-gw"
+
+
+@responses.activate
+def test_delete_answered_with_204_is_a_success():
+    responses.add(responses.DELETE, f"{API}/v2/sandboxes/{MISSING}", status=204)
+    assert Sandbox.kill(MISSING, **CONN) is True

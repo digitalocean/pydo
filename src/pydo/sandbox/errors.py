@@ -153,6 +153,11 @@ def build_error(
     )
 
 
+def is_no_content(err: HttpResponseError) -> bool:
+    """True for a ``204``. The generated client only lists ``200`` for some calls, so a ``204`` reaches us as an error even though it succeeded."""
+    return getattr(err, "status_code", None) == 204
+
+
 def to_sandbox_error(err: HttpResponseError) -> SandboxError:
     """Converts what the generated client raises into a typed error."""
     response = getattr(err, "response", None)
