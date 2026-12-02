@@ -17,7 +17,13 @@ from typing import Any, AsyncIterator, Callable, List, Mapping, Optional
 
 from pydo.sandbox import _commands as _c
 from pydo.sandbox._commands import CommandEvent, CommandInfo, CommandResult
-from pydo.sandbox.errors import NotFoundError, SandboxError, build_error
+from pydo.sandbox.errors import (
+    TRANSPORT_ERRORS,
+    NotFoundError,
+    SandboxError,
+    build_error,
+    transport_error,
+)
 
 from ._transport import call as _call, open_stream
 
@@ -194,5 +200,7 @@ class Command:
                     event = _c.to_event(raw)
                     if event is not None:
                         yield event
+        except TRANSPORT_ERRORS as err:
+            raise transport_error(err) from err
         finally:
             await response.close()

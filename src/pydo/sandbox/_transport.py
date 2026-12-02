@@ -14,6 +14,8 @@ from azure.core.exceptions import HttpResponseError, ServiceResponseError
 
 from ._exec import stalled_error
 from .errors import (
+    TRANSPORT_ERRORS,
+    transport_error,
     build_error,
     is_no_content,
     to_sandbox_error,
@@ -65,6 +67,8 @@ def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
         if is_no_content(err):
             return None
         raise to_sandbox_error(err) from err
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
 
 
 def open_stream(client: Any, sandbox_id: str, pid: int) -> Any:
@@ -80,7 +84,10 @@ def open_stream(client: Any, sandbox_id: str, pid: int) -> Any:
         sandbox_id=sandbox_id, pid=pid, headers={"Accept": "application/json"}
     )
     request.url = client._client.format_url(request.url)
-    return client._client._pipeline.run(request, stream=True).http_response
+    try:
+        return client._client._pipeline.run(request, stream=True).http_response
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
 
 
 #: Seconds the stream may stay silent past the command's own ``timeout_seconds``
@@ -120,10 +127,10 @@ def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
         return client._client._pipeline.run(
             request, stream=True, **options
         ).http_response
-    except ServiceResponseError as err:
-        if read_timeout:  # the server never answered within the command timeout
-            raise stalled_error() from err
-        raise
+    except TRANSPORT_ERRORS as err:
+        if read_timeout and isinstance(err, ServiceResponseError):
+            raise stalled_error() from err  # no answer within the command timeout
+        raise transport_error(err) from err
 
 
 def keep_response(pipeline_response: Any, _deserialized: Any, _headers: Any) -> Any:
@@ -152,6 +159,8 @@ def download(operation: Any, *args: Any, **kwargs: Any) -> bytes:
         body = response.read()
     except HttpResponseError as err:
         raise to_sandbox_error(err) from err
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
     if status >= 400:
         raise response_error(status, body, response.headers)
     return body

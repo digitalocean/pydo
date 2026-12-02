@@ -31,7 +31,12 @@ from azure.core.exceptions import ServiceResponseTimeoutError
 
 from pydo.sandbox import _exec as _e
 from pydo.sandbox._exec import Command, ExecEvent, ExecResult
-from pydo.sandbox.errors import SandboxError, build_error
+from pydo.sandbox.errors import (
+    TRANSPORT_ERRORS,
+    SandboxError,
+    build_error,
+    transport_error,
+)
 
 from ._transport import call as _call, open_exec
 
@@ -281,5 +286,7 @@ class ExecSession:
                 raise SandboxError(_e.STREAM_ENDED)
         except ServiceResponseTimeoutError as err:
             raise _e.stalled_error() from err
+        except TRANSPORT_ERRORS as err:
+            raise transport_error(err) from err
         finally:
             await self.close()

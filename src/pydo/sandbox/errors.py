@@ -11,7 +11,13 @@ can branch on the type instead of reading status codes.
 
 from typing import Any, Optional
 
-from azure.core.exceptions import HttpResponseError
+from azure.core.exceptions import (
+    HttpResponseError,
+    ServiceRequestError,
+    ServiceRequestTimeoutError,
+    ServiceResponseError,
+    ServiceResponseTimeoutError,
+)
 
 
 class SandboxError(Exception):
@@ -129,6 +135,29 @@ def build_error(
         request_id=body.get("request_id") or _header(headers, "x-request-id"),
         retry_after=retry_after,
     )
+
+
+#: What the HTTP pipeline raises when no response came back at all: the host was
+#: not reachable, the connection broke, or a read timed out.
+TRANSPORT_ERRORS = (ServiceRequestError, ServiceResponseError)
+
+
+def transport_error(err: BaseException) -> SandboxError:
+    """Converts a pipeline failure with no HTTP response into a typed error.
+
+    A timeout becomes :class:`SandboxTimeoutError`, anything else a plain
+    :class:`SandboxError`, so ``except SandboxError`` catches every failure.
+    """
+    detail = " ".join(str(err).split())[:200]
+    if isinstance(err, (ServiceRequestTimeoutError, ServiceResponseTimeoutError)):
+        return SandboxTimeoutError(
+            "the request to the sandbox API timed out: " + detail
+        )
+    if "timed out" in detail.lower():
+        return SandboxTimeoutError(
+            "the request to the sandbox API timed out: " + detail
+        )
+    return SandboxError("could not complete the request to the sandbox API: " + detail)
 
 
 def is_no_content(err: HttpResponseError) -> bool:

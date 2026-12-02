@@ -33,7 +33,7 @@ from azure.core.exceptions import ServiceResponseTimeoutError
 from . import _exec as _e
 from ._exec import Command, ExecEvent, ExecResult
 from ._transport import call as _call, open_exec
-from .errors import SandboxError, build_error
+from .errors import TRANSPORT_ERRORS, SandboxError, build_error, transport_error
 
 
 class Exec:
@@ -286,5 +286,7 @@ class ExecSession:
                 raise SandboxError(_e.STREAM_ENDED)
         except ServiceResponseTimeoutError as err:
             raise _e.stalled_error() from err
+        except TRANSPORT_ERRORS as err:
+            raise transport_error(err) from err
         finally:
             self.close()

@@ -21,7 +21,13 @@ keeps the SDK's auth, retries and User-Agent.
 from typing import Any, Callable, Iterator, List, Mapping, Optional
 
 from . import _commands as _c
-from .errors import NotFoundError, SandboxError, build_error
+from .errors import (
+    TRANSPORT_ERRORS,
+    NotFoundError,
+    SandboxError,
+    build_error,
+    transport_error,
+)
 from ._transport import call as _call, open_stream
 from ._commands import CommandEvent, CommandInfo, CommandResult
 
@@ -214,6 +220,8 @@ class Command:
                     event = _c.to_event(raw)
                     if event is not None:
                         yield event
+        except TRANSPORT_ERRORS as err:
+            raise transport_error(err) from err
         finally:
             response.close()
 
