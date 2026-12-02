@@ -1,4 +1,4 @@
-# pylint: disable=missing-function-docstring,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access
+# pylint: disable=missing-function-docstring,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access,use-implicit-booleaness-not-comparison,unbalanced-tuple-unpacking
 """The request ID on a sandbox error: body first, else the ``x-request-id`` header."""
 
 import pytest

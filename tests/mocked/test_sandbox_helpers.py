@@ -2,7 +2,7 @@
 # Copyright (c) DigitalOcean.
 # Licensed under the Apache-2.0 License.
 # ------------------------------------
-# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access,use-implicit-booleaness-not-comparison,unbalanced-tuple-unpacking
 """Unit tests for sandbox shell / CodeInterpreter helpers (no live API)."""
 
 from pydo.sandbox import CodeInterpreter, Sandbox

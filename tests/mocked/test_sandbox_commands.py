@@ -1,4 +1,4 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access,use-implicit-booleaness-not-comparison,unbalanced-tuple-unpacking
 """Mocked tests for sandbox commands (``pydo.sandbox``), through the real pipeline."""
 
 import base64
@@ -298,7 +298,7 @@ def test_api_errors_on_start_and_list_are_typed(sandbox):
 def test_json_object_reader():
     reader = JsonObjectReader()
     assert reader.push('{"a":1}\n{"b":2}{"c":3}\n') == [{"a": 1}, {"b": 2}, {"c": 3}]
-    assert reader.push('{"a":{"x":') == []
+    assert not reader.push('{"a":{"x":')
     assert reader.push('1}}\n{"b"') == [{"a": {"x": 1}}]
     assert reader.push(":2}") == [{"b": 2}]
     assert reader.push('{"s":"} { \\" }"}{"t":"x"}') == [{"s": '} { " }'}, {"t": "x"}]
