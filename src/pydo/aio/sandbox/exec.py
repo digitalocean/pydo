@@ -27,6 +27,8 @@ import codecs
 from collections import deque
 from typing import Any, AsyncIterator, Callable, Deque, Mapping, Optional, Union
 
+from azure.core.exceptions import ServiceResponseTimeoutError
+
 from pydo.sandbox import _exec as _e
 from pydo.sandbox._exec import Command, ExecEvent, ExecResult
 from pydo.sandbox.errors import SandboxError, build_error
@@ -277,5 +279,7 @@ class ExecSession:
                         return
             if not exited and not self._closed:
                 raise SandboxError(_e.STREAM_ENDED)
+        except ServiceResponseTimeoutError as err:
+            raise _e.stalled_error() from err
         finally:
             await self.close()

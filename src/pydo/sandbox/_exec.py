@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 
 from ._commands import JsonObjectReader, TextAssembler  # noqa: F401 (re-exported)
-from .errors import CommandError, SandboxError
+from .errors import CommandError, SandboxError, SandboxTimeoutError
 
 #: A shell string, or an argv list.
 Command = Union[str, Sequence[str]]
@@ -24,6 +24,15 @@ MIN_SIZE = 1
 MAX_SIZE = 1000
 
 STREAM_ENDED = "the exec stream ended before the process exited; its outcome is unknown"
+STREAM_STALLED = (
+    "the sandbox sent nothing after the command's timeout, so the call gave up; "
+    "the command may still be running"
+)
+
+
+def stalled_error() -> SandboxTimeoutError:
+    """The error for an exec stream that went quiet past its command timeout."""
+    return SandboxTimeoutError(STREAM_STALLED)
 
 
 @dataclass

@@ -6,9 +6,16 @@ import json
 import threading
 
 import pytest
+import requests
 import responses
 
-from pydo.sandbox import CommandError, InvalidRequestError, Sandbox, SandboxError
+from pydo.sandbox import (
+    CommandError,
+    InvalidRequestError,
+    Sandbox,
+    SandboxError,
+    SandboxTimeoutError,
+)
 from pydo.sandbox._exec import JsonObjectReader, parse_duration
 
 API = "https://sandbox.test"
@@ -409,3 +416,17 @@ def test_run_and_start_still_work_beside_the_call(sandbox):
     assert body_of(rsps) == {"argv": ["true"]}
     session = sb.exec.start(["true"], keep_stdin_open=False)
     assert session.wait().ok
+
+
+def test_a_command_timeout_sets_the_client_read_timeout():
+    from pydo.sandbox._transport import EXEC_TIMEOUT_GRACE, exec_read_timeout
+
+    assert exec_read_timeout({"timeout_seconds": "5"}) == 5 + EXEC_TIMEOUT_GRACE
+    assert exec_read_timeout({"argv": ["ls"]}) is None
+
+
+def test_a_silent_server_past_the_command_timeout_raises_a_timeout_error(sandbox):
+    sb, rsps = sandbox
+    rsps.add(responses.POST, EXEC, body=requests.exceptions.ReadTimeout("slow"))
+    with pytest.raises(SandboxTimeoutError, match="gave up"):
+        sb.exec(["sleep", "30"], timeout=5)
