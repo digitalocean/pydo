@@ -1,0 +1,31 @@
+# ------------------------------------
+# Copyright (c) DigitalOcean.
+# Licensed under the Apache-2.0 License.
+# ------------------------------------
+"""Unit tests for sandbox shell / CodeInterpreter helpers (no live API)."""
+
+from pydo.sandbox import CodeInterpreter, Sandbox
+from pydo.sandbox.code_interpreter import CodeResult
+from pydo.sandbox.types import SandboxInfo
+
+
+def test_code_interpreter_rejects_blank():
+    info = SandboxInfo(
+        sandbox_id="sb-1",
+        template="coding-base",
+        state="SANDBOX_STATE_RUNNING",
+        size_slug="mars-2vcpu-4gb",
+    )
+    sb = Sandbox(client=object(), info=info)
+    ci = CodeInterpreter(sb.exec)
+    try:
+        ci.run("   ")
+        assert False, "expected ValueError"
+    except ValueError:
+        pass
+
+
+def test_code_result_dataclass():
+    result = CodeResult(stdout="10\n", stderr="")
+    assert result.stdout == "10\n"
+    assert result.stderr == ""
