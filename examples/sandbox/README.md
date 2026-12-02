@@ -61,6 +61,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`14_archive.py`](14_archive.py) | Uploads a tar into a directory and downloads a directory as a tar |
 | [`15_network.py`](15_network.py) | No-internet sandbox vs default, and secrets through `env_vars` |
 | [`16_client.py`](16_client.py) | `SandboxClient` with an explicit token and API address |
+| [`17_shell.py`](17_shell.py) | An interactive shell on your terminal with `sbx.shell()` |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -298,9 +299,18 @@ The client holds the token and API address, so you can use several accounts, or 
 
 Try this: create two clients with different tokens and list each one's sandboxes.
 
+## 17. Shell
+
+```python
+code = sbx.shell()                       # the guest's default shell
+code = sbx.shell(["bash", "-l"], cwd="/workspace", env={"A": "1"}, timeout=600)
+```
+
+Opens an interactive shell on your terminal, over a PTY. Run it from a real terminal: with a pipe it raises `SandboxError("shell requires a local TTY ...")`. The terminal is in raw mode, so Ctrl-C goes to the sandbox, and window resizes are forwarded. The call returns the remote exit code when the shell ends, and restores your terminal. It is sync only; there is no `pydo.aio` version. Expect a prompt; try `ls /workspace`, then `exit`, and the script prints `shell exited with code 0`.
+
 ## What works today / known issues
 
-Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `write_archive` and `read_archive`; snapshot create, wait, get, delete; template list, create, wait, delete.
+Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `sbx.shell()` (example 17); `write_archive` and `read_archive`; snapshot create, wait, get, delete; template list, create, wait, delete.
 
 Known issues, which the examples handle:
 
