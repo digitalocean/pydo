@@ -12,7 +12,13 @@ from typing import Any
 
 from azure.core.exceptions import HttpResponseError
 
-from .errors import build_error, to_sandbox_error, unwrap, with_response
+from .errors import (
+    build_error,
+    is_no_content,
+    to_sandbox_error,
+    unwrap,
+    with_response,
+)
 
 
 def guard_response(pipeline_response: Any) -> None:
@@ -55,6 +61,8 @@ def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
             )
         )
     except HttpResponseError as err:
+        if is_no_content(err):
+            return None
         raise to_sandbox_error(err) from err
 
 

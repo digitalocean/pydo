@@ -12,7 +12,12 @@ from typing import Any
 from azure.core.exceptions import HttpResponseError
 
 from pydo.sandbox._transport import guard_response, keep_response, response_error
-from pydo.sandbox.errors import to_sandbox_error, unwrap, with_response
+from pydo.sandbox.errors import (
+    is_no_content,
+    to_sandbox_error,
+    unwrap,
+    with_response,
+)
 
 
 async def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
@@ -27,6 +32,8 @@ async def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
             )
         )
     except HttpResponseError as err:
+        if is_no_content(err):
+            return None
         raise to_sandbox_error(err) from err
 
 
