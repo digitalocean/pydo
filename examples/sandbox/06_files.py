@@ -29,13 +29,13 @@ def read_file(sbx, path):
 
 with Sandbox.create() as sbx:
     try:
-        sbx.files.make_dir("/tmp/demo")
-        sbx.files.write("/tmp/demo/hello.txt", "hello files\n")
-        print("read_text:", repr(sbx.files.read_text("/tmp/demo/hello.txt")))
-        print("exists   :", sbx.files.exists("/tmp/demo/hello.txt"))
-        print("list     :", [e.name for e in sbx.files.list("/tmp/demo")])
-        sbx.files.move("/tmp/demo/hello.txt", "/tmp/demo/moved.txt")
-        sbx.files.remove("/tmp/demo/moved.txt")
+        sbx.files.make_dir("/workspace/demo")
+        sbx.files.write("/workspace/demo/hello.txt", "hello files\n")
+        print("read_text:", repr(sbx.files.read_text("/workspace/demo/hello.txt")))
+        print("exists   :", sbx.files.exists("/workspace/demo/hello.txt"))
+        print("list     :", [e.name for e in sbx.files.list("/workspace/demo")])
+        sbx.files.move("/workspace/demo/hello.txt", "/workspace/demo/moved.txt")
+        sbx.files.remove("/workspace/demo/moved.txt")
         print("files API works")
     except (ConflictError, NotFoundError) as err:
         # Known on the internal test API: upload and download answer 404 and the
@@ -44,6 +44,6 @@ with Sandbox.create() as sbx:
             f"the files API is not available on this template yet ({type(err).__name__}: {err.message})"
         )
         print("-- fallback: exec + base64")
-        sbx.exec("mkdir -p /tmp/demo", check=True)
-        write_file(sbx, "/tmp/demo/hello.txt", "hello files\n")
-        print("read back:", repr(read_file(sbx, "/tmp/demo/hello.txt")))
+        sbx.exec("mkdir -p /workspace/demo", check=True)
+        write_file(sbx, "/workspace/demo/hello.txt", "hello files\n")
+        print("read back:", repr(read_file(sbx, "/workspace/demo/hello.txt")))
