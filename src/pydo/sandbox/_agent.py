@@ -351,16 +351,38 @@ def not_on_agent_sandbox(name: str) -> UnsupportedError:
     )
 
 
+#: The user the agent runs as in the harness template. ``box.exec`` runs as this user by
+#: default, so files it creates under ``/workspace`` are writable by the agent. Change it
+#: here if the template's agent user is named differently.
+AGENT_USER = "agent"
+
+
+def run_as(argv: Any, user: Any) -> Any:
+    """Wraps ``argv`` to run as ``user``. The harness exec runs as root, so ``root`` and ``0`` get no wrapper.
+
+    ``runuser -u`` sets ``HOME`` to the user's home (checked live), so git and npm work.
+    """
+    if not isinstance(user, str) or not user or any(c.isspace() for c in user):
+        raise SandboxError(
+            "exec: `user` must be a user name without spaces, such as `agent` or `root`"
+        )
+    if user in ("root", "0"):
+        return argv
+    return ["runuser", "-u", user, "--"] + list(argv)
+
+
 def exec_call(
     command: Any,
     cwd: Optional[str],
     timeout: Any,
     timeout_seconds: Optional[int],
     refused: Mapping[str, Any],
+    user: Any = AGENT_USER,
 ) -> Any:
     """Checks a ``box.exec`` call on an agent sandbox. Returns ``(argv, cwd, seconds)``.
 
-    ``refused`` maps the options the harness exec cannot honor to their values.
+    ``refused`` maps the options the harness exec cannot honor to their values. ``argv``
+    is wrapped to run as ``user`` (default ``agent``; ``root`` runs it as the harness does).
     """
     for name, value in refused.items():
         if value is not None and value is not False:
@@ -372,7 +394,7 @@ def exec_call(
         if timeout_seconds is not None:
             raise SandboxError("exec: pass `timeout` or `timeout_seconds`, not both")
         timeout_seconds = _exec.parse_duration(timeout)
-    return _exec.argv_for(command), cwd, timeout_seconds
+    return run_as(_exec.argv_for(command), user), cwd, timeout_seconds
 
 
 def http_timeout(seconds: Optional[int]) -> Optional[float]:

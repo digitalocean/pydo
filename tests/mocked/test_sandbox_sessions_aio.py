@@ -348,10 +348,29 @@ async def test_exec_runs_through_the_harness_exec(box):
         ("exec", "ses-1"),
     ]
     first, second = [c[2] for c in sessions.calls if c[0] == "exec"]
-    assert first["argv"] == ("bash", "-lc", "echo hi")
+    assert first["argv"] == ("runuser", "-u", "agent", "--", "bash", "-lc", "echo hi")
     assert (first["workdir"], first["timeout_seconds"]) == ("/workspace", 60)
-    assert second["argv"] == ("ls", "-la")
+    assert second["argv"] == ("runuser", "-u", "agent", "--", "ls", "-la")
     assert box._client.requested == []
+
+
+async def test_exec_user_root_has_no_wrapper_and_other_users_are_passed_through(box):
+    sessions = box._client.agents.sessions
+    await box.exec("id", user="root")
+    await box.exec(["id"], user="0", cwd="/tmp")
+    await box.exec("id", user="builder")
+    calls = [c[2] for c in sessions.calls if c[0] == "exec"]
+    assert calls[0]["argv"] == ("bash", "-lc", "id")
+    assert calls[1]["argv"] == ("id",) and calls[1]["workdir"] == "/tmp"
+    assert calls[2]["argv"] == ("runuser", "-u", "builder", "--", "bash", "-lc", "id")
+
+
+async def test_exec_user_must_be_a_name_without_spaces(box):
+    sessions = box._client.agents.sessions
+    for bad in ("", "a b", " ", None, 5):
+        with pytest.raises(SandboxError, match="user"):
+            await box.exec("id", user=bad)
+    assert not [c for c in sessions.calls if c[0] == "exec"]
 
 
 async def test_exec_returns_a_failed_exit_and_check_raises(box):

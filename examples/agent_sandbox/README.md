@@ -73,6 +73,7 @@ Run each script from the repository root, for example `python examples/agent_san
 | [`12_async.py`](12_async.py) | The same flow with `pydo.aio.sandbox` | no |
 | [`13_cleanup.py`](13_cleanup.py) | Lists your sessions and ages; `DELETE=1` destroys old live ones | no |
 | [`14_attach_by_id.py`](14_attach_by_id.py) | Gets a session by id in a second handle and destroys it from there | no |
+| [`15_clone_then_run.py`](15_clone_then_run.py) | Clones a repo with `box.exec` (as the agent user), then has the agent change it | yes |
 
 Every script that creates something destroys it at the end, also when it fails or you press Ctrl-C.
 
@@ -135,11 +136,11 @@ Try this: add `output=Email("you@example.com")` to be told when a run finishes.
 
 ```python
 box.agent.exec("echo", "via the harness")   # harness API: /v2/agents/sessions/{session_id}/...
-box.exec("echo via box.exec")               # the same harness exec, with a shell string
+box.exec("echo via box.exec")               # the same harness exec, with a shell string, run as the `agent` user
 box.kill()                                  # harness: destroys the whole session
 ```
 
-An agent sandbox has one API: the harness. `box.exec`, `box.pause()` and `box.resume()` run through the harness session, as `box.agent.exec`, `box.agent.pause()` and `box.agent.resume()`. The other sandbox calls (`exec_stream`, `spawn`, `processes`, `commands`, `files`, `get_info`, `is_running`, `create_snapshot`) raise `UnsupportedError` and make no request (see [Known limits](#known-limits)). `kill()` destroys the session and its config. Expect the ids, `agent.exec : via the harness`, `box.exec : via box.exec exit 3`, the `box.files` refusal, `kill : True -> SESSION_STATUS_DESTROYED`, and `kill again : False`.
+An agent sandbox has one API: the harness. `box.exec` runs as the `agent` user unless you pass `user="root"`. `box.exec`, `box.pause()` and `box.resume()` run through the harness session, as `box.agent.exec`, `box.agent.pause()` and `box.agent.resume()`. The other sandbox calls (`exec_stream`, `spawn`, `processes`, `commands`, `files`, `get_info`, `is_running`, `create_snapshot`) raise `UnsupportedError` and make no request (see [Known limits](#known-limits)). `kill()` destroys the session and its config. Expect the ids, `agent.exec : via the harness`, `box.exec : via box.exec exit 3`, the `box.files` refusal, `kill : True -> SESSION_STATUS_DESTROYED`, and `kill again : False`.
 
 Try this: read `box.status` before and after `box.agent.refresh()`. It is the record from the last read, not a request.
 
@@ -260,11 +261,24 @@ Any process with the session id and a token can get a handle on it. Destroying i
 
 Try this: print `first.agent.refresh().status` after the kill.
 
+## 15. Clone, then run the agent
+
+```python
+box.exec("git clone https://github.com/octocat/Hello-World /workspace/app", check=True)
+box.agent.run("Create /workspace/app/NOTES.txt with the line `hello`.")
+box.exec("cat /workspace/app/NOTES.txt")
+```
+
+`box.exec` runs as the `agent` user, the user the agent runs as, so the agent can write the clone. A root exec would leave `/workspace/app` read-only to it. Pass `user="root"` for root. This calls the model. Expect the `ls -ld` line owned by `agent`, `status: ...` and `hello`.
+
+Try this: run `box.exec("id", user="root")` and compare it with `box.exec("id")`.
+
 ## Known limits
 
 | Area | What happens | What to do |
 | --- | --- | --- |
 | Sandbox API calls: `box.exec_stream`, `box.spawn`, `box.files`, `box.commands`, `box.processes`, `box.get_info`, `box.is_running`, `box.create_snapshot` | `UnsupportedError`, no request: the sandbox API does not serve a session's sandbox (it answers 404 "sandbox not found") | `box.exec`, `box.pause()` and `box.resume()` are mapped to the harness. Use `box.agent.refresh()` or `box.status`, `box.agent.upload_file` and `box.agent.download_file` |
+| `box.exec` user | The harness exec runs as root, so `box.exec` wraps the command as `runuser -u agent -- ...` by default: files it creates under `/workspace` are writable by the agent. This assumes the template's agent user is named `agent` | Pass `user="root"` to run as root, or another name for another user |
 | `box.exec` options `env`, `stdin`, `on_stdout`, `on_stderr`, `pty`, `exec.stream`, `exec.start` | `UnsupportedError`: the harness exec takes `cwd` and `timeout` only and returns when the command exits | Put `env` in the command (`FOO=1 cmd`) or use `Agent(env=...)` |
 | Leaving `box.agent.events()` early | Closing the stream from a timer makes urllib3 raise an `AttributeError` inside the loop, and azure-core logs "Unable to stream download" | Catch `(OSError, ValueError, AttributeError)` as example 10 does |
 | Model runs | `box.agent.run` completed one tiny prompt live ("Reply with exactly one word: ok" streamed `ok`). Examples 03 (approve and reject paths) and 10 (with `PROMPT`) were run live and complete | Each spends a few tokens |

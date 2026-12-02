@@ -196,6 +196,11 @@ class AgentExec:
     sandbox exec does. The harness exec takes ``cwd`` and ``timeout`` only: ``env``,
     ``stdin``, the output callbacks, ``pty``, streaming and ``start`` raise
     :class:`~pydo.sandbox.UnsupportedError`.
+
+    The command runs as the ``agent`` user by default, so files it creates under
+    ``/workspace`` are writable by the agent (the harness exec itself runs as root).
+    Pass ``user="root"`` to run as root. This assumes the harness template's agent
+    user is named ``agent``: it is the constant ``AGENT_USER`` in ``_agent.py``.
     """
 
     def __init__(self, session: AgentSession) -> None:
@@ -215,6 +220,7 @@ class AgentExec:
         on_stdout: Optional[Callable[[str], None]] = None,
         on_stderr: Optional[Callable[[str], None]] = None,
         pty: Any = None,
+        user: str = _agent.AGENT_USER,
     ) -> ExecResult:
         """Runs a command and waits for it to exit: ``box.exec("pytest -x")``.
 
@@ -232,6 +238,7 @@ class AgentExec:
             on_stdout=on_stdout,
             on_stderr=on_stderr,
             pty=pty,
+            user=user,
         )
         return _exec.check_result(result, check)
 
@@ -248,6 +255,7 @@ class AgentExec:
         on_stdout: Optional[Callable[[str], None]] = None,
         on_stderr: Optional[Callable[[str], None]] = None,
         pty: Any = None,
+        user: str = _agent.AGENT_USER,
     ) -> ExecResult:
         """Runs a command and waits for it to exit. A non-zero exit code is returned, not raised."""
         argv, cwd, seconds = _agent.exec_call(
@@ -263,6 +271,7 @@ class AgentExec:
                 "on_stderr": on_stderr,
                 "pty": pty,
             },
+            user,
         )
         started = time.monotonic()
         raw = via_harness(

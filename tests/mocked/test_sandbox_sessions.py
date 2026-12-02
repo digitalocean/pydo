@@ -285,11 +285,37 @@ def test_exec_runs_through_the_harness_exec(box, rsps):
     assert box.exec.run(["ls", "-la"]).ok
     assert [c.request.url for c in rsps.calls] == [SESSIONS + "/ses-1/sandbox/exec"] * 2
     assert json.loads(rsps.calls[0].request.body) == {
-        "argv": ["bash", "-lc", "echo hi"],
+        "argv": ["runuser", "-u", "agent", "--", "bash", "-lc", "echo hi"],
         "workdir": "/workspace",
         "timeout_seconds": 60,
     }
-    assert json.loads(rsps.calls[1].request.body) == {"argv": ["ls", "-la"]}
+    assert json.loads(rsps.calls[1].request.body) == {
+        "argv": ["runuser", "-u", "agent", "--", "ls", "-la"]
+    }
+
+
+def test_exec_user_root_has_no_wrapper_and_other_users_are_passed_through(box, rsps):
+    rsps.add(
+        responses.POST,
+        SESSIONS + "/ses-1/sandbox/exec",
+        json={"exit_code": 0, "stdout": "", "stderr": ""},
+    )
+    box.exec("id", user="root")
+    box.exec(["id"], user="0", cwd="/tmp")
+    box.exec("id", user="builder")
+    bodies = [json.loads(c.request.body) for c in rsps.calls]
+    assert bodies == [
+        {"argv": ["bash", "-lc", "id"]},
+        {"argv": ["id"], "workdir": "/tmp"},
+        {"argv": ["runuser", "-u", "builder", "--", "bash", "-lc", "id"]},
+    ]
+
+
+def test_exec_user_must_be_a_name_without_spaces(box, rsps):
+    for bad in ("", "a b", " ", None, 5):
+        with pytest.raises(SandboxError, match="user"):
+            box.exec("id", user=bad)
+    assert not rsps.calls
 
 
 def test_exec_returns_a_failed_exit_and_check_raises(box, rsps):

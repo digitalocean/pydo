@@ -29,6 +29,14 @@ try:
     result = box.exec("echo via box.exec; exit 3", check=False)
     print("box.exec   :", result.stdout.strip(), "exit", result.exit_code)
 
+    # It runs as the agent user by default; user="root" runs it as the harness does.
+    print(
+        "whoami     :",
+        box.exec("id -un").stdout.strip(),
+        "/",
+        box.exec("id -un", user="root").stdout.strip(),
+    )
+
     # The rest of the sandbox API is refused, with no request.
     try:
         box.files  # pylint: disable=pointless-statement

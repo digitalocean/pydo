@@ -341,7 +341,7 @@ agent = Agent("opencode", model="anthropic-claude-sonnet-5.5",
               permissions=Permissions(default="ask", allow=[Bash("git *")]))
 # Or a full manifest (YAML text or a dict) that names an agent: Sandbox.create(manifest=open("agent.yaml").read())
 with Sandbox.create(agent=agent) as box:        # destroyed at the end of the block
-    box.exec("pytest -x", cwd="/workspace", check=True)      # runs through the harness exec
+    box.exec("git clone https://github.com/acme/app /workspace/app", check=True)  # as the agent user
     result = box.agent.run("Fix the failing test", on_text=print,
                            on_approval=lambda req: req.approve())   # Hosted Agents API
     box.agent.checkpoint()                                   # Hosted Agents API
@@ -351,7 +351,7 @@ The sandbox API (`/v2/sandboxes/{id}/...`) does not serve a session's sandbox, s
 
 | Call | What it does on an agent sandbox |
 | --- | --- |
-| `box.exec(command, cwd=, timeout=, check=)`, `box.exec.run(...)` | runs through `box.agent.exec` (a string runs as `bash -lc`, a list is the argv) and returns the same `ExecResult` as a sandbox exec. `env`, `stdin`, `on_stdout`, `on_stderr`, `pty`, `exec.stream` and `exec.start` raise `UnsupportedError` |
+| `box.exec(command, cwd=, timeout=, check=, user=)`, `box.exec.run(...)` | runs through `box.agent.exec` (a string runs as `bash -lc`, a list is the argv) and returns the same `ExecResult` as a sandbox exec. The harness exec runs as root, so the command is wrapped as `runuser -u agent -- <argv>` by default: files it creates under `/workspace` belong to the agent, which can then edit them in `box.agent.run`. `user="root"` (or `"0"`) runs it as root with no wrapper; any other name is passed to `runuser`. This assumes the template's agent user is named `agent` (the constant `AGENT_USER` in `pydo/sandbox/_agent.py`). `env`, `stdin`, `on_stdout`, `on_stderr`, `pty`, `exec.stream` and `exec.start` raise `UnsupportedError` |
 | `box.pause()`, `box.resume()` | the harness session pause and resume, as `box.agent.pause()` and `resume()`. They return the harness response, not a `SandboxInfo` |
 | `box.commands`, `processes`, `files`, `exec_stream`, `spawn`, `get_info`, `is_running`, `create_snapshot` | raise `UnsupportedError` with no request. The message names the harness call when there is one (`box.agent.refresh()` or `box.status`, `box.agent.upload_file` and `box.agent.download_file`) |
 | `box.kill()`, `box.delete()` | destroy the session, which deletes its sandbox and saved config. They return `False` when the session is gone. `delete(purge_history=True)` raises `UnsupportedError` |
@@ -401,7 +401,7 @@ with Sandbox.create(
 
 Known limits, checked against the internal test API:
 
-- The sandbox API answers 404 "sandbox not found" for a session's sandbox id, so an agent sandbox maps `box.exec`, `pause` and `resume` to the harness and refuses the other sandbox calls (see the table above). The harness exec returns when the command exits, with no stdin, PTY, env or streaming.
+- The sandbox API answers 404 "sandbox not found" for a session's sandbox id, so an agent sandbox maps `box.exec` (as the `agent` user by default), `pause` and `resume` to the harness and refuses the other sandbox calls (see the table above). The harness exec returns when the command exits, with no stdin, PTY, env or streaming.
 - `Sandbox.create(agent=...)` waits for the session to be ready (about 3 s) and destroys it if it fails. There is no `wait=False`, `timeout`, `name` or `manage_model_access_key`: the sessions API this SDK calls takes none of them.
 
 Runnable examples: [examples/agent_sandbox](examples/agent_sandbox) (create and destroy, find and destroy, run with approvals, triggers).
