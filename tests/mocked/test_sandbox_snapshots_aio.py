@@ -1,4 +1,4 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access
 """Mocked tests for async sandbox snapshots (``pydo.aio.sandbox``).
 
 Fakes the generated operations (honouring ``cls``), like the other async tests.

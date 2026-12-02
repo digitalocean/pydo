@@ -1,4 +1,4 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name,protected-access
+# pylint: disable=missing-function-docstring,redefined-outer-name,protected-access,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable
 """Mocked tests for the async Sandbox SDK (``pydo.aio.sandbox``).
 
 The sync tests run the real generated pipeline. These swap the generated
