@@ -2,6 +2,7 @@
 # Copyright (c) DigitalOcean.
 # Licensed under the Apache-2.0 License.
 # ------------------------------------
+# pylint: disable=missing-function-docstring,redefined-outer-name
 """Unit tests for sandbox shell / CodeInterpreter helpers (no live API)."""
 
 from pydo.sandbox import CodeInterpreter, Sandbox
@@ -16,10 +17,10 @@ def test_code_interpreter_rejects_blank():
         state="SANDBOX_STATE_RUNNING",
         size_slug="mars-2vcpu-4gb",
     )
-    sb = Sandbox(client=object(), info=info)
-    ci = CodeInterpreter(sb.exec)
+    sandbox = Sandbox(client=object(), info=info)
+    interpreter = CodeInterpreter(sandbox.exec)
     try:
-        ci.run("   ")
+        interpreter.run("   ")
         assert False, "expected ValueError"
     except ValueError:
         pass
