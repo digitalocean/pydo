@@ -399,7 +399,7 @@ def exec_call(
 
 def http_timeout(seconds: Optional[int]) -> Optional[float]:
     """The client deadline for a harness exec: the command's timeout plus slack. ``None`` keeps the default."""
-    return seconds + 30.0 if seconds else None
+    return seconds + 15.0 if seconds else None
 
 
 def exec_result(raw: Any, started: float) -> _exec.ExecResult:

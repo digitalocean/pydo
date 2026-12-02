@@ -251,6 +251,8 @@ def from_harness_error(err: BaseException) -> BaseException:
         return build_error(err.http_code or 0, None, str(err))
     if isinstance(err, TimeoutError):
         return SandboxTimeoutError(str(err))
+    if isinstance(err, TRANSPORT_ERRORS):
+        return transport_error(err)
     return closed_connection_error(err) or err
 
 

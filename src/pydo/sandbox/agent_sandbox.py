@@ -25,6 +25,8 @@ Two APIs, split by where you call from:
 import time
 from typing import Any, Callable, Mapping, Optional, Union
 
+from azure.core.exceptions import ServiceResponseError
+
 from pydo.agents.custom_models import HITLOutcome, ResolutionSource
 from pydo.agents.session import AgentEventType, AgentSession, RunResult
 
@@ -274,13 +276,19 @@ class AgentExec:
             user,
         )
         started = time.monotonic()
-        raw = via_harness(
-            self._session.exec,
-            *argv,
-            workdir=cwd,
-            timeout_seconds=seconds,
-            timeout=_agent.http_timeout(seconds),
-        )
+        try:
+            raw = via_harness(
+                self._session.exec,
+                *argv,
+                workdir=cwd,
+                timeout_seconds=seconds,
+                timeout=_agent.http_timeout(seconds),
+            )
+        except SandboxError as err:
+            if seconds and isinstance(err.__cause__, ServiceResponseError):
+                # the harness never answered within the command timeout
+                raise _exec.stalled_error() from err.__cause__
+            raise
         return _agent.exec_result(raw, started)
 
     def stream(self, *args: Any, **options: Any) -> Any:

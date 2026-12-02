@@ -30,6 +30,7 @@ from pydo.aio.sandbox import (
     Sandbox,
     SandboxClient,
     SandboxError,
+    SandboxTimeoutError,
     StateError,
     Trigger,
     UnsupportedError,
@@ -748,3 +749,31 @@ async def test_the_client_binds_the_connection_for_every_form(monkeypatch, insta
     ]
     await bound.Sandbox.trigger("t", "p", agent=AGENT, cron="* * * * *")
     assert set(seen) == {("t", "https://x")}
+
+
+# -- no HTTP response from the harness ---------------------------------------
+
+
+async def test_mapped_exec_gives_up_when_the_harness_never_answers(install):
+    from azure.core.exceptions import ServiceResponseTimeoutError
+
+    client = install()
+    created = await Sandbox.create(agent=AGENT)
+    client.agents.sessions.failures["exec"] = ServiceResponseTimeoutError(
+        "Read timed out"
+    )
+    with pytest.raises(SandboxTimeoutError, match="may still be running"):
+        await created.exec("sleep 30", timeout=5)
+    call = [c for c in client.agents.sessions.calls if c[0] == "exec"][-1]
+    assert (call[2]["timeout_seconds"], call[2]["timeout"]) == (5, 20.0)
+
+
+async def test_harness_refused_host_is_a_sandbox_error(install):
+    from azure.core.exceptions import ServiceRequestError
+
+    client = install()
+    created = await Sandbox.create(agent=AGENT)
+    client.agents.sessions.failures["exec"] = ServiceRequestError("connection refused")
+    with pytest.raises(SandboxError, match="connection refused") as err:
+        await created.exec("true", timeout=5)
+    assert "may still be running" not in str(err.value)

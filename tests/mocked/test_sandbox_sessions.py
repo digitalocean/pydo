@@ -909,3 +909,76 @@ def test_approval_request_reads_the_tool_and_command_from_the_payload():
         on_approval=lambda r: seen.append((r.id, r.tool, r.command)) or r.approve(),
     )
     assert seen == [("h2", "bash", "mkdir /workspace/x")]
+
+
+# -- no HTTP response from the harness ---------------------------------------
+
+
+def test_harness_errors_without_a_response_map_to_sandbox_errors():
+    from azure.core.exceptions import (
+        ServiceRequestError,
+        ServiceResponseError,
+        ServiceResponseTimeoutError,
+    )
+
+    refused = from_harness_error(ServiceRequestError("connection refused"))
+    assert type(refused) is SandboxError and "connection refused" in str(refused)
+    assert type(from_harness_error(ServiceResponseError("reset"))) is SandboxError
+    assert isinstance(
+        from_harness_error(ServiceResponseTimeoutError("Read timed out")),
+        SandboxTimeoutError,
+    )
+
+
+def test_get_session_on_a_refused_host_is_a_sandbox_error():
+    with pytest.raises(SandboxError) as err:
+        Sandbox.get_session("ses-1", token="t", api_url="https://127.0.0.1:1")
+    assert type(err.value).__module__.startswith("pydo.sandbox")
+
+
+def test_agent_run_with_a_dead_harness_is_a_sandbox_error(box, monkeypatch):
+    from azure.core.exceptions import ServiceRequestError
+
+    def refuse(*_a, **_k):
+        raise ServiceRequestError("connection refused")
+
+    monkeypatch.setattr(box._session, "run_streamed", refuse)
+    with pytest.raises(SandboxError, match="connection refused"):
+        box.agent.run("hi")
+
+
+def test_mapped_exec_timeout_uses_a_read_timeout_of_n_plus_15(box, monkeypatch):
+    seen = {}
+
+    def fake_exec(*_argv, **kwargs):
+        seen.update(kwargs)
+        return {"exit_code": 0, "stdout": "", "stderr": ""}
+
+    monkeypatch.setattr(box._session, "exec", fake_exec)
+    box.exec("true", timeout=5)
+    assert (seen["timeout_seconds"], seen["timeout"]) == (5, 20.0)
+
+
+def test_mapped_exec_gives_up_when_the_harness_never_answers(box, monkeypatch):
+    from azure.core.exceptions import ServiceResponseTimeoutError
+
+    def hang(*_argv, **_kwargs):
+        raise ServiceResponseTimeoutError("Read timed out")
+
+    monkeypatch.setattr(box._session, "exec", hang)
+    with pytest.raises(SandboxTimeoutError, match="may still be running"):
+        box.exec("sleep 30", timeout=5)
+    with pytest.raises(SandboxTimeoutError, match="timed out"):
+        box.exec("sleep 30")  # no command timeout: a plain transport timeout
+
+
+def test_mapped_exec_on_a_refused_host_is_a_sandbox_error(box, monkeypatch):
+    from azure.core.exceptions import ServiceRequestError
+
+    def refuse(*_argv, **_kwargs):
+        raise ServiceRequestError("connection refused")
+
+    monkeypatch.setattr(box._session, "exec", refuse)
+    with pytest.raises(SandboxError) as err:
+        box.exec("true", timeout=5)
+    assert "may still be running" not in str(err.value)
