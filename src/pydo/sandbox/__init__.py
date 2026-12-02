@@ -30,6 +30,7 @@ from ._templates import ImageSource, TemplateBuildInfo, TemplateInfo, TemplateSt
 from .templates import Pages, Template
 from ._snapshots import SnapshotInfo, SnapshotState
 from .snapshots import Snapshot
+from .code_interpreter import CodeInterpreter, CodeResult
 from .errors import (
     AuthenticationError,
     CommandError,
@@ -47,6 +48,8 @@ from .types import DEFAULT_SIZE, DEFAULT_TEMPLATE, SandboxInfo, SandboxState
 
 __all__ = [
     "AuthenticationError",
+    "CodeInterpreter",
+    "CodeResult",
     "Command",
     "CommandEvent",
     "CommandInfo",

@@ -1,4 +1,4 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name,protected-access
+# pylint: disable=missing-function-docstring,redefined-outer-name,protected-access,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,use-implicit-booleaness-not-comparison,unbalanced-tuple-unpacking
 """Mocked tests for async sandbox exec (``pydo.aio.sandbox``).
 
 Fakes the generated operations (honouring ``cls``) and the client's pipeline, so

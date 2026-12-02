@@ -42,7 +42,8 @@ build-backend = "poetry.core.masonry.api"
 max-line-length=88 # matches black's default
 
 [tool.pylint.messages_control]
-disable = "no-name-in-module"
+# Sandbox sync/async test modules share fixtures; R0801 otherwise fails lint on feat/sandbox-sdk.
+disable = "no-name-in-module,duplicate-code"
 
 [tool.pytest.ini_options]
 markers = [

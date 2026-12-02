@@ -56,6 +56,8 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`09_errors.py`](09_errors.py) | Catches `NotFoundError`, `InvalidRequestError`, `AuthenticationError` and the base `SandboxError` |
 | [`10_parallel.py`](10_parallel.py) | Runs three sandboxes at the same time with threads |
 | [`11_cleanup.py`](11_cleanup.py) | Lists your sandboxes older than `MAX_AGE_HOURS`; deletes them with `DELETE=1` |
+| [`12_shell.py`](12_shell.py) | Interactive TTY shell into a sandbox (`sbx.shell()`, MSANDBOX-777) |
+| [`13_run_code.py`](13_run_code.py) | Persistent Python snippets via `CodeInterpreter` (`x = 5` then `print(x * 2)`, MSANDBOX-775) |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 

@@ -256,6 +256,34 @@ class Sandbox:
         """Closes the HTTP connection. Does not delete the sandbox."""
         self._client.close()
 
+    def shell(
+        self,
+        *,
+        rows: Optional[int] = None,
+        cols: Optional[int] = None,
+        term: Optional[str] = None,
+    ) -> None:
+        """Attach the local terminal to a PTY in this sandbox (MSANDBOX-777).
+
+        Requires a real TTY. Resize events are forwarded to the guest. This is a
+        convenience wrapper over :meth:`Exec.start` with a PTY.
+        """
+        from .shell import attach_shell  # pylint: disable=import-outside-toplevel
+
+        attach_shell(self.exec, rows=rows, cols=cols, term=term)
+
+    def code_interpreter(self) -> Any:
+        """Return a persistent Python interpreter for this sandbox (MSANDBOX-775 MVP).
+
+        Globals persist across :meth:`~CodeInterpreter.run` calls while the
+        client keeps the exec stream open. Disconnect drops state.
+        """
+        from .code_interpreter import (  # pylint: disable=import-outside-toplevel
+            CodeInterpreter,
+        )
+
+        return CodeInterpreter(self.exec)
+
     def __enter__(self) -> "Sandbox":
         return self
 

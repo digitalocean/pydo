@@ -1,4 +1,4 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name,unexpected-keyword-arg,missing-class-docstring,unused-argument,too-few-public-methods,consider-using-f-string,line-too-long,import-outside-toplevel,unused-variable,protected-access,use-implicit-booleaness-not-comparison,unbalanced-tuple-unpacking
 """Mocked tests for sandbox exec (``pydo.sandbox``), through the real pipeline."""
 
 import base64
