@@ -56,6 +56,11 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`09_errors.py`](09_errors.py) | Catches `NotFoundError`, `InvalidRequestError`, `AuthenticationError` and the base `SandboxError` |
 | [`10_parallel.py`](10_parallel.py) | Runs three sandboxes at the same time with threads |
 | [`11_cleanup.py`](11_cleanup.py) | Lists your sandboxes older than `MAX_AGE_HOURS`; deletes them with `DELETE=1` |
+| [`12_commands.py`](12_commands.py) | Background commands: start, list, attach by pid, signal, wait |
+| [`13_pty.py`](13_pty.py) | An interactive terminal: write a command line, read output, resize |
+| [`14_archive.py`](14_archive.py) | Uploads a tar into a directory and downloads a directory as a tar |
+| [`15_network.py`](15_network.py) | No-internet sandbox vs default, and secrets through `env_vars` |
+| [`16_client.py`](16_client.py) | `SandboxClient` with an explicit token and API address |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -140,14 +145,14 @@ Try this: write a file with `exec`, pause and resume, and read it back.
 ## 6. Files
 
 ```python
-sbx.files.make_dir("/tmp/demo")
-sbx.files.write("/tmp/demo/hello.txt", "hello files\n")
-sbx.files.read_text("/tmp/demo/hello.txt")
-sbx.files.list("/tmp/demo"); sbx.files.exists(path)
+sbx.files.make_dir("/workspace/demo")
+sbx.files.write("/workspace/demo/hello.txt", "hello files\n")
+sbx.files.read_text("/workspace/demo/hello.txt")
+sbx.files.list("/workspace/demo"); sbx.files.exists(path)
 sbx.files.move(src, dst); sbx.files.remove(path)
 ```
 
-On the test API every files call fails (see below). The script catches `ConflictError` and `NotFoundError`, prints "the files API is not available on this template yet", then does the job through `exec`: it writes with `echo <base64> | base64 -d > path` and reads with `cat`. It exits 0 either way.
+Files calls work for paths under `/workspace` only. If the API does not answer (older test builds), the script catches `ConflictError` and `NotFoundError`, prints "the files API is not available on this template yet", then does the job through `exec` (base64 and `cat`). Otherwise expect each call to succeed and `files API works`. It exits 0 either way.
 
 Try this: copy the two fallback helpers into your own code until the files API works.
 
@@ -179,6 +184,8 @@ template.delete()
 ```
 
 `Template.list` shows only your custom templates; the built-in `coding-base` is not listed. Without `TEMPLATE_IMAGE` the script lists and exits 0. With it, the script builds, uses and deletes a template, which can take a few minutes.
+
+With `TEMPLATE_IMAGE` the script also gets the template by id (`Template.get`), lists its builds (`template.builds()`), reads one (`template.build(build_id)`: status, error, image) and calls `template.update(source_oci_ref=...)`, which starts a second build you wait for. The API gives no build log text, only the status and an error when a build fails. This SDK has no `Image` helpers; a template is built from an OCI reference.
 
 Try this: `TEMPLATE_IMAGE=<registry/repository:tag> python examples/sandbox/08_templates.py`
 
@@ -224,18 +231,85 @@ The script lists sandboxes older than `MAX_AGE_HOURS` (default 1) and does nothi
 
 Try this: `MAX_AGE_HOURS=24 python examples/sandbox/11_cleanup.py`
 
+## 12. Commands
+
+```python
+server = sbx.commands.start("bash", args=["-lc", "while true; do echo tick; sleep 1; done"])
+sbx.commands.list()                       # [CommandInfo(pid, cmd, cwd)]
+handle = sbx.commands.connect(server.pid) # a handle by pid, no request
+for event in handle.stream(): ...         # stdout events; leave the loop to disconnect
+handle.kill("SIGTERM")                    # or "SIGKILL"
+sbx.commands.start("bash", args=["-lc", "sleep 2; exit 3"]).wait()
+```
+
+`start` returns as soon as the command runs, and it keeps running. `stream` and `wait` read its output; `kill` sends a signal (`SIGTERM` or `SIGKILL`). Expect a pid, the command in the list, two `tick` lines, `still there: False` after the signal, then `done` with exit code 3.
+
+Two backend limits shape the script: output can only be read while a command runs, so `commands.run` on a command that exits at once can fail with `NotFoundError` (use `sbx.exec` for those; the `sleep` keeps the short command alive); and stdin on commands answers 404 (use `sbx.exec.start`, example 4).
+
+Try this: start `python3 -m http.server 8000` and call `sbx.commands.list()`.
+
+## 13. PTY
+
+```python
+session = sbx.exec.start(pty={"rows": 24, "cols": 80})   # no command: default shell
+session.write_stdin("echo hello from a pty\n")
+session.resize(40, 120)                                  # rows, cols
+session.write_stdin("exit\n")
+for event in session: ...
+```
+
+A PTY gives you a real terminal: the prompt, the echo of what you type and the control codes come back as output (the script strips the codes). Expect the exec id, the echoed command and `hello from a pty`, `24 80` from `stty size`, `40 120` after the resize, and exit code 0.
+
+Try this: start `python3 -i` with `pty=True` as the command and talk to it.
+
+## 14. Archive
+
+```python
+sbx.files.write_archive("/workspace/project", tar_bytes)   # extract a tar into a directory
+tar_bytes = sbx.files.read_archive("/workspace/project")   # a directory as a tar
+```
+
+Build the tar with `tarfile` and `io.BytesIO`. Paths must be under `/workspace`, and an archive is limited to 50 MiB. `read_archive` takes a directory, not a single file (the API answers 422 for a file; use `files.read`). Expect three files listed, the Python file running, and the downloaded tar listing `project/...` names.
+
+Try this: upload a tarball of your own project and run its tests with `exec`.
+
+## 15. Network
+
+```python
+Sandbox.create(allow_internet_access=False)   # outbound requests fail, exec still works
+Sandbox.create(env_vars={"API_KEY": "..."})   # a secret, readable only inside
+```
+
+`allow_internet_access=False` limits egress to the platform file-transfer host, so `curl` fails while `exec` works. Bare sandboxes accept only this on/off choice; host allow lists need an agent sandbox. `env_vars` values are secrets: the API never returns them, so `get_info()` does not show them. This SDK has no separate `egress` or `secrets` option. Expect `blocked`, `reachable`, then `API_KEY=s3cr3t-value` and `False`.
+
+Try this: set `env_vars` on a sandbox and run `env | grep API_KEY` in it.
+
+## 16. Client
+
+```python
+client = SandboxClient(token=os.environ["DIGITALOCEAN_ACCESS_TOKEN"],
+                       api_url=os.environ.get("DIGITALOCEAN_API_URL"))
+sbx = client.Sandbox.create()
+client.Sandbox.get(sbx.sandbox_id); client.Sandbox.list(); client.Sandbox.kill(sbx.sandbox_id)
+Sandbox.get(sbx.sandbox_id, token="other")   # a per-call token overrides the environment
+```
+
+The client holds the token and API address, so you can use several accounts, or read them from a secret store. It also has `Template` and `Snapshot`. Its methods take no `token=`; call the class (`Sandbox.get(..., token=...)`) to override for one call. Expect the sandbox created, fetched, listed, an `AuthenticationError` for the bad token, and `NotFoundError` after the delete.
+
+Try this: create two clients with different tokens and list each one's sandboxes.
+
 ## What works today / known issues
 
-Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/kill`; snapshot create, wait, get, delete; template list, create, wait, delete.
+Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `write_archive` and `read_archive`; snapshot create, wait, get, delete; template list, create, wait, delete.
 
 Known issues, which the examples handle:
 
 | Area | What happens | Workaround |
 | --- | --- | --- |
-| `sbx.files.upload` / `download` (`write`, `read`) | `NotFoundError` (404) | Write and read through `exec` and base64 (example 6) |
-| Other `sbx.files.*` calls | `ConflictError` (409): "template image does not support file system operations" | Same |
+| `sbx.files.*` | Work on the current test API, for paths under `/workspace` only; elsewhere they fail. Older builds answered 404 or 409 | Use `/workspace/...`; example 6 falls back to `exec` and base64 if the API does not answer |
 | `Snapshot.list` | `NotFoundError` (404) | Keep the snapshot ids you create |
-| PTY: `exec.start(pty=...)` | `InvalidRequestError` | Use `exec` without a PTY |
+| `sbx.exec` timeout | The gateway answers 504 after about 10 seconds of silence | Use `sbx.commands` for long jobs (example 12) |
+| `sbx.files.read_archive` | A single file gives 422 | Use `read` for a file (example 14) |
 | `sbx.commands` stdin | 404 | Use `sbx.exec.start` for stdin (example 4) |
 | `sbx.commands.run` | Fails for commands that exit at once | Use `sbx.exec` |
 
