@@ -25,6 +25,7 @@ from pydo.agents.custom_models import SessionStatus
 from pydo.agents.session import AgentSession
 
 from . import _agent
+from . import _exec as _e
 from . import types as _t
 from ._agent import Agent, Manifest, WebhookTrigger
 from ._connection import resolve
@@ -698,6 +699,38 @@ class Sandbox:
     def close(self) -> None:
         """Closes the HTTP connection. Does not delete the sandbox."""
         self._client.close()
+
+    def shell(
+        self,
+        argv: Optional[_e.Command] = None,
+        *,
+        cwd: Optional[str] = None,
+        env: Optional[Mapping[str, str]] = None,
+        timeout: Any = None,
+        rows: Optional[int] = None,
+        cols: Optional[int] = None,
+        term: Optional[str] = None,
+    ) -> int:
+        """Opens an interactive shell on your terminal and returns its exit code.
+
+        Needs a real terminal on stdin. With no ``argv`` you get the guest's
+        default shell. The local window size is sent at the start and on every
+        resize; ``rows``, ``cols`` and ``term`` override the detected values.
+        A non-zero exit is returned, not raised. Sync only: there is no
+        ``pydo.aio`` version.
+        """
+        from .shell import attach_shell  # pylint: disable=import-outside-toplevel
+
+        return attach_shell(
+            self.exec,
+            argv=argv,
+            cwd=cwd,
+            env=env,
+            timeout=timeout,
+            rows=rows,
+            cols=cols,
+            term=term,
+        )
 
     def __enter__(self) -> "Sandbox":
         return self
