@@ -32,8 +32,11 @@ with Sandbox.create() as sbx:
         try:
             names = [s.name for s in Snapshot.list(sandbox_id=sbx.sandbox_id)]
             print("list    :", names)
-        except NotFoundError:
+        except NotFoundError as err:
             # Known on the internal test API: listing answers 404.
-            print("list    : snapshot list is not available yet")
+            print(
+                "list    : snapshot list is not available yet",
+                f"(request_id={err.request_id})",
+            )
     finally:
         print("deleted :", snap.delete())  # always delete; snapshots cost storage

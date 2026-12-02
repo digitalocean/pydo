@@ -35,5 +35,5 @@ with Sandbox.create() as sbx:
 
 try:
     Sandbox.get(sandbox_id)
-except NotFoundError:
-    print("deleted   :", sandbox_id, "is gone")
+except NotFoundError as err:
+    print("deleted   :", sandbox_id, "is gone", f"(request_id={err.request_id})")

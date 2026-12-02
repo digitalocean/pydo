@@ -41,7 +41,7 @@ with Sandbox.create() as sbx:
         # Known on the internal test API: upload and download answer 404 and the
         # other calls answer 409 "template image does not support file system operations".
         print(
-            f"the files API is not available on this template yet ({type(err).__name__}: {err.message})"
+            f"the files API is not available on this template yet ({type(err).__name__}: {err.message}, request_id={err.request_id})"
         )
         print("-- fallback: exec + base64")
         sbx.exec("mkdir -p /workspace/demo", check=True)
