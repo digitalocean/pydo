@@ -6,7 +6,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from .errors import SandboxError
 
@@ -34,6 +34,29 @@ class SandboxInfo:
     state: SandboxState
     size_slug: Optional[str] = None
     created_at: Optional[datetime] = None
+    #: The snapshot the sandbox was started from, if any.
+    restored_from_snapshot_id: Optional[str] = None
+    #: The persistent workspace attached to the sandbox, if any.
+    workspace_id: Optional[str] = None
+
+
+@dataclass
+class ForkError:
+    """Why one fork did not start."""
+
+    id: str
+    message: str
+
+
+@dataclass
+class ForkResult:
+    """The outcome of one fork: a started ``sandbox``, or the ``error`` that stopped it."""
+
+    sandbox: Optional[Any] = None
+    error: Optional[ForkError] = None
+    #: The snapshot the fork started from. You own it and it counts against your
+    #: snapshot quota: delete it when you no longer need it.
+    snapshot_id: Optional[str] = None
 
 
 def to_info(body: Any) -> SandboxInfo:
@@ -50,6 +73,8 @@ def to_info(body: Any) -> SandboxInfo:
         state=raw.get("state") or "SANDBOX_STATE_UNSPECIFIED",
         size_slug=raw.get("size_slug"),
         created_at=_parse_time(created) if created else None,
+        restored_from_snapshot_id=raw.get("restored_from_snapshot_id"),
+        workspace_id=raw.get("workspace_id"),
     )
 
 
@@ -67,6 +92,7 @@ def create_body(
     env_vars: Optional[Mapping[str, str]],
     restore_from_snapshot_id: Optional[str] = None,
     network: Optional[Mapping[str, Any]] = None,
+    mounts: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> dict:
     """Validates create arguments and builds the request body."""
     restore = restore_from_snapshot_id
@@ -93,7 +119,45 @@ def create_body(
         body["restore_from_snapshot_id"] = restore
     if network is not None:
         body["network"] = _network_body(network, allow_internet_access)
+    if mounts:
+        if restore is not None:
+            raise SandboxError(
+                "Sandbox.create: `mounts` cannot be combined with `restore_from_snapshot_id`"
+            )
+        body["mounts"] = _mounts_body(mounts)
     return body
+
+
+_MOUNT_KEYS = ("path", "bucket", "endpoint", "access_key", "secret_key")
+_MOUNT_OPTIONAL = ("prefix", "read_only")
+
+
+def _mounts_body(mounts: Sequence[Mapping[str, Any]]) -> list:
+    if len(mounts) > 8:
+        raise SandboxError("Sandbox.create: at most 8 `mounts`")
+    out = []
+    for i, m in enumerate(mounts):
+        where = "Sandbox.create: mounts[%d]" % i
+        unknown = [k for k in m if k not in _MOUNT_KEYS + _MOUNT_OPTIONAL]
+        if unknown:
+            raise SandboxError(
+                "%s: unsupported key %s (use %s)"
+                % (where, unknown[0], ", ".join(_MOUNT_KEYS + _MOUNT_OPTIONAL))
+            )
+        missing = [k for k in _MOUNT_KEYS if not m.get(k)]
+        if missing:
+            raise SandboxError("%s: `%s` is required" % (where, missing[0]))
+        path = str(m["path"])
+        if not path.startswith("/workspace/") or ".." in path:
+            raise SandboxError(
+                "%s: `path` must be a plain absolute path below /workspace" % where
+            )
+        if "/" in str(m["bucket"]):
+            raise SandboxError("%s: `bucket` must be a bucket name only" % where)
+        if not str(m["endpoint"]).startswith("https://"):
+            raise SandboxError("%s: `endpoint` must be an https:// URL" % where)
+        out.append({k: m[k] for k in _MOUNT_KEYS + _MOUNT_OPTIONAL if k in m})
+    return out
 
 
 _NETWORK_KEYS = ("allow_hosts", "allow_ips", "vpc_uuid", "subnet_uuid")

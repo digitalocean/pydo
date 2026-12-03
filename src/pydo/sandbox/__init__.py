@@ -43,7 +43,14 @@ from .errors import (
     ServiceError,
 )
 from .sandbox import Sandbox, SandboxPaginator
-from .types import DEFAULT_SIZE, DEFAULT_TEMPLATE, SandboxInfo, SandboxState
+from .types import (
+    DEFAULT_SIZE,
+    DEFAULT_TEMPLATE,
+    ForkError,
+    ForkResult,
+    SandboxInfo,
+    SandboxState,
+)
 
 __all__ = [
     "AuthenticationError",
@@ -56,6 +63,8 @@ __all__ = [
     "ExecEvent",
     "ExecResult",
     "ExecSession",
+    "ForkError",
+    "ForkResult",
     "FileEntry",
     "FileType",
     "Files",

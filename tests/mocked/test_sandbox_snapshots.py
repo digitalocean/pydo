@@ -155,7 +155,7 @@ def test_get_raises_a_typed_error_for_an_unknown_snapshot(rsps):
 
 
 def test_delete_by_id_and_on_the_instance(rsps):
-    rsps.add(responses.DELETE, BASE + "/s-1", json={})
+    rsps.add(responses.DELETE, BASE + "/s-1", status=204)
     assert Snapshot.delete("s-1", **CONN) is True
     rsps.add(
         responses.DELETE,
@@ -244,7 +244,7 @@ def test_sandbox_client_binds_the_token(rsps):
     rsps.add(responses.GET, BASE + "/s-1", json={"snapshot": snap()})
     assert client.Snapshot.get("s-1").snapshot_id == "s-1"
     assert rsps.calls[0].request.headers["Authorization"] == "Bearer test-token"
-    rsps.add(responses.DELETE, BASE + "/s-1", json={})
+    rsps.add(responses.DELETE, BASE + "/s-1", status=204)
     assert client.Snapshot.delete("s-1") is True
     rsps.add(responses.GET, BASE, json={"snapshots": [snap()]})
     assert [s.snapshot_id for s in client.Snapshot.list(sandbox_id="sb-1")] == ["s-1"]

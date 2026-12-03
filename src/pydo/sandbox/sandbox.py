@@ -19,7 +19,7 @@ match the rest of pydo.
 """
 
 import time
-from typing import Any, Iterator, List, Mapping, Optional
+from typing import Any, Iterator, List, Mapping, Optional, Sequence
 
 from . import _exec as _e
 from . import types as _t
@@ -32,14 +32,25 @@ from .files import Files
 from . import _snapshots as _snap
 from .errors import NotFoundError, SandboxError, SandboxTimeoutError
 from .snapshots import Snapshot, _create as _create_snapshot
-from .types import SandboxInfo, SandboxState, create_body, require_id, to_info
+from .types import (
+    ForkError,
+    ForkResult,
+    SandboxInfo,
+    SandboxState,
+    create_body,
+    require_id,
+    to_info,
+)
 
 
 def _make_client(token: Optional[str], api_url: Optional[str]) -> Any:
     from pydo import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
-    return Client(resolved, endpoint=url)
+    client = Client(resolved, endpoint=url)
+    # Kept so a fork can open its own connection: it must outlive this one.
+    client._sandbox_conn = (resolved, url)
+    return client
 
 
 class Sandbox:
@@ -88,6 +99,7 @@ class Sandbox:
         env_vars: Optional[Mapping[str, str]] = None,
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
+        mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
@@ -105,6 +117,12 @@ class Sandbox:
             ``api.github.com`` or ``*.example.com``), ``allow_ips`` (exact addresses),
             ``vpc_uuid`` and ``subnet_uuid``. At least one of the first three is
             required and it cannot be combined with ``allow_internet_access=False``.
+        :keyword mounts: Spaces or S3 buckets mounted with FUSE before create returns.
+            A list of up to 8 mappings with ``path`` (a plain absolute path below
+            ``/workspace``), ``bucket`` (the name only), ``endpoint`` (an ``https://``
+            URL), ``access_key`` and ``secret_key``, and optionally ``prefix`` and
+            ``read_only``. The keys are used for the mount only and are never
+            returned. Cannot be combined with ``restore_from_snapshot_id``.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``.
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
@@ -116,6 +134,7 @@ class Sandbox:
             env_vars,
             restore_from_snapshot_id,
             network,
+            mounts,
         )
         client = _make_client(token, api_url)
         try:
@@ -188,6 +207,74 @@ class Sandbox:
     def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""
         return self.get_info().state == _t.RUNNING
+
+    def rollback(self, snapshot_id: str) -> SandboxInfo:
+        """Restores this sandbox to one of its own ``COMPLETE`` snapshots.
+
+        It keeps its id and is running when this returns. Running commands end
+        and in-flight file transfers are cancelled. A sandbox with a workspace
+        cannot be rolled back.
+        """
+        if not snapshot_id or not str(snapshot_id).strip():
+            raise SandboxError("Sandbox.rollback: `snapshot_id` is required")
+        self.info = to_info(
+            _call(
+                self._client.sandboxes.post_rollback,
+                self.sandbox_id,
+                {"snapshot_id": snapshot_id},
+            )
+        )
+        return self.info
+
+    def fork(self, count: int = 1) -> List[ForkResult]:
+        """Starts ``count`` (1 to 4, default 1) new sandboxes from the current state of this one.
+
+        The source must be running or paused. The results come back in order:
+        check each ``error``, because one fork can fail while the others start.
+        Every fork starts from one snapshot that you own: delete it when you no
+        longer need it, it counts against your snapshot quota. A retry creates
+        new forks. Each started fork has its own connection, so it outlives this
+        sandbox's.
+        """
+        if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 4:
+            raise SandboxError(
+                "Sandbox.fork: `count` must be a whole number from 1 to 4"
+            )
+        body = _call(
+            self._client.sandboxes.post_fork, self.sandbox_id, {"count": count}
+        )
+        conn = getattr(self._client, "_sandbox_conn", None)
+        results: List[ForkResult] = []
+        for entry in (body or {}).get("forks") or []:
+            raw = entry.get("sandbox")
+            if raw and raw.get("sandbox_id"):
+                info = to_info(
+                    {
+                        "sandbox": {
+                            **raw,
+                            "template": self.info.template,
+                            "restored_from_snapshot_id": raw.get("snapshot_id"),
+                        }
+                    }
+                )
+                client = _make_client(*conn) if conn else self._client
+                results.append(
+                    ForkResult(
+                        sandbox=Sandbox(client, info),
+                        snapshot_id=raw.get("snapshot_id"),
+                    )
+                )
+            else:
+                err = entry.get("error") or {}
+                results.append(
+                    ForkResult(
+                        error=ForkError(
+                            err.get("id") or "unknown",
+                            err.get("message") or "the fork did not start",
+                        )
+                    )
+                )
+        return results
 
     def resume(self) -> SandboxInfo:
         """Resumes a paused sandbox."""

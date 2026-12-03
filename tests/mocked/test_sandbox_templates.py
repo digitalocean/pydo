@@ -106,7 +106,7 @@ def test_update_sends_only_what_changed(rsps):
 
 
 def test_delete_by_id_and_on_the_instance(rsps):
-    rsps.add(responses.DELETE, BASE + "/t-1", json={})
+    rsps.add(responses.DELETE, BASE + "/t-1", status=204)
     assert Template.delete("t-1", **CONN) is True
     rsps.add(
         responses.DELETE,

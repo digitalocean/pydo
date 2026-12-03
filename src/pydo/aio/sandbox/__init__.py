@@ -21,7 +21,14 @@ from pydo.sandbox.errors import (
     ServiceError,
 )
 from pydo.sandbox._commands import CommandEvent, CommandInfo, CommandResult
-from pydo.sandbox.types import DEFAULT_SIZE, DEFAULT_TEMPLATE, SandboxInfo, SandboxState
+from pydo.sandbox.types import (
+    DEFAULT_SIZE,
+    DEFAULT_TEMPLATE,
+    ForkError,
+    ForkResult,
+    SandboxInfo,
+    SandboxState,
+)
 
 from .client import SandboxClient
 from .commands import Command, Commands
@@ -76,6 +83,8 @@ __all__ = [
     "Sandbox",
     "SandboxClient",
     "SandboxError",
+    "ForkError",
+    "ForkResult",
     "SandboxInfo",
     "SandboxPaginator",
     "SandboxState",

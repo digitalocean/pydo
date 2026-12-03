@@ -121,6 +121,106 @@ def test_create_rejects_bad_restore_and_network_before_sending():
     assert len(responses.calls) == 0
 
 
+MOUNT = {
+    "path": "/workspace/data",
+    "bucket": "my-bucket",
+    "prefix": "data/2026",
+    "endpoint": "https://nyc3.digitaloceanspaces.com",
+    "access_key": "AK",
+    "secret_key": "SK",
+    "read_only": True,
+}
+
+
+@responses.activate
+def test_create_sends_mounts():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    Sandbox.create(mounts=[MOUNT], **CONN)
+    assert json.loads(responses.calls[0].request.body)["mounts"] == [MOUNT]
+
+
+@responses.activate
+def test_create_rejects_bad_mounts_before_sending():
+    ok = {k: v for k, v in MOUNT.items() if k != "read_only"}
+    for mounts, kwargs in [
+        ([{**ok, "path": "/data"}], {}),
+        ([{**ok, "path": "/workspace"}], {}),
+        ([{**ok, "bucket": "b/p"}], {}),
+        ([{**ok, "endpoint": "http://x"}], {}),
+        ([{**ok, "secret_key": ""}], {}),
+        ([{**ok, "color": "red"}], {}),
+        ([ok], {"restore_from_snapshot_id": "snap-1"}),
+        ([ok] * 9, {}),
+    ]:
+        with pytest.raises(SandboxError):
+            Sandbox.create(mounts=mounts, **kwargs, **CONN)
+    assert len(responses.calls) == 0
+
+
+@responses.activate
+def test_rollback_sends_the_snapshot_id_and_updates_info():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.POST,
+        API + "/v2/sandboxes/sb-1/rollback",
+        json={"sandbox": {**raw("sb-1"), "restored_from_snapshot_id": "snap-1"}},
+        status=200,
+    )
+    sb = Sandbox.create(**CONN)
+    info = sb.rollback("snap-1")
+    assert json.loads(responses.calls[1].request.body) == {"snapshot_id": "snap-1"}
+    assert info.restored_from_snapshot_id == "snap-1"
+    assert sb.info.restored_from_snapshot_id == "snap-1"
+    with pytest.raises(SandboxError):
+        sb.rollback(" ")
+
+
+@responses.activate
+def test_fork_returns_each_result_in_order():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.POST,
+        API + "/v2/sandboxes/sb-1/fork",
+        json={
+            "forks": [
+                {
+                    "sandbox": {
+                        "sandbox_id": "sb-2",
+                        "state": "SANDBOX_STATE_RUNNING",
+                        "size_slug": "mars-2vcpu-4gb",
+                        "created_at": "2026-11-20T12:00:00Z",
+                        "snapshot_id": "snap-9",
+                    }
+                },
+                {
+                    "error": {
+                        "id": "too_many_requests",
+                        "message": "The team is at its sandbox limit.",
+                    }
+                },
+            ]
+        },
+        status=201,
+    )
+    sb = Sandbox.create(**CONN)
+    forks = sb.fork(2)
+    assert json.loads(responses.calls[1].request.body) == {"count": 2}
+    assert [f.sandbox is not None for f in forks] == [True, False]
+    assert forks[0].sandbox.sandbox_id == "sb-2"
+    assert forks[0].sandbox.template == "coding-base"
+    assert forks[0].snapshot_id == "snap-9"
+    assert forks[1].error.id == "too_many_requests"
+    for bad in (0, 5, True, 1.5):
+        with pytest.raises(SandboxError):
+            sb.fork(bad)
+
+
 @responses.activate
 def test_create_defaults_the_template():
     responses.add(
@@ -172,13 +272,13 @@ def test_pause_resume_kill():
     )
     sb.resume()
     assert sb.state == "SANDBOX_STATE_RUNNING"
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", json={})
+    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
     assert sb.kill() is True
 
 
 @responses.activate
 def test_by_id_kill_and_pause_on_the_class():
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", json={})
+    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
     assert Sandbox.kill("sb-1", **CONN) is True
     responses.add(
         responses.POST,
@@ -305,7 +405,7 @@ def test_context_manager_kills_the_sandbox():
     responses.add(
         responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
     )
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", json={})
+    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
     with Sandbox.create(template="coding-base", **CONN):
         pass
     assert responses.calls[-1].request.method == "DELETE"
@@ -384,3 +484,29 @@ def test_a_missing_sandbox_package_only_breaks_sandbox():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     assert out.stdout.strip() == "True"
+
+
+@responses.activate
+def test_fork_defaults_to_one_copy():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.POST,
+        API + "/v2/sandboxes/sb-1/fork",
+        json={
+            "forks": [
+                {
+                    "sandbox": {
+                        "sandbox_id": "sb-2",
+                        "state": "SANDBOX_STATE_RUNNING",
+                        "snapshot_id": "snap-9",
+                    }
+                }
+            ]
+        },
+        status=201,
+    )
+    sb = Sandbox.create(**CONN)
+    assert len(sb.fork()) == 1
+    assert json.loads(responses.calls[1].request.body) == {"count": 1}
