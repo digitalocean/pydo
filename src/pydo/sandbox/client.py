@@ -16,8 +16,13 @@ from .types import SandboxInfo, SandboxState
 class _BoundSandbox:
     """``Sandbox`` with the client's token and API origin filled in."""
 
-    def __init__(self, token: Optional[str], api_url: Optional[str]) -> None:
-        self._conn = {"token": token, "api_url": api_url}
+    def __init__(
+        self,
+        token: Optional[str],
+        api_url: Optional[str],
+        region: Optional[str] = None,
+    ) -> None:
+        self._conn = {"token": token, "api_url": api_url, "region": region}
 
     def create(
         self,
@@ -159,9 +164,13 @@ class SandboxClient:
     """
 
     def __init__(
-        self, *, token: Optional[str] = None, api_url: Optional[str] = None
+        self,
+        *,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> None:
-        self.Sandbox = _BoundSandbox(token, api_url)  # pylint: disable=invalid-name
+        self.Sandbox = _BoundSandbox(token, api_url, region)  # pylint: disable=invalid-name
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name
         self.Workspace = _BoundWorkspace(token, api_url)  # pylint: disable=invalid-name

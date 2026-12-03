@@ -18,13 +18,16 @@ Hand-written; preserved across ``make generate``. The async twin of
 
 import asyncio
 import time
+from datetime import datetime
 from typing import Any, AsyncIterator, List, Mapping, Optional, Sequence
 
+from pydo.sandbox import _metrics as _m
 from pydo.sandbox import _snapshots as _snap
 from pydo.sandbox import types as _t
 from pydo.sandbox._connection import resolve
 from pydo.sandbox._hybrid import by_id_or_self
 from pydo.sandbox.sandbox import note_kill_failure
+from pydo.sandbox._metrics import Metric
 
 from ._transport import call as _call
 from .commands import Commands
@@ -43,13 +46,18 @@ from pydo.sandbox.types import (
 )
 
 
-def _make_client(token: Optional[str], api_url: Optional[str]) -> Any:
+def _make_client(
+    token: Optional[str],
+    api_url: Optional[str],
+    region: Optional[str] = None,
+) -> Any:
     from pydo.aio import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
     client = Client(resolved, endpoint=url)
     # Kept so a fork can open its own connection: it must outlive this one.
-    client._sandbox_conn = (resolved, url)
+    client._sandbox_conn = (resolved, url, region)
+    client._sandbox_region = region
     return client
 
 
@@ -101,6 +109,7 @@ class Sandbox:
         workspace_id: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Creates a sandbox. Returns once it is running. See :meth:`pydo.sandbox.Sandbox.create`."""
         body = create_body(
@@ -113,7 +122,7 @@ class Sandbox:
             mounts,
             workspace_id,
         )
-        client = _make_client(token, api_url)
+        client = _make_client(token, api_url, region)
         try:
             return cls(client, to_info(await _call(client.sandboxes.create, body)))
         except BaseException:
@@ -127,9 +136,10 @@ class Sandbox:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Fetches a sandbox by id."""
-        client = _make_client(token, api_url)
+        client = _make_client(token, api_url, region)
         try:
             return cls(
                 client,
@@ -146,9 +156,10 @@ class Sandbox:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Fetches a sandbox by id and resumes it if it is paused."""
-        sandbox = await cls.get(sandbox_id, token=token, api_url=api_url)
+        sandbox = await cls.get(sandbox_id, token=token, api_url=api_url, region=region)
         if sandbox.state == _t.PAUSED:
             await sandbox.resume()
         return sandbox
@@ -175,6 +186,28 @@ class Sandbox:
         """Reads the sandbox again."""
         self.info = to_info(await _call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
+
+    async def get_metrics(
+        self,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+        region: Optional[str] = None,
+    ) -> List[Metric]:
+        """Returns E2B-shaped host metrics from Insights PromQL.
+
+        Runs the sync Insights queries in a worker thread.
+        """
+        return await asyncio.to_thread(
+            _m.get_metrics,
+            self._client,
+            self.sandbox_id,
+            start=start,
+            end=end,
+            step=step,
+            region=region if region is not None else getattr(self._client, "_sandbox_region", None),
+        )
 
     async def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""

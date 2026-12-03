@@ -20,12 +20,15 @@ match the rest of pydo.
 
 import logging
 import time
+from datetime import datetime
 from typing import Any, Iterator, List, Mapping, Optional, Sequence
 
 from . import _exec as _e
+from . import _metrics as _m
 from . import types as _t
 from ._connection import resolve
 from ._hybrid import by_id_or_self
+from ._metrics import Metric
 from ._transport import call as _call
 from .commands import Commands
 from .exec import Exec
@@ -44,13 +47,18 @@ from .types import (
 )
 
 
-def _make_client(token: Optional[str], api_url: Optional[str]) -> Any:
+def _make_client(
+    token: Optional[str],
+    api_url: Optional[str],
+    region: Optional[str] = None,
+) -> Any:
     from pydo import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
     client = Client(resolved, endpoint=url)
     # Kept so a fork can open its own connection: it must outlive this one.
-    client._sandbox_conn = (resolved, url)
+    client._sandbox_conn = (resolved, url, region)
+    client._sandbox_region = region
     return client
 
 
@@ -72,6 +80,7 @@ class Sandbox:
         self.files = Files(client, info.sandbox_id)
         #: Run processes in this sandbox and stream their output, with stdin and PTY.
         self.exec = Exec(client, info.sandbox_id)
+        self._region = getattr(client, "_sandbox_region", None)
 
     def __repr__(self) -> str:
         return "Sandbox(sandbox_id=%r, state=%r)" % (self.sandbox_id, self.state)
@@ -104,6 +113,7 @@ class Sandbox:
         workspace_id: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Creates a sandbox. Returns once it is running.
 
@@ -131,6 +141,8 @@ class Sandbox:
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``.
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
+        :keyword region: Insights cell for :meth:`get_metrics`. Defaults to
+            ``DIGITALOCEAN_INSIGHTS_REGION``, then ``ric1``.
         """
         body = create_body(
             template,
@@ -142,7 +154,7 @@ class Sandbox:
             mounts,
             workspace_id,
         )
-        client = _make_client(token, api_url)
+        client = _make_client(token, api_url, region)
         try:
             return cls(client, to_info(_call(client.sandboxes.create, body)))
         except BaseException:
@@ -156,9 +168,10 @@ class Sandbox:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Fetches a sandbox by id."""
-        client = _make_client(token, api_url)
+        client = _make_client(token, api_url, region)
         try:
             return cls(
                 client, to_info(_call(client.sandboxes.get, require_id(sandbox_id)))
@@ -174,9 +187,10 @@ class Sandbox:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Fetches a sandbox by id and resumes it if it is paused."""
-        sandbox = cls.get(sandbox_id, token=token, api_url=api_url)
+        sandbox = cls.get(sandbox_id, token=token, api_url=api_url, region=region)
         if sandbox.state == _t.PAUSED:
             sandbox.resume()
         return sandbox
@@ -190,6 +204,7 @@ class Sandbox:
         next_token: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "SandboxPaginator":
         """Lists the team's sandboxes.
 
@@ -197,7 +212,7 @@ class Sandbox:
         :meth:`SandboxPaginator.next_items` for one page at a time.
         """
         return SandboxPaginator(
-            _make_client(token, api_url),
+            _make_client(token, api_url, region),
             state=state,
             limit=limit,
             next_token=next_token,
@@ -209,6 +224,29 @@ class Sandbox:
         """Reads the sandbox again."""
         self.info = to_info(_call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
+
+    def get_metrics(
+        self,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+        region: Optional[str] = None,
+    ) -> List[Metric]:
+        """Returns E2B-shaped host metrics from Insights PromQL.
+
+        The token needs ``insights:read`` or ``monitoring:read``. ``region``
+        defaults to the value passed at create/get, then
+        ``DIGITALOCEAN_INSIGHTS_REGION``, then ``ric1``.
+        """
+        return _m.get_metrics(
+            self._client,
+            self.sandbox_id,
+            start=start,
+            end=end,
+            step=step,
+            region=region if region is not None else self._region,
+        )
 
     def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""
@@ -263,7 +301,10 @@ class Sandbox:
                         }
                     }
                 )
-                client = _make_client(*conn) if conn else self._client
+                if conn:
+                    client = _make_client(*conn[:3]) if len(conn) >= 3 else _make_client(*conn[:2])
+                else:
+                    client = self._client
                 results.append(
                     ForkResult(
                         sandbox=Sandbox(client, info),
