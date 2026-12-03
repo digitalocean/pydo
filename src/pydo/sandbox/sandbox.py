@@ -150,6 +150,8 @@ class Sandbox:
         environment: Optional[str] = None,
         egress: Optional[Egress] = None,
         secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
+        restore_from_snapshot_id: Optional[str] = None,
+        network: Optional[Mapping[str, Any]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox": ...
@@ -181,6 +183,8 @@ class Sandbox:
         environment: Optional[str] = None,
         egress: Optional[Egress] = None,
         secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
+        restore_from_snapshot_id: Optional[str] = None,
+        network: Optional[Mapping[str, Any]] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
         name: Optional[str] = None,
@@ -204,6 +208,14 @@ class Sandbox:
         :keyword egress: ``"none"``, ``[]`` or ``"unrestricted"``. A bare sandbox has
             no host allowlist; an agent takes a host list or ``{"allow_hosts": [...], "allow_ips": [...]}``.
         :keyword secrets: Credentials as environment variables. A ``Secret`` bound to hosts is refused.
+        :keyword restore_from_snapshot_id: Start from a ``COMPLETE`` snapshot of your
+            team. ``size`` must match the snapshot's source sandbox (pass it if the
+            source did not use the default) and ``env_vars`` must be empty. Not on an agent sandbox.
+        :keyword network: Create-time egress: a mapping with ``allow_hosts`` (such as
+            ``api.github.com`` or ``*.example.com``), ``allow_ips`` (exact addresses),
+            ``vpc_uuid`` and ``subnet_uuid``. At least one of the first three is
+            required and it cannot be combined with ``allow_internet_access=False`` or ``egress``.
+            Not on an agent sandbox.
         :keyword agent: The agent to run: an :class:`~pydo.sandbox.Agent`.
         :keyword manifest: The whole agent spec, as YAML text or a mapping. Not with ``agent``.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``, then ``DIGITALOCEAN_TOKEN``.
@@ -212,6 +224,11 @@ class Sandbox:
         """
         refuse_unknown(unsupported, "Sandbox.create")
         if agent is not None or manifest is not None:
+            if restore_from_snapshot_id is not None or network is not None:
+                raise UnsupportedError(
+                    "Sandbox.create: `restore_from_snapshot_id` and `network` are "
+                    "not supported on an agent sandbox"
+                )
             return cls._create_agent(
                 agent, manifest, name, template, size, allow_internet_access, env_vars,
                 image, environment, egress, secrets, token, api_url,
@@ -237,7 +254,14 @@ class Sandbox:
                     % ", ".join(dup)
                 )
             env_vars = {**(env_vars or {}), **plain}
-        body = create_body(template, size, allow_internet_access, env_vars)
+        body = create_body(
+            template,
+            size,
+            allow_internet_access,
+            env_vars,
+            restore_from_snapshot_id,
+            network,
+        )
         client = _make_client(token, api_url)
         try:
             return cls(client, to_info(_call(client.sandboxes.create, body)))

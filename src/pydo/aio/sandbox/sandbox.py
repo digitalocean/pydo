@@ -152,6 +152,8 @@ class Sandbox:
         environment: Optional[str] = None,
         egress: Optional[Egress] = None,
         secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
+        restore_from_snapshot_id: Optional[str] = None,
+        network: Optional[Mapping[str, Any]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox": ...
@@ -183,6 +185,8 @@ class Sandbox:
         environment: Optional[str] = None,
         egress: Optional[Egress] = None,
         secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
+        restore_from_snapshot_id: Optional[str] = None,
+        network: Optional[Mapping[str, Any]] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
         name: Optional[str] = None,
@@ -198,6 +202,11 @@ class Sandbox:
         """
         refuse_unknown(unsupported, "Sandbox.create")
         if agent is not None or manifest is not None:
+            if restore_from_snapshot_id is not None or network is not None:
+                raise UnsupportedError(
+                    "Sandbox.create: `restore_from_snapshot_id` and `network` are "
+                    "not supported on an agent sandbox"
+                )
             return await cls._create_agent(
                 agent, manifest, name, template, size, allow_internet_access, env_vars,
                 image, environment, egress, secrets, token, api_url,
@@ -223,7 +232,14 @@ class Sandbox:
                     % ", ".join(dup)
                 )
             env_vars = {**(env_vars or {}), **plain}
-        body = create_body(template, size, allow_internet_access, env_vars)
+        body = create_body(
+            template,
+            size,
+            allow_internet_access,
+            env_vars,
+            restore_from_snapshot_id,
+            network,
+        )
         client = _make_client(token, api_url)
         try:
             return cls(client, to_info(await _call(client.sandboxes.create, body)))
