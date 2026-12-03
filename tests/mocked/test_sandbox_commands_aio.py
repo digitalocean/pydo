@@ -112,7 +112,7 @@ def install(monkeypatch):
     def make(stream=None, **routes):
         client = FakeClient({"get": (200, {"sandbox": RAW}), **routes}, stream)
         monkeypatch.setattr(
-            sandbox_module, "_make_client", lambda token, api_url: client
+            sandbox_module, "_make_client", lambda token, api_url, region=None: client
         )
         return client
 
