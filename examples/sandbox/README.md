@@ -64,6 +64,9 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`17_shell.py`](17_shell.py) | An interactive shell on your terminal with `sbx.shell()` |
 | [`18_restore.py`](18_restore.py) | `restore_from_snapshot_id`: start a new sandbox from a snapshot |
 | [`19_egress.py`](19_egress.py) | `network={"allow_hosts": ...}`: a sandbox that reaches only the hosts you name |
+| [`20_rollback.py`](20_rollback.py) | `sbx.rollback(snapshot_id)`: put a sandbox back to a snapshot, same id |
+| [`21_fork.py`](21_fork.py) | `sbx.fork(count)`: start copies of a sandbox from its current state |
+| [`22_mounts.py`](22_mounts.py) | `mounts=[...]`: a Spaces or S3 bucket mounted with FUSE (needs a bucket and keys) |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -325,6 +328,34 @@ sbx = Sandbox.create(network={"allow_hosts": ["api.github.com"], "allow_ips": ["
 ```
 
 `network` limits where the sandbox can connect. A non-empty `allow_hosts` (domains such as `api.github.com` or `*.example.com`) or `allow_ips` (exact addresses) turns on a default-deny proxy; the platform file-transfer host stays reachable. `vpc_uuid` and `subnet_uuid` route egress through one of your VPCs. It is set at create time only and is not returned by `Sandbox.get`. It cannot be combined with `allow_internet_access=False`; the SDK raises `SandboxError` before sending. Expect `HTTP 200` for the allowed host and a failed `curl` (exit 56) for any other.
+
+## 20. Roll back
+
+```python
+info = sbx.rollback(snap.snapshot_id)
+```
+
+Restores the sandbox to one of its own `COMPLETE` snapshots. It keeps its id and is running when the call returns; the boot disk and memory come from the snapshot and the environment variables are the current ones. Running commands end and in-flight file transfers are cancelled. The snapshot must be from this sandbox, and a sandbox with a workspace cannot be rolled back. The example runs eight steps: create a sandbox, snapshot it, edit one file, delete another and add a third, check those changes are there, roll back, check they are gone, then delete the snapshot and the sandbox. It stops with an error if a check fails. `pydo.aio` has `await sbx.rollback(...)`.
+
+## 21. Fork
+
+```python
+forks = sbx.fork(2)  # 1 to 4, default 1
+for f in forks:
+    print(f.sandbox or f.error)
+```
+
+Starts `count` new sandboxes from the current state of a running or paused sandbox. Every fork starts from one snapshot (`snapshot_id` on each result) that you own: it counts against your snapshot quota until you delete it with `Snapshot.delete`, and deleting it does not affect the forks. A fork that cannot start has `error` set (a `ForkError` with `id` and `message`) while the others start, so check each one. Each started fork has its own connection, so it keeps working after the source is closed. A retry creates new forks. The source cannot have a workspace. The example forks twice, reads the same file in both and cleans up.
+
+## 22. Mounts
+
+```python
+Sandbox.create(mounts=[{"path": "/workspace/data", "bucket": "my-bucket",
+                        "endpoint": "https://nyc3.digitaloceanspaces.com",
+                        "access_key": key, "secret_key": secret, "read_only": True}])
+```
+
+Mounts a Spaces or S3 bucket with FUSE before `create` returns. Up to 8. `path` is a plain absolute path below `/workspace`, `bucket` is the name only, `endpoint` is an `https://` URL and `prefix` limits the mount to a folder. The keys are used for the mount only and are never returned. Your team must be enrolled for S3 mounts, and `mounts` cannot be combined with `restore_from_snapshot_id`. The example needs `SPACES_BUCKET`, `SPACES_ENDPOINT`, `SPACES_ACCESS_KEY` and `SPACES_SECRET_KEY`, and exits with a note when they are not set.
 
 ## What works today / known issues
 
