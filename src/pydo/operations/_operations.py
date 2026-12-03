@@ -250265,6 +250265,11 @@ class MicrovmsOperations:
                     "auto_resume": True,  # Optional. Default value is True. Whether an HTTP
                       request, command, or console session resumes the MicroVM when it is paused. Set
                       to ``false`` to require a manual resume.
+                    "command": [
+                        "str"  # Optional. Replaces the container image's ``CMD``"" , the
+                          arguments passed to the entrypoint. Set it alone to keep the image's
+                          ``ENTRYPOINT``. Follows the same rules and limits as ``entrypoint``.
+                    ],
                     "egress_policy": {
                         "credentials": [
                             {
@@ -250295,6 +250300,15 @@ class MicrovmsOperations:
                             }
                         ]
                     },
+                    "entrypoint": [
+                        "str"  # Optional. Replaces the container image's ``ENTRYPOINT``.
+                          Only valid with ``source.oci_ref`` and fixed at create. Rejected with
+                          ``source.checkpoint_id``"" , because a restored MicroVM keeps its origin's
+                          entrypoint. Setting ``entrypoint`` without ``command`` also drops the image's
+                          ``CMD``"" , as with ``docker run --entrypoint``. Up to 128 non-empty
+                          elements, each up to 4096 bytes and 64 KiB in total. Not returned in
+                          responses. Do not put secrets here; use ``environment`` instead.
+                    ],
                     "environment": {
                         "str": "str"  # Optional. Environment variables passed into the
                           MicroVM at boot, as key and value pairs. Not returned in responses.
@@ -250648,6 +250662,11 @@ class MicrovmsOperations:
                     "auto_resume": True,  # Optional. Default value is True. Whether an HTTP
                       request, command, or console session resumes the MicroVM when it is paused. Set
                       to ``false`` to require a manual resume.
+                    "command": [
+                        "str"  # Optional. Replaces the container image's ``CMD``"" , the
+                          arguments passed to the entrypoint. Set it alone to keep the image's
+                          ``ENTRYPOINT``. Follows the same rules and limits as ``entrypoint``.
+                    ],
                     "egress_policy": {
                         "credentials": [
                             {
@@ -250678,6 +250697,15 @@ class MicrovmsOperations:
                             }
                         ]
                     },
+                    "entrypoint": [
+                        "str"  # Optional. Replaces the container image's ``ENTRYPOINT``.
+                          Only valid with ``source.oci_ref`` and fixed at create. Rejected with
+                          ``source.checkpoint_id``"" , because a restored MicroVM keeps its origin's
+                          entrypoint. Setting ``entrypoint`` without ``command`` also drops the image's
+                          ``CMD``"" , as with ``docker run --entrypoint``. Up to 128 non-empty
+                          elements, each up to 4096 bytes and 64 KiB in total. Not returned in
+                          responses. Do not put secrets here; use ``environment`` instead.
+                    ],
                     "environment": {
                         "str": "str"  # Optional. Environment variables passed into the
                           MicroVM at boot, as key and value pairs. Not returned in responses.
@@ -284194,13 +284222,40 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "template": "str",  # The name of the template to create the sandbox from.
                       Required.
                     "allow_internet_access": bool,  # Optional. Let the sandbox reach the
-                      internet. When unset or true, egress is unrestricted. When false, the sandbox can
-                      reach only the platform file-transfer host. Allow-lists of hosts and IPs are not
-                      part of this contract yet.
+                      internet. When unset or true and ``network`` is omitted, egress is unrestricted.
+                      When false and ``network`` is omitted, the sandbox can reach only the platform
+                      file-transfer host. It cannot be false when ``network.allow_hosts``"" ,
+                      ``network.allow_ips``"" , or ``network.vpc_uuid`` is set.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
-                    }
+                    },
+                    "network": {
+                        "allow_hosts": [
+                            "str"  # Optional. Domains allowed through the forward proxy,
+                              for example ``api.github.com``"" , or ``*.example.com`` with a two-label
+                              base. Hostnames are lowercased. Do not use IP literals, URLs, or
+                              ``host:port``"" ; put IPs in ``allow_ips``. A non-empty ``allow_hosts``
+                              or ``allow_ips`` turns on a default-deny proxy. The platform
+                              file-transfer host stays allowed when the proxy is on.
+                        ],
+                        "allow_ips": [
+                            "str"  # Optional. Exact IPv4 or IPv6 addresses only. CIDRs
+                              and hostnames are not accepted.
+                        ],
+                        "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                          ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                          without ``vpc_uuid``.
+                        "vpc_uuid": "str"  # Optional. The ID of a customer VPC to route the
+                          sandbox's egress through. When empty, egress uses shared public NAT. The VPC
+                          must belong to your team and be in the sandbox's region. Set at create time
+                          only.
+                    },
+                    "restore_from_snapshot_id": "str"  # Optional. Start the sandbox from a
+                      ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
+                      sandbox resumes the captured memory and boot disk. ``size_slug`` must match the
+                      snapshot's source sandbox. ``env_vars`` must be empty: the snapshot keeps its
+                      environment.
                 }
 
                 # response body for status code(s): 201
@@ -284311,13 +284366,40 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "template": "str",  # The name of the template to create the sandbox from.
                       Required.
                     "allow_internet_access": bool,  # Optional. Let the sandbox reach the
-                      internet. When unset or true, egress is unrestricted. When false, the sandbox can
-                      reach only the platform file-transfer host. Allow-lists of hosts and IPs are not
-                      part of this contract yet.
+                      internet. When unset or true and ``network`` is omitted, egress is unrestricted.
+                      When false and ``network`` is omitted, the sandbox can reach only the platform
+                      file-transfer host. It cannot be false when ``network.allow_hosts``"" ,
+                      ``network.allow_ips``"" , or ``network.vpc_uuid`` is set.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
-                    }
+                    },
+                    "network": {
+                        "allow_hosts": [
+                            "str"  # Optional. Domains allowed through the forward proxy,
+                              for example ``api.github.com``"" , or ``*.example.com`` with a two-label
+                              base. Hostnames are lowercased. Do not use IP literals, URLs, or
+                              ``host:port``"" ; put IPs in ``allow_ips``. A non-empty ``allow_hosts``
+                              or ``allow_ips`` turns on a default-deny proxy. The platform
+                              file-transfer host stays allowed when the proxy is on.
+                        ],
+                        "allow_ips": [
+                            "str"  # Optional. Exact IPv4 or IPv6 addresses only. CIDRs
+                              and hostnames are not accepted.
+                        ],
+                        "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                          ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                          without ``vpc_uuid``.
+                        "vpc_uuid": "str"  # Optional. The ID of a customer VPC to route the
+                          sandbox's egress through. When empty, egress uses shared public NAT. The VPC
+                          must belong to your team and be in the sandbox's region. Set at create time
+                          only.
+                    },
+                    "restore_from_snapshot_id": "str"  # Optional. Start the sandbox from a
+                      ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
+                      sandbox resumes the captured memory and boot disk. ``size_slug`` must match the
+                      snapshot's source sandbox. ``env_vars`` must be empty: the snapshot keeps its
+                      environment.
                 }
 
                 # response body for status code(s): 201
