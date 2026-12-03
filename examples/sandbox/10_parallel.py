@@ -3,25 +3,38 @@
     python examples/sandbox/10_parallel.py
 
 You should see three lines, one per sandbox, each with its own id and output,
-and all three sandboxes deleted at the end. It takes about as long as one.
+then a total time close to the time of one sandbox. All three are deleted.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
 
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 from pydo import Sandbox
 
+results = {}  # job number -> (sandbox id, output); each thread fills its own key
 
-def work(n):
-    with Sandbox.create() as sbx:  # deleted when this function returns, even on error
+
+# 1. This is the work of one thread: own sandbox, own `with` block, so it is
+#    deleted when the job ends, even on an error.
+def job(n):
+    with Sandbox.create() as sbx:
         out = sbx.exec(f"echo job {n} on $(hostname)").stdout.strip()
-        return sbx.sandbox_id, out
+        results[n] = (sbx.sandbox_id, out)
 
 
+# 2. Start three threads and wait for all of them.
 start = time.monotonic()
-with ThreadPoolExecutor(max_workers=3) as pool:
-    for sandbox_id, out in pool.map(work, [1, 2, 3]):
-        print(sandbox_id, "->", out)
+threads = [threading.Thread(target=job, args=(n,)) for n in (1, 2, 3)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+
+# 3. Print one line per job.
+for n in (1, 2, 3):
+    if n not in results:
+        raise SystemExit(f"job {n} failed")
+    print(results[n][0], "->", results[n][1])
 print(f"done in {time.monotonic() - start:.1f}s, all sandboxes deleted")

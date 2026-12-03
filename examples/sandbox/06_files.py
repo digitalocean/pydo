@@ -15,20 +15,9 @@ import shlex
 from pydo import Sandbox
 from pydo.sandbox import ConflictError, NotFoundError
 
-
-def write_file(sbx, path, text):
-    """Fallback: write a file through exec. base64 keeps quotes and newlines safe."""
-    data = base64.b64encode(text.encode()).decode()
-    sbx.exec(f"echo {data} | base64 -d > {shlex.quote(path)}", check=True)
-
-
-def read_file(sbx, path):
-    """Fallback: read a file through exec."""
-    return sbx.exec(["cat", path], check=True).stdout
-
-
 with Sandbox.create() as sbx:
     try:
+        # 1. Use the files API: make a folder, write, read, list, move, remove.
         sbx.files.make_dir("/workspace/demo")
         sbx.files.write("/workspace/demo/hello.txt", "hello files\n")
         print("read_text:", repr(sbx.files.read_text("/workspace/demo/hello.txt")))
@@ -38,12 +27,16 @@ with Sandbox.create() as sbx:
         sbx.files.remove("/workspace/demo/moved.txt")
         print("files API works")
     except (ConflictError, NotFoundError) as err:
-        # Known on the internal test API: upload and download answer 404 and the
-        # other calls answer 409 "template image does not support file system operations".
-        print(
-            f"the files API is not available on this template yet ({type(err).__name__}: {err.message}, request_id={err.request_id})"
-        )
-        print("-- fallback: exec + base64")
+        # 2. Older test builds answer 404 or 409. Say so, then use exec instead.
+        print("files API not available:", type(err).__name__, err.message)
+        print("request_id:", err.request_id)
+
+        # 3. Write a file with exec. base64 keeps quotes and newlines safe.
         sbx.exec("mkdir -p /workspace/demo", check=True)
-        write_file(sbx, "/workspace/demo/hello.txt", "hello files\n")
-        print("read back:", repr(read_file(sbx, "/workspace/demo/hello.txt")))
+        data = base64.b64encode(b"hello files\n").decode()
+        path = shlex.quote("/workspace/demo/hello.txt")
+        sbx.exec(f"echo {data} | base64 -d > {path}", check=True)
+
+        # 4. Read it back with exec.
+        result = sbx.exec(["cat", "/workspace/demo/hello.txt"], check=True)
+        print("read back:", repr(result.stdout))

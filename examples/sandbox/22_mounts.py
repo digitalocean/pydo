@@ -59,9 +59,14 @@ with Sandbox.create(
         # 2. Writing to the read-only mount fails.
         print("2. write to the read-only mount (this should fail)")
         denied = sbx.exec(f"echo hello > {RO}/{name}")
-        print(f"   exit {denied.exit_code}:", denied.stderr.strip() or denied.stdout.strip())
+        print(
+            f"   exit {denied.exit_code}:",
+            denied.stderr.strip() or denied.stdout.strip(),
+        )
         if denied.exit_code == 0:
-            raise SystemExit("the write to the read-only mount worked, which it should not")
+            raise SystemExit(
+                "the write to the read-only mount worked, which it should not"
+            )
 
         # 3. Writing to the read-write mount works.
         print("3. write to the read-write mount (this should work)")

@@ -19,11 +19,13 @@ import os
 from pydo import Sandbox
 from pydo.sandbox import AuthenticationError, NotFoundError, SandboxClient
 
+# 1. Make a client with an explicit token and API address.
 client = SandboxClient(
     token=os.environ["DIGITALOCEAN_ACCESS_TOKEN"],
     api_url=os.environ.get("DIGITALOCEAN_API_URL"),  # None means the public API
 )
 
+# 2. Create a sandbox through the client.
 sbx = client.Sandbox.create()
 try:
     print("created :", sbx.sandbox_id)
@@ -33,14 +35,15 @@ try:
         "in list :", any(s.sandbox_id == sbx.sandbox_id for s in client.Sandbox.list())
     )
 
-    # A token passed to one call wins over the environment for that call only.
-    # The client's own methods take no token: use the Sandbox class for that.
+    # 3. A token passed to one call wins over the environment for that call only.
+    #    The client's own methods take no token: use the Sandbox class for that.
     try:
         Sandbox.get(sbx.sandbox_id, token="not-a-real-token")
     except AuthenticationError as err:
         print("bad token:", type(err).__name__, "request_id", err.request_id)
     print("client still works:", client.Sandbox.get(sbx.sandbox_id).state)
 finally:
+    # 4. Always delete the sandbox, then check it is gone.
     print("deleted :", client.Sandbox.kill(sbx.sandbox_id))
     sbx.close()
     try:

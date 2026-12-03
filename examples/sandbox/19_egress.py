@@ -18,29 +18,30 @@ Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API add
 from pydo import Sandbox
 from pydo.sandbox import SandboxError
 
-
-def probe(url: str) -> str:
-    return f"curl -sS -m 10 -o /dev/null -w 'HTTP %{{http_code}}' {url}"
-
-
+# 1. Create a sandbox that may reach only api.github.com.
 with Sandbox.create(network={"allow_hosts": ["api.github.com"]}) as sbx:
-    ok = sbx.exec(probe("https://api.github.com"))
-    print(
-        "allowed  : api.github.com",
-        ok.exit_code,
-        ok.stdout.strip() or ok.stderr.strip(),
+    # 2. An allowed host: expect HTTP 200 and exit code 0.
+    allowed = sbx.exec(
+        "curl -sS -m 10 -o /dev/null -w 'HTTP %{http_code}' https://api.github.com"
     )
-    no = sbx.exec(probe("https://example.com"))
     print(
-        "denied   : example.com    ",
-        no.exit_code,
-        no.stdout.strip() or no.stderr.strip(),
+        "allowed:", allowed.exit_code, allowed.stdout.strip() or allowed.stderr.strip()
     )
 
-# Bad combinations are refused before a request is sent.
+    # 3. Any other host: expect curl to fail.
+    denied = sbx.exec(
+        "curl -sS -m 10 -o /dev/null -w 'HTTP %{http_code}' https://example.com"
+    )
+    print("denied :", denied.exit_code, denied.stdout.strip() or denied.stderr.strip())
+    if allowed.exit_code != 0:
+        raise SystemExit("the allowed host could not be reached")
+    if denied.exit_code == 0:
+        raise SystemExit("example.com was reachable, but it should be blocked")
+
+# 4. Bad combinations are refused before any request is sent.
 try:
     Sandbox.create(
         network={"allow_hosts": ["a.example.com"]}, allow_internet_access=False
     )
 except SandboxError as err:
-    print("refused  :", err)
+    print("refused:", err)

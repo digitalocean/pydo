@@ -18,23 +18,8 @@ import time
 
 from pydo import Sandbox
 
-# Shows the three files this example plays with, on one line.
-SHOW = (
-    'for f in keep.txt remove-me.txt new.txt; do printf "%s=%s  " "$f" '
-    '"$(cat /workspace/$f 2>/dev/null || echo "(missing)")"; done'
-)
-
-
-def files(sbx):
-    return sbx.exec(SHOW, check=True).stdout.strip()
-
-
-def expect(label, got, wanted):
-    if got != wanted:
-        raise SystemExit(f'{label}: expected "{wanted}" but got "{got}"')
-
-
-# 1. Create the sandbox. The with block deletes it at the end, also on errors (8).
+# 1. Create the sandbox and three small files. The with block deletes the
+#    sandbox at the end, also on errors.
 print("1. create a sandbox")
 with Sandbox.create() as sbx:
     print("   sandbox", sbx.sandbox_id)
@@ -42,17 +27,21 @@ with Sandbox.create() as sbx:
         "echo original > /workspace/keep.txt && echo doomed > /workspace/remove-me.txt",
         check=True,
     )
-    before = files(sbx)
+    before = sbx.exec(
+        "for f in keep.txt remove-me.txt new.txt; do "
+        'echo "$f=$(cat /workspace/$f 2>/dev/null || echo missing)"; done',
+        check=True,
+    ).stdout.split()
     print("   state   ", before)
 
-    # 2. Snapshot it. The snapshot is what we will roll back to.
+    # 2. Snapshot it. This is the state we will roll back to.
     print("2. create a snapshot and wait until it is ready")
     snap = sbx.create_snapshot(name=f"example-{int(time.time())}", ttl="1h")
     try:
         snap.wait_until_ready()
         print("   snapshot", snap.snapshot_id, snap.state)
 
-        # 3. Change things: edit one file, delete another, add a new one.
+        # 3. Make changes: edit one file, delete another, add a new one.
         print("3. make changes")
         sbx.exec(
             "echo changed > /workspace/keep.txt && rm /workspace/remove-me.txt "
@@ -60,30 +49,32 @@ with Sandbox.create() as sbx:
             check=True,
         )
 
-        # 4. The changes are there.
-        print("4. verify the changes are there")
-        changed = files(sbx)
+        # 4. Check the changes are there.
+        print("4. check the changes are there")
+        changed = sbx.exec(
+            "for f in keep.txt remove-me.txt new.txt; do "
+            'echo "$f=$(cat /workspace/$f 2>/dev/null || echo missing)"; done',
+            check=True,
+        ).stdout.split()
         print("   state   ", changed)
-        expect(
-            "after the changes",
-            changed,
-            "keep.txt=changed  remove-me.txt=(missing)  new.txt=added",
-        )
+        if changed != ["keep.txt=changed", "remove-me.txt=missing", "new.txt=added"]:
+            raise SystemExit("the changes are not there: " + str(changed))
 
         # 5. Roll back. The sandbox keeps its id.
         print("5. roll back to the snapshot")
         info = sbx.rollback(snap.snapshot_id)
-        print(
-            "   same id",
-            info.sandbox_id == sbx.sandbox_id,
-            f"state {info.state}, restored from {info.restored_from_snapshot_id}",
-        )
+        print("   same id:", info.sandbox_id == sbx.sandbox_id, "state", info.state)
 
-        # 6. The changes are gone: the files are as they were at the snapshot.
-        print("6. verify the changes are gone")
-        restored = files(sbx)
+        # 6. Check the changes are gone: files are as they were at the snapshot.
+        print("6. check the changes are gone")
+        restored = sbx.exec(
+            "for f in keep.txt remove-me.txt new.txt; do "
+            'echo "$f=$(cat /workspace/$f 2>/dev/null || echo missing)"; done',
+            check=True,
+        ).stdout.split()
         print("   state   ", restored)
-        expect("after the rollback", restored, before)
+        if restored != before:
+            raise SystemExit("the rollback did not restore the files: " + str(restored))
         print("   ok: the sandbox is back to its snapshot state")
     finally:
         # 7. The snapshot costs storage, so it is always deleted.

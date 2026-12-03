@@ -21,19 +21,22 @@ from pydo import Sandbox
 ANSI = re.compile(r"\x1b(\[[0-9;?]*[A-Za-z]|\][^\x07]*\x07)")
 
 with Sandbox.create() as sbx:
-    # No command: you get the guest's default shell on a PTY.
+    # 1. Start a terminal. With no command you get the default shell on a PTY.
     session = sbx.exec.start(pty={"rows": 24, "cols": 80})
     try:
         print("exec id:", session.exec_id)
 
+        # 2. Type a command and ask for the terminal size.
         session.write_stdin("echo hello from a pty\n")
         session.write_stdin("stty size\n")
         time.sleep(1)
 
-        session.resize(40, 120)  # rows, cols
+        # 3. Resize the terminal (rows, cols) and ask for the size again.
+        session.resize(40, 120)
         session.write_stdin("stty size\n")
         time.sleep(1)
 
+        # 4. Exit the shell and print everything it sent back.
         session.write_stdin("exit\n")
         for event in session:
             if event.type in ("stdout", "stderr"):

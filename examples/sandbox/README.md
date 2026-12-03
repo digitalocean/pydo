@@ -160,7 +160,7 @@ sbx.files.move(src, dst); sbx.files.remove(path)
 
 Files calls work for paths under `/workspace` only. If the API does not answer (older test builds), the script catches `ConflictError` and `NotFoundError`, prints "the files API is not available on this template yet", then does the job through `exec` (base64 and `cat`). Otherwise expect each call to succeed and `files API works`. It exits 0 either way.
 
-Try this: copy the two fallback helpers into your own code until the files API works.
+Try this: copy the exec and base64 fallback lines into your own code until the files API works.
 
 ## 7. Snapshots
 
@@ -213,12 +213,15 @@ Try this: catch `CommandError` around `exec(..., check=True)` and print `err.res
 ## 10. Parallel
 
 ```python
-def work(n):
+def job(n):
     with Sandbox.create() as sbx:
-        return sbx.exec(f"echo job {n}").stdout.strip()
+        results[n] = sbx.exec(f"echo job {n}").stdout.strip()
 
-with ThreadPoolExecutor(max_workers=3) as pool:
-    print(list(pool.map(work, [1, 2, 3])))
+threads = [threading.Thread(target=job, args=(n,)) for n in (1, 2, 3)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
 ```
 
 Each thread owns its sandbox and its `with` block, so each is deleted when its job ends. Expect three lines and a total time near one sandbox. An async version is in `pydo.aio`.

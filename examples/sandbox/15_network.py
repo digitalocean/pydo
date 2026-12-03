@@ -19,19 +19,24 @@ Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API add
 
 from pydo import Sandbox
 
-# A quick outbound check: prints "reachable" or "blocked".
-FETCH = (
-    "curl -sf -m 8 -o /dev/null https://example.com && echo reachable || echo blocked"
-)
-
 # 1. No internet: outbound fails, exec still works.
 with Sandbox.create(allow_internet_access=False) as sbx:
     print("no internet, exec works:", sbx.exec("echo still here").stdout.strip())
-    print("no internet, request   :", sbx.exec(FETCH).stdout.strip())
+    print(
+        "no internet, request   :",
+        sbx.exec(
+            "curl -sf -m 8 -o /dev/null https://example.com && echo reachable || echo blocked"
+        ).stdout.strip(),
+    )
 
 # 2. Default: outbound works.
 with Sandbox.create() as sbx:
-    print("default, request       :", sbx.exec(FETCH).stdout.strip())
+    print(
+        "default, request       :",
+        sbx.exec(
+            "curl -sf -m 8 -o /dev/null https://example.com && echo reachable || echo blocked"
+        ).stdout.strip(),
+    )
 
 # 3. A secret as an environment variable.
 with Sandbox.create(env_vars={"API_KEY": "s3cr3t-value"}) as sbx:

@@ -17,13 +17,16 @@ Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API add
 from pydo import Sandbox
 from pydo.sandbox import Snapshot
 
+# 1. Create a sandbox and write a file in it.
 with Sandbox.create() as source:
     source.exec("echo 'written before the fork' > /workspace/note.txt", check=True)
 
+    # 2. Fork it twice. Each fork starts from the same snapshot.
     forks = source.fork(2)
     started = [f.sandbox for f in forks if f.sandbox]
     snapshot_id = next((f.snapshot_id for f in forks if f.snapshot_id), None)
     try:
+        # 3. Read the file in each fork. A fork that failed has an error instead.
         for i, f in enumerate(forks):
             if f.error:
                 print(f"fork {i}   : did not start: {f.error.id}: {f.error.message}")
@@ -32,6 +35,7 @@ with Sandbox.create() as source:
             print(f"fork {i}   : {f.sandbox.sandbox_id}  note: {note.stdout.strip()}")
         print("snapshot :", snapshot_id, "(shared by the forks)")
     finally:
+        # 4. Delete the forks and the shared snapshot.
         for sbx in started:
             sbx.kill()
             sbx.close()

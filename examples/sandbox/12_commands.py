@@ -21,7 +21,7 @@ from pydo import Sandbox
 from pydo.sandbox import SandboxError
 
 with Sandbox.create() as sbx:
-    # 1. Start a command that keeps running. start() returns as soon as it has a pid.
+    # 1. Start a command that keeps running. start() returns once it has a pid.
     server = sbx.commands.start(
         "bash", args=["-lc", "while true; do echo tick; sleep 1; done"]
     )
@@ -49,14 +49,14 @@ with Sandbox.create() as sbx:
         left = [c.pid for c in sbx.commands.list()]
         print("still there:", server.pid in left)
     finally:
-        # Make sure it is gone, whatever happened above.
+        # 5. Make sure it is gone, whatever happened above.
         try:
             server.kill("SIGKILL")
         except SandboxError:
             pass
 
-    # 5. Wait for a command that finishes. The sleep keeps it alive long
-    #    enough for the stream to attach.
+    # 6. Wait for a command that finishes. The sleep keeps it alive long
+    #    enough to attach to it.
     short = sbx.commands.start("bash", args=["-lc", "sleep 2; echo done; exit 3"])
     result = short.wait()
     print("waited     :", repr(result.stdout.strip()), "exit code", result.exit_code)

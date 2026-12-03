@@ -18,9 +18,13 @@ import tarfile
 
 from pydo import Sandbox
 
-
-def make_tar(files):
-    """Build a tar in memory from {name: text}."""
+with Sandbox.create() as sbx:
+    # 1. Build a tar in memory with three files.
+    files = {
+        "README.md": "# demo\n",
+        "src/main.py": "print('hi from the archive')\n",
+        "src/util.py": "VALUE = 42\n",
+    }
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for name, text in files.items():
@@ -28,34 +32,26 @@ def make_tar(files):
             info = tarfile.TarInfo(name)
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
-    return buf.getvalue()
 
-
-with Sandbox.create() as sbx:
-    # Upload: the tar is extracted into /workspace/project.
-    archive = make_tar(
-        {
-            "README.md": "# demo\n",
-            "src/main.py": "print('hi from the archive')\n",
-            "src/util.py": "VALUE = 42\n",
-        }
+    # 2. Upload it: the tar is extracted into /workspace/project.
+    sbx.files.write_archive("/workspace/project", buf.getvalue())
+    print(
+        "uploaded:", sbx.exec("find /workspace/project -type f | sort").stdout.split()
     )
-    sbx.files.write_archive("/workspace/project", archive)
-    print(sbx.exec("find /workspace/project -type f | sort").stdout, end="")
+
+    # 3. Run the uploaded Python file.
     print(
         "run it  :", sbx.exec("python3 /workspace/project/src/main.py").stdout.strip()
     )
 
-    # Download a directory: you get tar bytes back.
+    # 4. Download the directory as a tar and list the files in it.
     sbx.exec("echo generated > /workspace/project/out.txt", check=True)
     data = sbx.files.read_archive("/workspace/project")
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-        names = sorted(m.name for m in tar.getmembers() if m.isfile())
-    print("tar has :", names)
+        print("tar has :", sorted(m.name for m in tar.getmembers() if m.isfile()))
 
-    # A subdirectory works too. A single file does not: read_archive needs a
-    # directory (the API answers 422 "as_archive requires a directory path"),
-    # so use files.read for one file.
+    # 5. A subdirectory works too. A single file does not: read_archive needs
+    #    a directory, so use files.read for one file.
     data = sbx.files.read_archive("/workspace/project/src")
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         print("src only:", sorted(m.name for m in tar.getmembers() if m.isfile()))

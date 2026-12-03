@@ -17,41 +17,41 @@ from pydo.sandbox import (
     SandboxError,
 )
 
-
-def show(label, err):
-    print(
-        f"{label}: {type(err).__name__} status={err.status} code={err.code} request_id={err.request_id}"
-    )
-    print(f"    {err.message}")
-
-
-# 404: no such sandbox.
+# 1. Not found (404): no such sandbox.
 try:
     Sandbox.get("00000000-0000-0000-0000-000000000000")
 except NotFoundError as err:
-    show("not found    ", err)
+    print("not found:", type(err).__name__, "status", err.status, "code", err.code)
+    print("   message   :", err.message)
+    print("   request_id:", err.request_id)
 
-# 422: the API rejects the request. "no-such-size" is not a size.
+# 2. Invalid request (422): "no-such-size" is not a size.
 try:
     Sandbox.create(size="no-such-size")
 except InvalidRequestError as err:
-    show("invalid      ", err)
+    print("invalid:", type(err).__name__, "status", err.status, "code", err.code)
+    print("   message   :", err.message)
+    print("   request_id:", err.request_id)
 
-# Some checks run in the SDK before any request is sent. A bad snapshot name
-# ("Bad Name": capital letter and space) raises a plain SandboxError, status 0.
+# 3. Some checks run in the SDK before any request is sent. A bad snapshot
+#    name ("Bad Name") raises a plain SandboxError with status 0.
 with Sandbox.create() as sbx:
     try:
         sbx.create_snapshot(name="Bad Name")
     except SandboxError as err:
-        show("bad name     ", err)
+        print("bad name:", type(err).__name__, "status", err.status, "code", err.code)
+        print("   message   :", err.message)
+        print("   request_id:", err.request_id)
 
-# 401: pass a wrong token explicitly. Your real token and environment are not touched.
+# 4. Authentication (401): pass a wrong token to this one call only.
 try:
     Sandbox.get("00000000-0000-0000-0000-000000000000", token="not-a-real-token")
 except AuthenticationError as err:
-    show("auth         ", err)
+    print("auth:", type(err).__name__, "status", err.status, "code", err.code)
+    print("   message   :", err.message)
+    print("   request_id:", err.request_id)
 
-# SandboxError is the base class of every error above.
+# 5. SandboxError is the base class of every error above.
 try:
     Sandbox.get("00000000-0000-0000-0000-000000000000")
 except SandboxError as err:

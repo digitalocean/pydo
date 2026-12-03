@@ -14,7 +14,7 @@ import sys
 from pydo import Sandbox
 
 with Sandbox.create() as sbx:
-    # 1. Callbacks get each chunk of text as it arrives.
+    # 1. Stream with a callback: it gets each chunk of text as it arrives.
     print("-- on_stdout callback")
     result = sbx.exec(
         "for i in 1 2 3; do echo tick $i; sleep 1; done",
@@ -23,7 +23,7 @@ with Sandbox.create() as sbx:
     )
     print("exit code:", result.exit_code)
 
-    # 2. A session gives you every event. Iterate it, then it is finished.
+    # 2. Or open a session: it gives you every event, in order.
     print("-- exec.start events")
     with sbx.exec.start(
         "echo out; echo err >&2; exit 2", keep_stdin_open=False
