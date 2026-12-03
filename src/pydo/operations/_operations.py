@@ -17204,6 +17204,100 @@ def build_sandboxes_delete_snapshot_request(
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
+def build_sandboxes_list_workspaces_request(
+    *,
+    page_size: Optional[int] = None,
+    page_token: Optional[str] = None,
+    state: str = "WORKSPACE_STATE_UNSPECIFIED",
+    **kwargs: Any,
+) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+    _params = case_insensitive_dict(kwargs.pop("params", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/workspaces"
+
+    # Construct parameters
+    if page_size is not None:
+        _params["page_size"] = _SERIALIZER.query("page_size", page_size, "int")
+    if page_token is not None:
+        _params["page_token"] = _SERIALIZER.query("page_token", page_token, "str")
+    if state is not None:
+        _params["state"] = _SERIALIZER.query("state", state, "str")
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(
+        method="GET", url=_url, params=_params, headers=_headers, **kwargs
+    )
+
+
+def build_sandboxes_create_workspace_request(**kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    content_type: Optional[str] = kwargs.pop(
+        "content_type", _headers.pop("Content-Type", None)
+    )
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/workspaces"
+
+    # Construct headers
+    if content_type is not None:
+        _headers["Content-Type"] = _SERIALIZER.header(
+            "content_type", content_type, "str"
+        )
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_get_workspace_request(
+    workspace_id: str, **kwargs: Any
+) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/workspaces/{workspace_id}"
+    path_format_arguments = {
+        "workspace_id": _SERIALIZER.url("workspace_id", workspace_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_delete_workspace_request(
+    workspace_id: str, **kwargs: Any
+) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/workspaces/{workspace_id}"
+    path_format_arguments = {
+        "workspace_id": _SERIALIZER.url("workspace_id", workspace_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
+
+
 def build_sandboxes_get_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
@@ -17275,6 +17369,60 @@ def build_sandboxes_post_resume_request(sandbox_id: str, **kwargs: Any) -> HttpR
     _url: str = _url.format(**path_format_arguments)  # type: ignore
 
     # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_post_fork_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    content_type: Optional[str] = kwargs.pop(
+        "content_type", _headers.pop("Content-Type", None)
+    )
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}/fork"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    if content_type is not None:
+        _headers["Content-Type"] = _SERIALIZER.header(
+            "content_type", content_type, "str"
+        )
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
+
+
+def build_sandboxes_post_rollback_request(
+    sandbox_id: str, **kwargs: Any
+) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    content_type: Optional[str] = kwargs.pop(
+        "content_type", _headers.pop("Content-Type", None)
+    )
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}/rollback"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    if content_type is not None:
+        _headers["Content-Type"] = _SERIALIZER.header(
+            "content_type", content_type, "str"
+        )
     _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
 
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
@@ -284083,8 +284231,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
                             "template": "str",  # The name of the template the sandbox
                               was created from. Required.
-                            "size_slug": "str"  # Optional. The size of the sandbox, as a
-                              size slug.
+                            "restored_from_snapshot_id": "str",  # Optional. The snapshot
+                              the sandbox was started from, if any.
+                            "size_slug": "str",  # Optional. The size of the sandbox, as
+                              a size slug.
+                            "workspace_id": "str"  # Optional. The persistent workspace
+                              attached to the sandbox, if any.
                         }
                     ]
                 }
@@ -284203,6 +284355,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
 
+        Optionally restore from a ``COMPLETE`` snapshot (\\ ``restore_from_snapshot_id``\\ ),
+        attach a persistent workspace (\\ ``workspace_id``\\ ), set create-time egress
+        (\\ ``network``\\ ), or attach Spaces/S3 FUSE mounts (\\ ``mounts``\\ ). Snapshot restore
+        cannot be combined with ``workspace_id`` or ``mounts``.
+
         :param body: Required.
         :type body: JSON
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
@@ -284230,6 +284387,27 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
                     },
+                    "mounts": [
+                        {
+                            "access_key": "str",  # Optional. Access key for the bucket.
+                              Sensitive; never echoed on get.
+                            "bucket": "str",  # Optional. Object-storage bucket name only
+                              (not a path or prefix).
+                            "endpoint": "str",  # Optional. Storage endpoint as an
+                              ``https://`` URL, for example ``https://nyc3.digitaloceanspaces.com``.
+                              May name the bucket in the host or first path segment; that form is
+                              normalized before mount.
+                            "path": "str",  # Optional. Absolute guest path the mount
+                              appears at, for example ``/workspace/data``. Must be a plain path below
+                              ``/workspace``"" ; cannot be ``/workspace`` itself.
+                            "prefix": "str",  # Optional. Optional folder inside the
+                              bucket, for example ``data/2026``.
+                            "read_only": bool,  # Optional. When true, the mount is
+                              read-only.
+                            "secret_key": "str"  # Optional. Secret key for the bucket.
+                              Sensitive; never echoed on get.
+                        }
+                    ],
                     "network": {
                         "allow_hosts": [
                             "str"  # Optional. Domains allowed through the forward proxy,
@@ -284251,11 +284429,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           must belong to your team and be in the sandbox's region. Set at create time
                           only.
                     },
-                    "restore_from_snapshot_id": "str"  # Optional. Start the sandbox from a
+                    "restore_from_snapshot_id": "str",  # Optional. Start the sandbox from a
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
                       sandbox resumes the captured memory and boot disk. ``size_slug`` must match the
                       snapshot's source sandbox. ``env_vars`` must be empty: the snapshot keeps its
-                      environment.
+                      environment. Cannot be combined with ``workspace_id`` or ``mounts``.
+                    "workspace_id": "str"  # Optional. Attach a persistent workspace to the
+                      sandbox. The workspace must belong to your team and be available, and a workspace
+                      attaches to one sandbox at a time. Create one with ``POST
+                      /v2/sandboxes/workspaces``. Cannot be combined with ``restore_from_snapshot_id``.
                 }
 
                 # response body for status code(s): 201
@@ -284275,8 +284457,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
                           slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409, 422, 429
@@ -284298,6 +284484,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
+
+        Optionally restore from a ``COMPLETE`` snapshot (\\ ``restore_from_snapshot_id``\\ ),
+        attach a persistent workspace (\\ ``workspace_id``\\ ), set create-time egress
+        (\\ ``network``\\ ), or attach Spaces/S3 FUSE mounts (\\ ``mounts``\\ ). Snapshot restore
+        cannot be combined with ``workspace_id`` or ``mounts``.
 
         :param body: Required.
         :type body: IO[bytes]
@@ -284328,8 +284519,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
                           slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409, 422, 429
@@ -284349,6 +284544,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
+
+        Optionally restore from a ``COMPLETE`` snapshot (\\ ``restore_from_snapshot_id``\\ ),
+        attach a persistent workspace (\\ ``workspace_id``\\ ), set create-time egress
+        (\\ ``network``\\ ), or attach Spaces/S3 FUSE mounts (\\ ``mounts``\\ ). Snapshot restore
+        cannot be combined with ``workspace_id`` or ``mounts``.
 
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -284374,6 +284574,27 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
                     },
+                    "mounts": [
+                        {
+                            "access_key": "str",  # Optional. Access key for the bucket.
+                              Sensitive; never echoed on get.
+                            "bucket": "str",  # Optional. Object-storage bucket name only
+                              (not a path or prefix).
+                            "endpoint": "str",  # Optional. Storage endpoint as an
+                              ``https://`` URL, for example ``https://nyc3.digitaloceanspaces.com``.
+                              May name the bucket in the host or first path segment; that form is
+                              normalized before mount.
+                            "path": "str",  # Optional. Absolute guest path the mount
+                              appears at, for example ``/workspace/data``. Must be a plain path below
+                              ``/workspace``"" ; cannot be ``/workspace`` itself.
+                            "prefix": "str",  # Optional. Optional folder inside the
+                              bucket, for example ``data/2026``.
+                            "read_only": bool,  # Optional. When true, the mount is
+                              read-only.
+                            "secret_key": "str"  # Optional. Secret key for the bucket.
+                              Sensitive; never echoed on get.
+                        }
+                    ],
                     "network": {
                         "allow_hosts": [
                             "str"  # Optional. Domains allowed through the forward proxy,
@@ -284395,11 +284616,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           must belong to your team and be in the sandbox's region. Set at create time
                           only.
                     },
-                    "restore_from_snapshot_id": "str"  # Optional. Start the sandbox from a
+                    "restore_from_snapshot_id": "str",  # Optional. Start the sandbox from a
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
                       sandbox resumes the captured memory and boot disk. ``size_slug`` must match the
                       snapshot's source sandbox. ``env_vars`` must be empty: the snapshot keeps its
-                      environment.
+                      environment. Cannot be combined with ``workspace_id`` or ``mounts``.
+                    "workspace_id": "str"  # Optional. Attach a persistent workspace to the
+                      sandbox. The workspace must belong to your team and be available, and a workspace
+                      attaches to one sandbox at a time. Create one with ``POST
+                      /v2/sandboxes/workspaces``. Cannot be combined with ``restore_from_snapshot_id``.
                 }
 
                 # response body for status code(s): 201
@@ -284419,8 +284644,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
                           slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409, 422, 429
@@ -285651,15 +285880,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
-    def delete_template(self, template_id: str, **kwargs: Any) -> JSON:
+    def delete_template(self, template_id: str, **kwargs: Any) -> Optional[JSON]:
         """Delete a Template.
 
         Delete a team custom template.
 
         :param template_id: The unique ID of the template. Required.
         :type template_id: str
-        :return: JSON or JSON object
-        :rtype: JSON
+        :return: JSON object or None
+        :rtype: JSON or None
         :raises ~azure.core.exceptions.HttpResponseError:
 
         Example:
@@ -285690,7 +285919,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _headers = kwargs.pop("headers", {}) or {}
         _params = kwargs.pop("params", {}) or {}
 
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
 
         _request = build_sandboxes_delete_template_request(
             template_id=template_id,
@@ -285708,14 +285937,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 403, 404]:
+        if response.status_code not in [204, 403, 404]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
+        deserialized = None
         response_headers = {}
-        if response.status_code == 200:
+        if response.status_code == 204:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -285725,11 +285955,6 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
 
         if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
@@ -285764,9 +285989,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
 
-        return cast(JSON, deserialized)  # type: ignore
+        return deserialized  # type: ignore
 
     @distributed_trace
     def list_template_builds(
@@ -286419,15 +286644,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
-    def delete_snapshot(self, snapshot_id: str, **kwargs: Any) -> JSON:
+    def delete_snapshot(self, snapshot_id: str, **kwargs: Any) -> Optional[JSON]:
         """Delete a Snapshot.
 
         Delete a snapshot. Sandboxes already started from it are not affected.
 
         :param snapshot_id: The ID of the snapshot. Required.
         :type snapshot_id: str
-        :return: JSON or JSON object
-        :rtype: JSON
+        :return: JSON object or None
+        :rtype: JSON or None
         :raises ~azure.core.exceptions.HttpResponseError:
 
         Example:
@@ -286458,10 +286683,665 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _headers = kwargs.pop("headers", {}) or {}
         _params = kwargs.pop("params", {}) or {}
 
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
 
         _request = build_sandboxes_delete_snapshot_request(
             snapshot_id=snapshot_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [204, 403, 404]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        deserialized = None
+        response_headers = {}
+        if response.status_code == 204:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
+
+        return deserialized  # type: ignore
+
+    @distributed_trace
+    def list_workspaces(
+        self,
+        *,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+        state: str = "WORKSPACE_STATE_UNSPECIFIED",
+        **kwargs: Any,
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Workspaces.
+
+        List your team's persistent workspaces, optionally filtered by state.
+
+        :keyword page_size: The maximum number of sandboxes to return. Default value is None.
+        :paramtype page_size: int
+        :keyword page_token: The ``next_page_token`` of the previous page. Empty starts from the
+         beginning. Default value is None.
+        :paramtype page_token: str
+        :keyword state: Return only workspaces in this state. When unset, return workspaces in any
+         state. Known values are: "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+         "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING", "WORKSPACE_STATE_ATTACHED",
+         "WORKSPACE_STATE_RELEASING", "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED". Default
+         value is "WORKSPACE_STATE_UNSPECIFIED".
+        :paramtype state: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "next_page_token": "str",  # Optional. The token for the next page. Empty on
+                      the last page.
+                    "workspaces": [
+                        {
+                            "created_at": "2020-02-20 00:00:00",  # The time the
+                              workspace was created, in ISO 8601 format. Required.
+                            "size_limit_gib": 0,  # The size limit of the workspace, in
+                              GiB. Required.
+                            "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                              "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                              `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                              `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a
+                              sandbox. - ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with
+                              the workspace   attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is
+                              attached to a sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is
+                              being saved after its sandbox   went away. * `WORKSPACE_STATE_DELETING`:
+                              The workspace is being deleted. - `WORKSPACE_STATE_FAILED`: The workspace
+                              failed. Known values are: "WORKSPACE_STATE_UNSPECIFIED",
+                              "WORKSPACE_STATE_CREATING", "WORKSPACE_STATE_AVAILABLE",
+                              "WORKSPACE_STATE_ATTACHING", "WORKSPACE_STATE_ATTACHED",
+                              "WORKSPACE_STATE_RELEASING", "WORKSPACE_STATE_DELETING", and
+                              "WORKSPACE_STATE_FAILED".
+                            "workspace_id": "str",  # The unique ID of the workspace.
+                              Required.
+                            "attached_sandbox_id": "str",  # Optional. The ID of the
+                              sandbox the workspace is attached to. Empty when it is not attached.
+                            "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last
+                              time the workspace data was saved, in ISO 8601 format.
+                            "name": "str"  # Optional. The name of the workspace. Empty
+                              when none was given.
+                        }
+                    ]
+                }
+                # response body for status code(s): 403
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_list_workspaces_request(
+            page_size=page_size,
+            page_token=page_token,
+            state=state,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    def create_workspace(
+        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Workspace.
+
+        Create a persistent workspace of the given size. A workspace is a durable
+        disk that outlives any one sandbox. A successful create responds
+        ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
+        sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
+
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "size_limit_gib": 0,  # The size limit of the workspace, in GiB. At most 100.
+                      Required.
+                    "name": "str"  # Optional. An optional label for the workspace.
+                }
+
+                # response body for status code(s): 200, 201
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 400, 403, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    def create_workspace(
+        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Workspace.
+
+        Create a persistent workspace of the given size. A workspace is a durable
+        disk that outlives any one sandbox. A successful create responds
+        ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
+        sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
+
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200, 201
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 400, 403, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace
+    def create_workspace(self, body: Union[JSON, IO[bytes]], **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Workspace.
+
+        Create a persistent workspace of the given size. A workspace is a durable
+        disk that outlives any one sandbox. A successful create responds
+        ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
+        sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
+
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "size_limit_gib": 0,  # The size limit of the workspace, in GiB. At most 100.
+                      Required.
+                    "name": "str"  # Optional. An optional label for the workspace.
+                }
+
+                # response body for status code(s): 200, 201
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 400, 403, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_create_workspace_request(
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 201, 400, 403, 409, 422]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 201:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+            response_headers["Location"] = self._deserialize(
+                "str", response.headers.get("Location")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace
+    def get_workspace(self, workspace_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Workspace.
+
+        Retrieve a workspace by ID. The workspace must belong to your team.
+
+        :param workspace_id: The unique ID of the workspace. Required.
+        :type workspace_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_workspace_request(
+            workspace_id=workspace_id,
             headers=_headers,
             params=_params,
         )
@@ -286537,6 +287417,137 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
+    def delete_workspace(self, workspace_id: str, **kwargs: Any) -> Optional[JSON]:
+        """Delete a Workspace.
+
+        Delete a workspace and its data. Only a workspace that is not attached to a
+        sandbox can be deleted. A successful request returns ``204 No Content``.
+
+        :param workspace_id: The unique ID of the workspace. Required.
+        :type workspace_id: str
+        :return: JSON object or None
+        :rtype: JSON or None
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_delete_workspace_request(
+            workspace_id=workspace_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [204, 403, 404, 409]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        deserialized = None
+        response_headers = {}
+        if response.status_code == 204:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
+
+        return deserialized  # type: ignore
+
+    @distributed_trace
     def get(self, sandbox_id: str, **kwargs: Any) -> JSON:
         # pylint: disable=line-too-long
         """Retrieve an Existing Sandbox.
@@ -286570,8 +287581,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
                           slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
                     }
                 }
                 # response body for status code(s): 403, 404
@@ -286678,15 +287693,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
-    def delete(self, sandbox_id: str, **kwargs: Any) -> JSON:
+    def delete(self, sandbox_id: str, **kwargs: Any) -> Optional[JSON]:
         """Delete a Sandbox.
 
-        Delete a sandbox.
+        Delete a sandbox. A successful request returns ``204 No Content``.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :return: JSON or JSON object
-        :rtype: JSON
+        :return: JSON object or None
+        :rtype: JSON or None
         :raises ~azure.core.exceptions.HttpResponseError:
 
         Example:
@@ -286717,7 +287732,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _headers = kwargs.pop("headers", {}) or {}
         _params = kwargs.pop("params", {}) or {}
 
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
 
         _request = build_sandboxes_delete_request(
             sandbox_id=sandbox_id,
@@ -286735,14 +287750,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 403, 404]:
+        if response.status_code not in [204, 403, 404]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
+        deserialized = None
         response_headers = {}
-        if response.status_code == 200:
+        if response.status_code == 204:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -286752,11 +287768,6 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
 
         if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
@@ -286791,9 +287802,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
 
-        return cast(JSON, deserialized)  # type: ignore
+        return deserialized  # type: ignore
 
     @distributed_trace
     def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:
@@ -286829,8 +287840,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
                           slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
                     }
                 }
                 # response body for status code(s): 400, 403, 404
@@ -286985,8 +288000,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
-                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
                           slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
                     }
                 }
                 # response body for status code(s): 400, 403, 404
@@ -287088,6 +288107,793 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    def post_fork(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any,
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Fork a Sandbox.
+
+        Start ``count`` new sandboxes from the current state of a ready or paused
+        sandbox. Each fork starts from a snapshot, named by ``snapshot_id`` on every
+        fork. The snapshot is yours: it counts against your snapshot quota until you
+        delete it like any snapshot, and deleting it does not affect the forks. A
+        fork request that starts no sandbox leaves no snapshot.
+
+        Retries create new forks: there is no idempotency key. ``count`` is 1 to 4.
+        The response is ``201`` when at least one fork started; a fork that failed to
+        start is an ``error`` entry in its position in ``forks``.
+
+        The source sandbox must be ready or paused, must be on a microVM cell, must
+        not be locked, must not have a workspace, must have been created through
+        this API, and must have a network that can be copied to the forks.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "count": 0  # How many forks to start, 1 to 4. Required.
+                }
+
+                # response body for status code(s): 200, 201
+                response == {
+                    "forks": [
+                        {
+                            "error": {
+                                "id": "str",  # Optional. A short, stable ID for the
+                                  error, for example ``too_many_requests``.
+                                "message": "str"  # Optional. A message that explains
+                                  the error.
+                            },
+                            "sandbox": {
+                                "sandbox_id": "str",  # The ID of the new sandbox.
+                                  Required.
+                                "snapshot_id": "str",  # The snapshot every fork of
+                                  this request started from. You own it: it counts against your
+                                  snapshot quota until you delete it like any snapshot, and deleting it
+                                  does not affect the forks. Required.
+                                "state": "SANDBOX_STATE_UNSPECIFIED",  # Default
+                                  value is "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox.
+                                  Destroying, destroyed, and failed sandboxes are not returned.   *
+                                  `SANDBOX_STATE_RUNNING`: The sandbox is ready to use. -
+                                  `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                                  ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and
+                                  cannot be   used yet. CreateSandbox answers only after the sandbox is
+                                  running, so only   a concurrent get or list sees this state. Known
+                                  values are: "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING",
+                                  "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
+                                "created_at": "2020-02-20 00:00:00",  # Optional. The
+                                  time the new sandbox was created, in ISO 8601 format.
+                                "size_slug": "str"  # Optional. The size of the new
+                                  sandbox, as a size slug.
+                            }
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 404, 409, 429
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    def post_fork(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any,
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Fork a Sandbox.
+
+        Start ``count`` new sandboxes from the current state of a ready or paused
+        sandbox. Each fork starts from a snapshot, named by ``snapshot_id`` on every
+        fork. The snapshot is yours: it counts against your snapshot quota until you
+        delete it like any snapshot, and deleting it does not affect the forks. A
+        fork request that starts no sandbox leaves no snapshot.
+
+        Retries create new forks: there is no idempotency key. ``count`` is 1 to 4.
+        The response is ``201`` when at least one fork started; a fork that failed to
+        start is an ``error`` entry in its position in ``forks``.
+
+        The source sandbox must be ready or paused, must be on a microVM cell, must
+        not be locked, must not have a workspace, must have been created through
+        this API, and must have a network that can be copied to the forks.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200, 201
+                response == {
+                    "forks": [
+                        {
+                            "error": {
+                                "id": "str",  # Optional. A short, stable ID for the
+                                  error, for example ``too_many_requests``.
+                                "message": "str"  # Optional. A message that explains
+                                  the error.
+                            },
+                            "sandbox": {
+                                "sandbox_id": "str",  # The ID of the new sandbox.
+                                  Required.
+                                "snapshot_id": "str",  # The snapshot every fork of
+                                  this request started from. You own it: it counts against your
+                                  snapshot quota until you delete it like any snapshot, and deleting it
+                                  does not affect the forks. Required.
+                                "state": "SANDBOX_STATE_UNSPECIFIED",  # Default
+                                  value is "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox.
+                                  Destroying, destroyed, and failed sandboxes are not returned.   *
+                                  `SANDBOX_STATE_RUNNING`: The sandbox is ready to use. -
+                                  `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                                  ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and
+                                  cannot be   used yet. CreateSandbox answers only after the sandbox is
+                                  running, so only   a concurrent get or list sees this state. Known
+                                  values are: "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING",
+                                  "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
+                                "created_at": "2020-02-20 00:00:00",  # Optional. The
+                                  time the new sandbox was created, in ISO 8601 format.
+                                "size_slug": "str"  # Optional. The size of the new
+                                  sandbox, as a size slug.
+                            }
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 404, 409, 429
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace
+    def post_fork(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Fork a Sandbox.
+
+        Start ``count`` new sandboxes from the current state of a ready or paused
+        sandbox. Each fork starts from a snapshot, named by ``snapshot_id`` on every
+        fork. The snapshot is yours: it counts against your snapshot quota until you
+        delete it like any snapshot, and deleting it does not affect the forks. A
+        fork request that starts no sandbox leaves no snapshot.
+
+        Retries create new forks: there is no idempotency key. ``count`` is 1 to 4.
+        The response is ``201`` when at least one fork started; a fork that failed to
+        start is an ``error`` entry in its position in ``forks``.
+
+        The source sandbox must be ready or paused, must be on a microVM cell, must
+        not be locked, must not have a workspace, must have been created through
+        this API, and must have a network that can be copied to the forks.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "count": 0  # How many forks to start, 1 to 4. Required.
+                }
+
+                # response body for status code(s): 200, 201
+                response == {
+                    "forks": [
+                        {
+                            "error": {
+                                "id": "str",  # Optional. A short, stable ID for the
+                                  error, for example ``too_many_requests``.
+                                "message": "str"  # Optional. A message that explains
+                                  the error.
+                            },
+                            "sandbox": {
+                                "sandbox_id": "str",  # The ID of the new sandbox.
+                                  Required.
+                                "snapshot_id": "str",  # The snapshot every fork of
+                                  this request started from. You own it: it counts against your
+                                  snapshot quota until you delete it like any snapshot, and deleting it
+                                  does not affect the forks. Required.
+                                "state": "SANDBOX_STATE_UNSPECIFIED",  # Default
+                                  value is "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox.
+                                  Destroying, destroyed, and failed sandboxes are not returned.   *
+                                  `SANDBOX_STATE_RUNNING`: The sandbox is ready to use. -
+                                  `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                                  ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and
+                                  cannot be   used yet. CreateSandbox answers only after the sandbox is
+                                  running, so only   a concurrent get or list sees this state. Known
+                                  values are: "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING",
+                                  "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
+                                "created_at": "2020-02-20 00:00:00",  # Optional. The
+                                  time the new sandbox was created, in ISO 8601 format.
+                                "size_slug": "str"  # Optional. The size of the new
+                                  sandbox, as a size slug.
+                            }
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 404, 409, 429
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_fork_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 201, 400, 403, 404, 409, 429]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 201:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 429:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    def post_rollback(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any,
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Roll Back a Sandbox.
+
+        Restore a ready or paused sandbox to one of its own ``COMPLETE`` snapshots.
+        The sandbox keeps its ID and is running when the call returns. The boot disk
+        and memory come from the snapshot; environment variables are the sandbox's
+        current ones. Running commands end and in-flight file transfers are
+        cancelled. A sandbox with a workspace cannot be rolled back.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "snapshot_id": "str"  # The ID of a ``COMPLETE`` snapshot taken from this
+                      sandbox. Required.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    def post_rollback(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any,
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Roll Back a Sandbox.
+
+        Restore a ready or paused sandbox to one of its own ``COMPLETE`` snapshots.
+        The sandbox keeps its ID and is running when the call returns. The boot disk
+        and memory come from the snapshot; environment variables are the sandbox's
+        current ones. Running commands end and in-flight file transfers are
+        cancelled. A sandbox with a workspace cannot be rolled back.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace
+    def post_rollback(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Roll Back a Sandbox.
+
+        Restore a ready or paused sandbox to one of its own ``COMPLETE`` snapshots.
+        The sandbox keeps its ID and is running when the call returns. The boot disk
+        and memory come from the snapshot; environment variables are the sandbox's
+        current ones. Running commands end and in-flight file transfers are
+        cancelled. A sandbox with a workspace cannot be rolled back.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "snapshot_id": "str"  # The ID of a ``COMPLETE`` snapshot taken from this
+                      sandbox. Required.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_rollback_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409, 503]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
