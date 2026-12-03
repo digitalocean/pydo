@@ -65,8 +65,21 @@ def create_body(
     size: Optional[str],
     allow_internet_access: Optional[bool],
     env_vars: Optional[Mapping[str, str]],
+    restore_from_snapshot_id: Optional[str] = None,
+    network: Optional[Mapping[str, Any]] = None,
 ) -> dict:
     """Validates create arguments and builds the request body."""
+    restore = restore_from_snapshot_id
+    if restore is not None and not str(restore).strip():
+        raise SandboxError(
+            "Sandbox.create: `restore_from_snapshot_id` must not be empty"
+        )
+    if restore is not None and env_vars:
+        raise SandboxError(
+            "Sandbox.create: `env_vars` must be empty when restoring: "
+            "the snapshot keeps its environment"
+        )
+    # The API still wants a template when restoring.
     if template is None:
         template = DEFAULT_TEMPLATE
     if not str(template).strip():
@@ -76,7 +89,38 @@ def create_body(
         body["allow_internet_access"] = allow_internet_access
     if env_vars:
         body["env_vars"] = dict(env_vars)
+    if restore is not None:
+        body["restore_from_snapshot_id"] = restore
+    if network is not None:
+        body["network"] = _network_body(network, allow_internet_access)
     return body
+
+
+_NETWORK_KEYS = ("allow_hosts", "allow_ips", "vpc_uuid", "subnet_uuid")
+
+
+def _network_body(
+    network: Mapping[str, Any], allow_internet_access: Optional[bool]
+) -> dict:
+    unknown = [k for k in network if k not in _NETWORK_KEYS]
+    if unknown:
+        raise SandboxError(
+            "Sandbox.create: unsupported `network` key %s (use %s)"
+            % (unknown[0], ", ".join(_NETWORK_KEYS))
+        )
+    out = {k: network[k] for k in _NETWORK_KEYS if network.get(k)}
+    if not (out.get("allow_hosts") or out.get("allow_ips") or out.get("vpc_uuid")):
+        raise SandboxError(
+            "Sandbox.create: `network` needs at least one of allow_hosts, allow_ips or vpc_uuid"
+        )
+    if allow_internet_access is False:
+        raise SandboxError(
+            "Sandbox.create: `allow_internet_access=False` cannot be combined with `network`"
+        )
+    for key in ("allow_hosts", "allow_ips"):
+        if key in out:
+            out[key] = list(out[key])
+    return out
 
 
 def require_id(sandbox_id: str) -> str:

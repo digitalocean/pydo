@@ -86,6 +86,8 @@ class Sandbox:
         size: Optional[str] = None,
         allow_internet_access: Optional[bool] = None,
         env_vars: Optional[Mapping[str, str]] = None,
+        restore_from_snapshot_id: Optional[str] = None,
+        network: Optional[Mapping[str, Any]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
@@ -96,11 +98,25 @@ class Sandbox:
         :keyword allow_internet_access: ``False`` limits egress to the platform
             file-transfer host. Defaults to unrestricted.
         :keyword env_vars: Environment variables for the sandbox. The values are secrets.
+        :keyword restore_from_snapshot_id: Start from a ``COMPLETE`` snapshot of your
+            team. ``size`` must match the snapshot's source sandbox (pass it if the
+            source did not use the default) and ``env_vars`` must be empty.
+        :keyword network: Create-time egress: a mapping with ``allow_hosts`` (such as
+            ``api.github.com`` or ``*.example.com``), ``allow_ips`` (exact addresses),
+            ``vpc_uuid`` and ``subnet_uuid``. At least one of the first three is
+            required and it cannot be combined with ``allow_internet_access=False``.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``.
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
         """
-        body = create_body(template, size, allow_internet_access, env_vars)
+        body = create_body(
+            template,
+            size,
+            allow_internet_access,
+            env_vars,
+            restore_from_snapshot_id,
+            network,
+        )
         client = _make_client(token, api_url)
         try:
             return cls(client, to_info(_call(client.sandboxes.create, body)))

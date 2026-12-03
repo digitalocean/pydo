@@ -74,6 +74,54 @@ def test_create_defaults_size():
 
 
 @responses.activate
+def test_create_sends_restore_id_and_network_with_the_defaults():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    Sandbox.create(
+        restore_from_snapshot_id="snap-1",
+        network={"allow_hosts": ["api.github.com"], "allow_ips": ["203.0.113.10"]},
+        **CONN,
+    )
+    assert json.loads(responses.calls[0].request.body) == {
+        "template": "coding-base",
+        "size_slug": "mars-2vcpu-4gb",
+        "restore_from_snapshot_id": "snap-1",
+        "network": {"allow_hosts": ["api.github.com"], "allow_ips": ["203.0.113.10"]},
+    }
+
+
+@responses.activate
+def test_create_restore_sends_an_explicit_size():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    Sandbox.create(restore_from_snapshot_id="snap-1", size="mars-4vcpu-8gb", **CONN)
+    assert json.loads(responses.calls[0].request.body) == {
+        "template": "coding-base",
+        "restore_from_snapshot_id": "snap-1",
+        "size_slug": "mars-4vcpu-8gb",
+    }
+
+
+@responses.activate
+def test_create_rejects_bad_restore_and_network_before_sending():
+    for kwargs, match in [
+        ({"restore_from_snapshot_id": " "}, "restore_from_snapshot_id"),
+        ({"restore_from_snapshot_id": "s", "env_vars": {"A": "1"}}, "env_vars"),
+        ({"network": {}}, "allow_hosts, allow_ips or vpc_uuid"),
+        ({"network": {"allow_host": ["a.com"]}}, "unsupported"),
+        (
+            {"network": {"allow_hosts": ["a.com"]}, "allow_internet_access": False},
+            "allow_internet_access",
+        ),
+    ]:
+        with pytest.raises(SandboxError, match=match):
+            Sandbox.create(**kwargs, **CONN)
+    assert len(responses.calls) == 0
+
+
+@responses.activate
 def test_create_defaults_the_template():
     responses.add(
         responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
