@@ -62,6 +62,8 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`15_network.py`](15_network.py) | No-internet sandbox vs default, and secrets through `env_vars` |
 | [`16_client.py`](16_client.py) | `SandboxClient` with an explicit token and API address |
 | [`17_shell.py`](17_shell.py) | An interactive shell on your terminal with `sbx.shell()` |
+| [`18_restore.py`](18_restore.py) | `restore_from_snapshot_id`: start a new sandbox from a snapshot |
+| [`19_egress.py`](19_egress.py) | `network={"allow_hosts": ...}`: a sandbox that reaches only the hosts you name |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -281,7 +283,7 @@ Sandbox.create(allow_internet_access=False)   # outbound requests fail, exec sti
 Sandbox.create(env_vars={"API_KEY": "..."})   # a secret, readable only inside
 ```
 
-`allow_internet_access=False` limits egress to the platform file-transfer host, so `curl` fails while `exec` works. Bare sandboxes accept only this on/off choice; host allow lists need an agent sandbox. `env_vars` values are secrets: the API never returns them, so `get_info()` does not show them. This SDK has no separate `egress` or `secrets` option. Expect `blocked`, `reachable`, then `API_KEY=s3cr3t-value` and `False`.
+`allow_internet_access=False` limits egress to the platform file-transfer host, so `curl` fails while `exec` works. Bare sandboxes accept only this on/off choice; host allow lists are in `19_egress.py`. `env_vars` values are secrets: the API never returns them, so `get_info()` does not show them. This SDK has no separate `egress` or `secrets` option. Expect `blocked`, `reachable`, then `API_KEY=s3cr3t-value` and `False`.
 
 Try this: set `env_vars` on a sandbox and run `env | grep API_KEY` in it.
 
@@ -307,6 +309,22 @@ code = sbx.shell(["bash", "-l"], cwd="/workspace", env={"A": "1"}, timeout=600)
 ```
 
 Opens an interactive shell on your terminal, over a PTY. Run it from a real terminal: with a pipe it raises `SandboxError("shell requires a local TTY ...")`. The terminal is in raw mode, so Ctrl-C goes to the sandbox, and window resizes are forwarded. The call returns the remote exit code when the shell ends, and restores your terminal. It is sync only; there is no `pydo.aio` version. Expect a prompt; try `ls /workspace`, then `exit`, and the script prints `shell exited with code 0`.
+
+## 18. Restore from a snapshot
+
+```python
+copy = Sandbox.create(restore_from_snapshot_id=snap.snapshot_id)
+```
+
+Starts a sandbox from a `COMPLETE` snapshot of your team: the memory and boot disk come back as they were. `size` must match the snapshot's source sandbox (pass it if the source did not use the default), and `env_vars` must be empty because the snapshot keeps its environment. The example writes a file, takes a snapshot, restores it and reads the file back. Expect `file     : from the first sandbox`. `Sandbox.create` in `pydo.aio` takes the same argument.
+
+## 19. Egress allow lists
+
+```python
+sbx = Sandbox.create(network={"allow_hosts": ["api.github.com"], "allow_ips": ["203.0.113.10"]})
+```
+
+`network` limits where the sandbox can connect. A non-empty `allow_hosts` (domains such as `api.github.com` or `*.example.com`) or `allow_ips` (exact addresses) turns on a default-deny proxy; the platform file-transfer host stays reachable. `vpc_uuid` and `subnet_uuid` route egress through one of your VPCs. It is set at create time only and is not returned by `Sandbox.get`. It cannot be combined with `allow_internet_access=False`; the SDK raises `SandboxError` before sending. Expect `HTTP 200` for the allowed host and a failed `curl` (exit 56) for any other.
 
 ## What works today / known issues
 

@@ -10,7 +10,7 @@ inside the sandbox.
 Notes:
 - `allow_internet_access=False` limits egress to the platform file-transfer
   host. A bare sandbox accepts only this on/off choice; allow lists of hosts
-  need an agent sandbox. This SDK has no separate `egress` or `secrets` option.
+  are in 19_egress.py. This SDK has no separate `egress` or `secrets` option.
 - `env_vars` values are secrets: the API never returns them, so they do not
   show up in `get_info()`.
 
