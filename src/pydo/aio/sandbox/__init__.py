@@ -44,6 +44,8 @@ from pydo.sandbox._templates import (
 )
 from pydo.sandbox._snapshots import SnapshotInfo, SnapshotState
 from .snapshots import Snapshot
+from pydo.sandbox._workspaces import WorkspaceInfo, WorkspaceState
+from .workspaces import Workspace
 from .templates import Pages, Template
 from .sandbox import Sandbox, SandboxPaginator
 
@@ -72,6 +74,9 @@ __all__ = [
     "TemplateBuildInfo",
     "TemplateInfo",
     "TemplateStatus",
+    "Workspace",
+    "WorkspaceInfo",
+    "WorkspaceState",
     "CommandError",
     "ConflictError",
     "DEFAULT_SIZE",

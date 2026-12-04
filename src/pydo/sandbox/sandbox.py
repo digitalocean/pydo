@@ -100,6 +100,7 @@ class Sandbox:
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
+        workspace_id: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
@@ -123,6 +124,9 @@ class Sandbox:
             URL), ``access_key`` and ``secret_key``, and optionally ``prefix`` and
             ``read_only``. The keys are used for the mount only and are never
             returned. Cannot be combined with ``restore_from_snapshot_id``.
+        :keyword workspace_id: Attach a persistent workspace (see
+            :class:`~pydo.sandbox.Workspace`) at ``/workspace``. It must be available.
+            Cannot be combined with ``restore_from_snapshot_id`` or ``mounts``.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``.
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
@@ -135,6 +139,7 @@ class Sandbox:
             restore_from_snapshot_id,
             network,
             mounts,
+            workspace_id,
         )
         client = _make_client(token, api_url)
         try:

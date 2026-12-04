@@ -30,6 +30,8 @@ from ._templates import ImageSource, TemplateBuildInfo, TemplateInfo, TemplateSt
 from .templates import Pages, Template
 from ._snapshots import SnapshotInfo, SnapshotState
 from .snapshots import Snapshot
+from ._workspaces import WorkspaceInfo, WorkspaceState
+from .workspaces import Workspace
 from .errors import (
     AuthenticationError,
     CommandError,
@@ -79,6 +81,9 @@ __all__ = [
     "TemplateBuildInfo",
     "TemplateInfo",
     "TemplateStatus",
+    "Workspace",
+    "WorkspaceInfo",
+    "WorkspaceState",
     "CommandError",
     "ConflictError",
     "DEFAULT_SIZE",

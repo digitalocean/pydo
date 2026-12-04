@@ -67,6 +67,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`20_rollback.py`](20_rollback.py) | `sbx.rollback(snapshot_id)`: put a sandbox back to a snapshot, same id |
 | [`21_fork.py`](21_fork.py) | `sbx.fork(count)`: start copies of a sandbox from its current state |
 | [`22_mounts.py`](22_mounts.py) | `mounts=[...]`: a Spaces or S3 bucket mounted with FUSE (needs a bucket and keys) |
+| [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -360,6 +361,18 @@ Sandbox.create(mounts=[
 ```
 
 Mounts a Spaces or S3 bucket with FUSE before create returns. Up to 8. The example mounts the same bucket twice, at `/workspace/readonly` (`read_only` true) and `/workspace/readwrite`, then: writing to the read-only mount fails, writing to the read-write mount works, `ls` shows the file, `rm` removes it, and the sandbox is deleted. The path is a plain absolute path below `/workspace`, the bucket is the name only, the endpoint is an `https://` URL and a prefix limits a mount to a folder. The keys are used for the mount only and are never returned. Your team must be enrolled for S3 mounts, and mounts cannot be combined with a snapshot restore. The example needs `SPACES_BUCKET`, `SPACES_ENDPOINT`, `SPACES_ACCESS_KEY` and `SPACES_SECRET_KEY` (and optionally `SPACES_PREFIX`), and exits with a note when they are not set. It writes one small file to your bucket and removes it.
+
+## 23. Workspace
+
+```python
+workspace = Workspace.create(size_limit_gib=1)
+sbx = Sandbox.create(workspace_id=workspace.workspace_id)
+sbx.kill()
+workspace.wait_until_available()
+workspace.delete()
+```
+
+A workspace is a set of files with its own id (`size_limit_gib` from 1 to 100). It is mounted at `/workspace` in the sandbox you create with `workspace_id`, and it is kept when that sandbox is deleted. `Workspace.get`, `Workspace.list(state=...)` and `Workspace.delete` work like the snapshot calls; `SandboxClient` has `client.Workspace`. After the sandbox is gone the workspace is `RELEASING` for a moment, so call `wait_until_available()` before you reuse or delete it; deleting a workspace that is still attached raises `ConflictError`. `workspace_id` cannot be combined with `restore_from_snapshot_id` or `mounts`. The example creates a workspace, writes a file in one sandbox, deletes it, reads the file back in a second sandbox, then deletes the sandbox and the workspace. `pydo.aio` has the same names with `await`.
 
 ## What works today / known issues
 

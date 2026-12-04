@@ -93,6 +93,7 @@ def create_body(
     restore_from_snapshot_id: Optional[str] = None,
     network: Optional[Mapping[str, Any]] = None,
     mounts: Optional[Sequence[Mapping[str, Any]]] = None,
+    workspace_id: Optional[str] = None,
 ) -> dict:
     """Validates create arguments and builds the request body."""
     restore = restore_from_snapshot_id
@@ -125,6 +126,18 @@ def create_body(
                 "Sandbox.create: `mounts` cannot be combined with `restore_from_snapshot_id`"
             )
         body["mounts"] = _mounts_body(mounts)
+    if workspace_id is not None:
+        if not str(workspace_id).strip():
+            raise SandboxError("Sandbox.create: `workspace_id` must not be empty")
+        if restore is not None:
+            raise SandboxError(
+                "Sandbox.create: `workspace_id` cannot be combined with `restore_from_snapshot_id`"
+            )
+        if mounts:
+            raise SandboxError(
+                "Sandbox.create: `workspace_id` cannot be combined with `mounts`"
+            )
+        body["workspace_id"] = workspace_id
     return body
 
 
