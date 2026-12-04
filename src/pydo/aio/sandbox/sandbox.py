@@ -187,6 +187,7 @@ class Sandbox:
         self.info = to_info(await _call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
 
+    @by_id_or_self
     async def get_metrics(
         self,
         start: datetime,
@@ -197,7 +198,9 @@ class Sandbox:
     ) -> List[Metric]:
         """Returns E2B-shaped host metrics from Insights PromQL.
 
-        Runs the sync Insights queries in a worker thread.
+        Runs the sync Insights queries in a worker thread. Also callable as
+        ``await Sandbox.get_metrics(sandbox_id, start, end)`` without fetching
+        the sandbox first (same dual shape as :meth:`pause` / :meth:`kill`).
         """
         return await asyncio.to_thread(
             _m.get_metrics,
@@ -208,6 +211,29 @@ class Sandbox:
             step=step,
             region=region if region is not None else getattr(self._client, "_sandbox_region", None),
         )
+
+    @get_metrics.by_id
+    async def get_metrics(  # type: ignore[no-redef]  # pylint: disable=function-redefined
+        cls,
+        sandbox_id: str,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+        region: Optional[str] = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> List[Metric]:
+        async with _make_client(token, api_url, region) as client:
+            return await asyncio.to_thread(
+                _m.get_metrics,
+                client,
+                require_id(sandbox_id),
+                start=start,
+                end=end,
+                step=step,
+                region=region,
+            )
 
     async def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""

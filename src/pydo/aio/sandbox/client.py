@@ -4,8 +4,10 @@
 # ------------------------------------
 """Binds a token and API origin once (async)."""
 
-from typing import Mapping, Optional
+from datetime import datetime
+from typing import List, Mapping, Optional
 
+from pydo.sandbox._metrics import Metric
 from pydo.sandbox.types import SandboxInfo, SandboxState
 
 from .sandbox import Sandbox, SandboxPaginator
@@ -17,8 +19,13 @@ from .workspaces import Workspace
 class _BoundSandbox:
     """``Sandbox`` with the client's token and API origin filled in."""
 
-    def __init__(self, token: Optional[str], api_url: Optional[str]) -> None:
-        self._conn = {"token": token, "api_url": api_url}
+    def __init__(
+        self,
+        token: Optional[str],
+        api_url: Optional[str],
+        region: Optional[str] = None,
+    ) -> None:
+        self._conn = {"token": token, "api_url": api_url, "region": region}
 
     async def create(
         self,
@@ -60,6 +67,25 @@ class _BoundSandbox:
 
     async def pause(self, sandbox_id: str) -> SandboxInfo:
         return await Sandbox.pause(sandbox_id, **self._conn)
+
+    async def get_metrics(
+        self,
+        sandbox_id: str,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+        region: Optional[str] = None,
+    ) -> List[Metric]:
+        return await Sandbox.get_metrics(
+            sandbox_id,
+            start,
+            end,
+            step=step,
+            region=region if region is not None else self._conn.get("region"),
+            token=self._conn.get("token"),
+            api_url=self._conn.get("api_url"),
+        )
 
 
 class _BoundTemplate:
@@ -162,9 +188,13 @@ class SandboxClient:
     """
 
     def __init__(
-        self, *, token: Optional[str] = None, api_url: Optional[str] = None
+        self,
+        *,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> None:
-        self.Sandbox = _BoundSandbox(token, api_url)  # pylint: disable=invalid-name
+        self.Sandbox = _BoundSandbox(token, api_url, region)  # pylint: disable=invalid-name
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name
         self.Workspace = _BoundWorkspace(token, api_url)  # pylint: disable=invalid-name

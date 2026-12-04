@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from .errors import SandboxError
 
-DEFAULT_INSIGHTS_REGION = "ric1"
+DEFAULT_INSIGHTS_REGION = "mem1"
 
 _METRICS = (
     ("cpu_count", "do.mars.system.cpu.logical.count"),

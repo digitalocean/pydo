@@ -142,7 +142,7 @@ class Sandbox:
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
         :keyword region: Insights cell for :meth:`get_metrics`. Defaults to
-            ``DIGITALOCEAN_INSIGHTS_REGION``, then ``ric1``.
+            ``DIGITALOCEAN_INSIGHTS_REGION``, then ``mem1``.
         """
         body = create_body(
             template,
@@ -225,6 +225,7 @@ class Sandbox:
         self.info = to_info(_call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
 
+    @by_id_or_self
     def get_metrics(
         self,
         start: datetime,
@@ -237,7 +238,10 @@ class Sandbox:
 
         The token needs ``insights:read`` or ``monitoring:read``. ``region``
         defaults to the value passed at create/get, then
-        ``DIGITALOCEAN_INSIGHTS_REGION``, then ``ric1``.
+        ``DIGITALOCEAN_INSIGHTS_REGION``, then ``mem1``.
+
+        Also callable as ``Sandbox.get_metrics(sandbox_id, start, end)`` without
+        fetching the sandbox first (same dual shape as :meth:`pause` / :meth:`kill`).
         """
         return _m.get_metrics(
             self._client,
@@ -247,6 +251,28 @@ class Sandbox:
             step=step,
             region=region if region is not None else self._region,
         )
+
+    @get_metrics.by_id
+    def get_metrics(  # type: ignore[no-redef]  # pylint: disable=function-redefined
+        cls,
+        sandbox_id: str,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+        region: Optional[str] = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> List[Metric]:
+        with _make_client(token, api_url, region) as client:
+            return _m.get_metrics(
+                client,
+                require_id(sandbox_id),
+                start=start,
+                end=end,
+                step=step,
+                region=region,
+            )
 
     def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""
