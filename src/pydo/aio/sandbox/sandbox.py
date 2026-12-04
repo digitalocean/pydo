@@ -169,6 +169,7 @@ class Sandbox:
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
+        workspace_id: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox": ...
@@ -203,6 +204,7 @@ class Sandbox:
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
+        workspace_id: Optional[str] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
         name: Optional[str] = None,
@@ -222,10 +224,11 @@ class Sandbox:
                 restore_from_snapshot_id is not None
                 or network is not None
                 or mounts is not None
+                or workspace_id is not None
             ):
                 raise UnsupportedError(
-                    "Sandbox.create: `restore_from_snapshot_id`, `network` and "
-                    "`mounts` are not supported on an agent sandbox"
+                    "Sandbox.create: `restore_from_snapshot_id`, `network`, "
+                    "`mounts` and `workspace_id` are not supported on an agent sandbox"
                 )
             return await cls._create_agent(
                 agent, manifest, name, template, size, allow_internet_access, env_vars,
@@ -260,6 +263,7 @@ class Sandbox:
             restore_from_snapshot_id,
             network,
             mounts,
+            workspace_id,
         )
         client = _make_client(token, api_url)
         try:

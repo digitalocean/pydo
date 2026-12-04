@@ -38,6 +38,8 @@ from ._snapshots import SnapshotInfo, SnapshotState
 from .snapshots import Snapshot
 from .spec import Image
 from .trigger import Trigger
+from ._workspaces import WorkspaceInfo, WorkspaceState
+from .workspaces import Workspace
 from .errors import (
     AuthenticationError,
     AuthError,
@@ -114,6 +116,9 @@ __all__ = [
     "TemplateBuildInfo",
     "TemplateInfo",
     "TemplateStatus",
+    "Workspace",
+    "WorkspaceInfo",
+    "WorkspaceState",
     "CommandError",
     "ConflictError",
     "DEFAULT_SIZE",

@@ -164,6 +164,7 @@ class Sandbox:
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
+        workspace_id: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox": ...
@@ -198,6 +199,7 @@ class Sandbox:
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
+        workspace_id: Optional[str] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
         name: Optional[str] = None,
@@ -235,6 +237,9 @@ class Sandbox:
             URL), ``access_key`` and ``secret_key``, and optionally ``prefix`` and
             ``read_only``. The keys are used for the mount only and are never
             returned. Cannot be combined with ``restore_from_snapshot_id``. Not on an agent sandbox.
+        :keyword workspace_id: Attach a persistent workspace (see
+            :class:`~pydo.sandbox.Workspace`) at ``/workspace``. It must be available.
+            Cannot be combined with ``restore_from_snapshot_id`` or ``mounts``. Not on an agent sandbox.
         :keyword agent: The agent to run: an :class:`~pydo.sandbox.Agent`.
         :keyword manifest: The whole agent spec, as YAML text or a mapping. Not with ``agent``.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``, then ``DIGITALOCEAN_TOKEN``.
@@ -247,10 +252,11 @@ class Sandbox:
                 restore_from_snapshot_id is not None
                 or network is not None
                 or mounts is not None
+                or workspace_id is not None
             ):
                 raise UnsupportedError(
-                    "Sandbox.create: `restore_from_snapshot_id`, `network` and "
-                    "`mounts` are not supported on an agent sandbox"
+                    "Sandbox.create: `restore_from_snapshot_id`, `network`, "
+                    "`mounts` and `workspace_id` are not supported on an agent sandbox"
                 )
             return cls._create_agent(
                 agent, manifest, name, template, size, allow_internet_access, env_vars,
@@ -285,6 +291,7 @@ class Sandbox:
             restore_from_snapshot_id,
             network,
             mounts,
+            workspace_id,
         )
         client = _make_client(token, api_url)
         try:
