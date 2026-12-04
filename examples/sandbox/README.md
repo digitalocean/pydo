@@ -68,7 +68,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`21_fork.py`](21_fork.py) | `sbx.fork(count)`: start copies of a sandbox from its current state |
 | [`22_mounts.py`](22_mounts.py) | `mounts=[...]`: a Spaces or S3 bucket mounted with FUSE (needs a bucket and keys) |
 | [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
-| [`24_large_files.py`](24_large_files.py) | `upload_file` and `download_file`: a 40 MiB file in and out, streamed through Spaces |
+| [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -154,8 +154,8 @@ Try this: write a file with `exec`, pause and resume, and read it back.
 
 ```python
 sbx.files.make_dir("/workspace/demo")
-sbx.files.write("/workspace/demo/hello.txt", "hello files\n")
-sbx.files.read_text("/workspace/demo/hello.txt")
+sbx.files.upload("/workspace/demo/hello.txt", b"hello files\n")
+sbx.files.download("/workspace/demo/hello.txt", io.BytesIO())   # or a path
 sbx.files.list("/workspace/demo"); sbx.files.exists(path)
 sbx.files.move(src, dst); sbx.files.remove(path)
 ```
@@ -276,11 +276,11 @@ Try this: start `python3 -i` with `pty=True` as the command and talk to it.
 ## 14. Archive
 
 ```python
-sbx.files.write_archive("/workspace/project", tar_bytes)   # extract a tar into a directory
-tar_bytes = sbx.files.read_archive("/workspace/project")   # a directory as a tar
+sbx.files.upload("/workspace/project", tar_bytes, is_archive=True)       # extract a tar into a directory
+sbx.files.download("/workspace/project", buffer, as_archive=True)        # a directory as a tar
 ```
 
-Build the tar with `tarfile` and `io.BytesIO`. Paths must be under `/workspace`. These calls hold the archive in memory; for a large one use `upload_file(..., is_archive=True)` (example 24). `read_archive` takes a directory, not a single file (the API answers 422 for a file; use `files.read`). Expect three files listed, the Python file running, and the downloaded tar listing `project/...` names.
+Build the tar with `tarfile` and `io.BytesIO`. Paths must be under `/workspace`. The tar can also be a path to a file on disk, which is streamed (example 24). `as_archive=True` takes a directory; for a single file leave it out. Expect three files listed, the Python file running, and the downloaded tar listing `project/...` names.
 
 Try this: upload a tarball of your own project and run its tests with `exec`.
 
@@ -378,16 +378,15 @@ A workspace is a set of files with its own id (`size_limit_gib` from 1 to 100). 
 ## 24. Large files
 
 ```python
-client = Client(token)
-client.sandboxes.upload_file(sbx.sandbox_id, "/workspace/big.bin", "big.bin", on_progress=show)
-client.sandboxes.download_file(sbx.sandbox_id, "/workspace/big.bin", "copy.bin")
+sbx.files.upload("/workspace/big.bin", "big.bin", on_progress=show)
+sbx.files.download("/workspace/big.bin", "copy.bin")
 ```
 
 Moves a file of up to 50 GiB in or out of a sandbox. The file goes to and from DigitalOcean Spaces in parts, so it is streamed from and to disk and never held in memory, and the API token is never sent to Spaces. The source is a path, bytes or a seekable binary file; the destination is a path or a binary file. `concurrency` (default 4) sets how many parts are sent at once, `on_progress(done, total)` reports bytes, `is_archive=True` extracts a tar at the path and `as_archive=True` downloads a directory as a tar. A failed transfer is canceled, and the error's `transfer_id` names it for support. A download is renamed into place only when its SHA-256 matches. The example writes 40 MiB of random bytes (`SIZE_MIB` changes it), uploads it, checks its size inside the sandbox, downloads it and compares the hashes, then prints `round trip OK`. `pydo.aio` has the same names with `await`.
 
 ## What works today / known issues
 
-Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `sbx.shell()` (example 17); `write_archive` and `read_archive`; snapshot create, wait, get, delete; template list, create, wait, delete.
+Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `sbx.shell()` (example 17); `files.upload` and `files.download` (including archives); snapshot create, wait, get, delete; template list, create, wait, delete.
 
 Known issues, which the examples handle:
 
@@ -396,7 +395,7 @@ Known issues, which the examples handle:
 | `sbx.files.*` | Work on the current test API, for paths under `/workspace` only; elsewhere they fail. Older builds answered 404 or 409 | Use `/workspace/...`; example 6 falls back to `exec` and base64 if the API does not answer |
 | `Snapshot.list` | `NotFoundError` (404) | Keep the snapshot ids you create |
 | `sbx.exec` timeout | The gateway answers 504 after about 10 seconds of silence | Use `sbx.commands` for long jobs (example 12) |
-| `sbx.files.read_archive` | A single file gives 422 | Use `read` for a file (example 14) |
+| `sbx.files.download(..., as_archive=True)` | A single file fails | Leave out `as_archive` for a file (example 14) |
 | `sbx.commands` stdin | 404 | Use `sbx.exec.start` for stdin (example 4) |
 | `sbx.commands.run` with `on_stdout`/`on_stderr` | Fails for commands that exit at once (stream attach) | Omit the callbacks (one `wait=true` request), or use `sbx.exec` |
 

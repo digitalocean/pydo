@@ -1,4 +1,4 @@
-"""Move a large file in and out of a sandbox with `upload_file` and `download_file`.
+"""Move a large file in and out of a sandbox with `files.upload` and `files.download`.
 
     python examples/sandbox/24_large_files.py
 
@@ -15,7 +15,7 @@ import hashlib
 import os
 import tempfile
 
-from pydo import Client, Sandbox
+from pydo import Sandbox
 
 SIZE_MIB = int(os.environ.get("SIZE_MIB", "40"))
 
@@ -37,11 +37,6 @@ def show(label):
     return progress
 
 
-client = Client(
-    os.environ["DIGITALOCEAN_ACCESS_TOKEN"],
-    endpoint=os.environ.get("DIGITALOCEAN_API_URL", "https://api.digitalocean.com"),
-)
-
 with tempfile.TemporaryDirectory() as tmp, Sandbox.create() as sbx:
     source = os.path.join(tmp, "big.bin")
     copy = os.path.join(tmp, "copy.bin")
@@ -52,9 +47,7 @@ with tempfile.TemporaryDirectory() as tmp, Sandbox.create() as sbx:
             handle.write(os.urandom(1 << 20))
 
     # 2. Upload it by path. The file is hashed first, then sent in parallel parts.
-    up = client.sandboxes.upload_file(
-        sbx.sandbox_id, "/workspace/big.bin", source, on_progress=show("upload  ")
-    )
+    up = sbx.files.upload("/workspace/big.bin", source, on_progress=show("upload  "))
     print("\nuploaded", up.bytes_written, "bytes, transfer", up.transfer_id)
 
     # 3. The sandbox has the file: check its size from inside.
@@ -65,9 +58,7 @@ with tempfile.TemporaryDirectory() as tmp, Sandbox.create() as sbx:
 
     # 4. Download it to a new path. The bytes are checked against their SHA-256
     #    and renamed into place only when they match.
-    down = client.sandboxes.download_file(
-        sbx.sandbox_id, "/workspace/big.bin", copy, on_progress=show("download")
-    )
+    down = sbx.files.download("/workspace/big.bin", copy, on_progress=show("download"))
     print("\ndownloaded", down.bytes_written, "bytes, transfer", down.transfer_id)
 
     assert sha256_of(source) == sha256_of(copy) == up.sha256 == down.sha256

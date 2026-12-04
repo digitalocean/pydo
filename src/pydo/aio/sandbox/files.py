@@ -9,15 +9,15 @@ Hand-written; preserved across ``make generate``. The async twin of
 
 .. code-block:: python
 
-    await sandbox.files.write("/workspace/hello.txt", "Hello")
-    print(await sandbox.files.read_text("/workspace/hello.txt"))
+    await sandbox.files.upload("/workspace/data.bin", "data.bin")
+    await sandbox.files.download("/workspace/data.bin", "copy.bin")
 """
 
-import io
-from typing import Any, List, Optional, Union
+from typing import Any, Callable, List, Optional
 
 from pydo.sandbox import _files as _f
-from pydo.sandbox._files import FileEntry, MakeDirResult, WriteInfo
+from pydo.sandbox._files import FileEntry, MakeDirResult
+from pydo.sandbox._transfers import FileTransferResult
 
 from ._transport import call as _call
 
@@ -31,36 +31,69 @@ class Files:
 
     # -- transfers -------------------------------------------------------
 
-    async def write(self, path: str, data: Union[str, bytes]) -> WriteInfo:
-        """Writes ``data`` to a file. ``str`` is encoded as UTF-8.
+    async def upload(
+        self,
+        remote_path: str,
+        source: Any,
+        *,
+        is_archive: bool = False,
+        concurrency: int = 4,
+        on_progress: Optional[Callable[[int, int], Any]] = None,
+    ) -> FileTransferResult:
+        """Uploads a file of up to 50 GiB to ``remote_path``.
 
         Missing parent directories are created and an existing file is replaced.
-        The SHA-256 of the body is sent for the sandbox to check. ``data`` is held
-        in memory; to upload a large file from disk, use
-        ``client.sandboxes.upload_file``.
+
+        :param source: A local path (``str`` or ``os.PathLike``), bytes, or a
+            binary file object that can seek. A ``str`` is always a path, never
+            the content: to upload text, pass ``text.encode()``.
+        :keyword is_archive: ``source`` is a tar archive to extract into the
+            directory ``remote_path``.
+        :keyword concurrency: How many parts are sent at once.
+        :keyword on_progress: Called as ``on_progress(sent_bytes, total_bytes)``.
+        :return: A :class:`FileTransferResult`.
+
+        The async twin of the sync ``upload``: ``on_progress`` may be a coroutine
+        function.
         """
-        return await self._upload(_f.require_path(path), _f.to_bytes(data), False)
+        return await self._client.sandboxes.upload_file(
+            self._sandbox_id,
+            remote_path,
+            source,
+            is_archive=is_archive,
+            concurrency=concurrency,
+            on_progress=on_progress,
+        )
 
-    async def write_archive(self, path: str, tar: bytes) -> WriteInfo:
-        """Extracts a tar archive into the directory ``path``."""
-        return await self._upload(_f.require_path(path), _f.to_bytes(tar), True)
+    async def download(
+        self,
+        remote_path: str,
+        dest: Any,
+        *,
+        as_archive: bool = False,
+        on_progress: Optional[Callable[[int, int], Any]] = None,
+    ) -> FileTransferResult:
+        """Downloads a file of up to 50 GiB from ``remote_path``.
 
-    async def read(self, path: str) -> bytes:
-        """Reads a file into memory.
+        :param dest: A local path (``str`` or ``os.PathLike``), or a binary file
+            object such as ``io.BytesIO()`` to keep the bytes in memory. A path
+            is written to a temporary file and renamed into place once the
+            SHA-256 matches, so a failed download leaves nothing behind.
+        :keyword as_archive: Download ``remote_path`` as a tar archive. Required
+            for a directory.
+        :keyword on_progress: Called as ``on_progress(received_bytes, total_bytes)``.
+        :return: A :class:`FileTransferResult`.
+        :raises NotFoundError: ``remote_path`` does not exist.
 
-        Raises :class:`SandboxError` if the download fails its integrity check.
-        To read a directory, use :meth:`read_archive`. To save a large file to
-        disk, use ``client.sandboxes.download_file``.
+        The async twin of the sync ``download``.
         """
-        return await self._download(_f.require_path(path), False)
-
-    async def read_text(self, path: str, encoding: str = "utf-8") -> str:
-        """Reads a file and decodes it."""
-        return (await self.read(path)).decode(encoding)
-
-    async def read_archive(self, path: str) -> bytes:
-        """Reads a file or directory as a tar archive."""
-        return await self._download(_f.require_path(path), True)
+        return await self._client.sandboxes.download_file(
+            self._sandbox_id,
+            remote_path,
+            dest,
+            as_archive=as_archive,
+            on_progress=on_progress,
+        )
 
     # -- metadata --------------------------------------------------------
 
@@ -137,20 +170,5 @@ class Files:
             {"path": _f.require_path(path)},
         )
 
-    # -- internals -------------------------------------------------------
 
-    async def _upload(self, path: str, data: bytes, is_archive: bool) -> WriteInfo:
-        result = await self._client.sandboxes.upload_file(
-            self._sandbox_id, path, data, is_archive=is_archive
-        )
-        return WriteInfo(path=path, bytes_written=result.bytes_written)
-
-    async def _download(self, path: str, as_archive: bool) -> bytes:
-        buffer = io.BytesIO()
-        await self._client.sandboxes.download_file(
-            self._sandbox_id, path, buffer, as_archive=as_archive
-        )
-        return buffer.getvalue()
-
-
-__all__ = ["FileEntry", "Files", "MakeDirResult", "WriteInfo"]
+__all__ = ["FileEntry", "FileTransferResult", "Files", "MakeDirResult"]

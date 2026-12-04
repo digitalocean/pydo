@@ -7,6 +7,7 @@ Runs through the real async pipeline, with aioresponses.
 
 import asyncio
 import hashlib
+import io
 import json
 import re
 from urllib.parse import parse_qs, unquote, urlparse
@@ -17,11 +18,11 @@ from aioresponses import aioresponses
 
 from pydo.aio.sandbox import (
     FileEntry,
+    FileTransferResult,
     NotFoundError,
     Sandbox,
     SandboxError,
     ServiceError,
-    WriteInfo,
 )
 
 from .sandbox_transfer_fake import FakeTransfers, attach_async
@@ -126,60 +127,80 @@ def transfers(mock, sandbox):
     return build
 
 
-async def test_write_goes_through_the_staged_upload(transfers, sandbox):
+async def test_upload_bytes(transfers, sandbox):
     fake = transfers()
-    info = await sandbox.files.write("/workspace/a", "hello")
-    assert info == WriteInfo(path="/workspace/a", bytes_written=5)
+    result = await sandbox.files.upload("/workspace/a", b"hello")
+    digest = hashlib.sha256(b"hello").hexdigest()
+    assert result == FileTransferResult("up-1", 5, digest)
     assert fake.uploaded() == b"hello"
     start = json.loads(fake.calls("POST", "/upload")[0].body)
-    assert start == {
-        "path": "/workspace/a",
-        "sha256": hashlib.sha256(b"hello").hexdigest(),
-        "size_bytes": 5,
-    }
+    assert start == {"path": "/workspace/a", "sha256": digest, "size_bytes": 5}
 
 
-async def test_write_archive(transfers, sandbox):
+async def test_upload_a_local_file_with_a_coroutine_progress(
+    transfers, sandbox, tmp_path
+):
+    fake = transfers(part_size=3)
+    source = tmp_path / "data.bin"
+    source.write_bytes(b"0123456789")
+    seen = []
+
+    async def progress(sent, total):
+        seen.append((sent, total))
+
+    await sandbox.files.upload("/workspace/data.bin", str(source), on_progress=progress)
+    assert fake.uploaded() == b"0123456789"
+    assert seen[-1] == (10, 10)
+
+
+async def test_upload_archive(transfers, sandbox):
     fake = transfers()
-    info = await sandbox.files.write_archive("/workspace/out", b"tar")
-    assert info == WriteInfo(path="/workspace/out", bytes_written=3)
+    await sandbox.files.upload("/workspace/out", b"tar", is_archive=True)
     assert json.loads(fake.calls("POST", "/upload")[0].body)["is_archive"] is True
 
 
-async def test_read_returns_the_file_and_the_archive(transfers, sandbox):
+async def test_download_into_memory_and_as_an_archive(transfers, sandbox):
     fake = transfers(payload=b"hello\n")
-    assert await sandbox.files.read_text("/workspace/hello.txt") == "hello\n"
+    buffer = io.BytesIO()
+    await sandbox.files.download("/workspace/hello.txt", buffer)
+    assert buffer.getvalue() == b"hello\n"
     fake.payload = b"tar"
-    assert await sandbox.files.read_archive("/workspace/dir") == b"tar"
+    archive = io.BytesIO()
+    await sandbox.files.download("/workspace/dir", archive, as_archive=True)
+    assert archive.getvalue() == b"tar"
     starts = [json.loads(r.body) for r in fake.calls("POST", "/download")]
     assert {"path": "/workspace/dir", "as_archive": True} in starts
 
 
-async def test_read_rejects_a_download_that_fails_its_checksum(transfers, sandbox):
+async def test_download_to_a_path(transfers, sandbox, tmp_path):
+    transfers(payload=b"file bytes")
+    await sandbox.files.download("/workspace/a.bin", str(tmp_path / "a.bin"))
+    assert (tmp_path / "a.bin").read_bytes() == b"file bytes"
+
+
+async def test_download_rejects_a_bad_checksum(transfers, sandbox):
     transfers(payload=b"hello", final_download={"sha256": "f" * 64})
     with pytest.raises(SandboxError, match="integrity check"):
-        await sandbox.files.read("/workspace/hello.txt")
+        await sandbox.files.download("/workspace/hello.txt", io.BytesIO())
 
 
-async def test_read_of_a_missing_file_is_not_found(transfers, sandbox):
+async def test_download_of_a_missing_file_is_not_found(transfers, sandbox):
     transfers(final_download={"status": "failed", "error_message": "file not found"})
     with pytest.raises(NotFoundError, match="file not found"):
-        await sandbox.files.read("/workspace/missing")
+        await sandbox.files.download("/workspace/missing", io.BytesIO())
 
 
 async def test_a_busy_sandbox_is_retried_then_raised(transfers, sandbox, sleeps):
     fake = transfers(start_script=[503, 503, 503, 503])
     with pytest.raises(ServiceError):
-        await sandbox.files.write("/a", "x")
+        await sandbox.files.upload("/a", b"x")
     assert sleeps == [0.5, 1.0, 2.0]
     assert len(fake.calls("POST", "/upload")) == 4
 
 
-async def test_a_download_start_answered_503_is_retried(transfers, sandbox, sleeps):
-    fake = transfers(download_start_script=[503], payload=b"x")
-    assert await sandbox.files.read("/a") == b"x"
-    assert sleeps == [0.5]
-    assert len(fake.calls("POST", "/download")) == 2
+async def test_the_old_read_and_write_helpers_are_gone(sandbox):
+    for name in ("write", "write_archive", "read", "read_text", "read_archive"):
+        assert not hasattr(sandbox.files, name)
 
 
 async def test_metadata_calls(mock, sandbox):
@@ -220,11 +241,10 @@ async def test_get_info_not_found(mock, sandbox):
 async def test_paths_are_validated_before_sending(mock, sandbox):
     files = sandbox.files
     for call in (
-        files.write("", "x"),
-        files.write_archive("", b""),
-        files.read(""),
-        files.read_text(""),
-        files.read_archive(""),
+        files.upload("", b"x"),
+        files.upload("", b"", is_archive=True),
+        files.download("", io.BytesIO()),
+        files.download("", io.BytesIO(), as_archive=True),
         files.list(""),
         files.get_info(""),
         files.exists(""),

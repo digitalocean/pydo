@@ -9,7 +9,7 @@ Hand-written; preserved across ``make generate``.
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
 from .errors import SandboxError
 from .types import _parse_time
@@ -43,15 +43,6 @@ class FileEntry:
     modified_time: Optional[datetime] = None
     #: Where a symlink points. ``None`` for anything else.
     symlink_target: Optional[str] = None
-
-
-@dataclass(frozen=True)
-class WriteInfo:
-    """The outcome of an upload."""
-
-    #: The absolute path written to (the directory, for an archive).
-    path: str
-    bytes_written: int
 
 
 @dataclass(frozen=True)
@@ -109,12 +100,3 @@ def require_depth(depth: Optional[int]) -> Optional[int]:
     if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
         raise SandboxError("`depth` must be a non-negative integer")
     return depth
-
-
-def to_bytes(data: Union[str, bytes]) -> bytes:
-    """Encodes the upload body: ``str`` as UTF-8, bytes-like as is."""
-    if isinstance(data, str):
-        return data.encode("utf-8")
-    if isinstance(data, (bytes, bytearray, memoryview)):
-        return bytes(data)
-    raise SandboxError("`data` must be str or bytes")
