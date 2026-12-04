@@ -158,6 +158,41 @@ async def test_list_one_page_at_a_time(fake):
     assert pages.next_token == "t2"
 
 
+class ClosingFakeClient(FakeClient):
+    """Like the real client: it keeps its connection, and a call after close() fails."""
+
+    def __init__(self, routes, conn):
+        super().__init__(routes)
+        self._sandbox_conn = conn
+        self.ops = self.sandboxes
+        self.sandboxes = self
+
+    def __getattr__(self, name):
+        if self.__dict__.get("closed"):
+            raise AttributeError("'NoneType' object has no attribute '__aenter__'")
+        return getattr(self.__dict__["ops"], name)
+
+
+async def test_async_with_on_each_listed_sandbox_deletes_every_one(monkeypatch):
+    routes = {
+        "list": [(200, {"sandboxes": [raw("a"), raw("b"), raw("c")]})],
+        "delete": [(204, {})],
+    }
+    clients = []
+
+    def make(token, api_url):
+        clients.append(ClosingFakeClient(routes, (token, api_url)))
+        return clients[-1]
+
+    monkeypatch.setattr(sandbox_module, "_make_client", make)
+    async for sb in Sandbox.list(token="t"):
+        async with sb:
+            pass
+    deleted = [c[1] for cl in clients for c in cl.ops.calls if c[0] == "delete"]
+    assert deleted == [("a",), ("b",), ("c",)]
+    assert all(cl.closed for cl in clients)  # the list's own connection too
+
+
 async def test_errors_are_typed_even_when_the_generated_op_returns_the_body(fake):
     fake(
         {
