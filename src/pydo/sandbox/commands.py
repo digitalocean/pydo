@@ -246,7 +246,7 @@ class Command:
                 raise err
             for chunk in response.iter_bytes():
                 for raw in reader.push(decoder.decode(chunk)):
-                    event = _c.to_event(raw)
+                    event = _c.to_event(raw, response.headers)
                     if event is not None:
                         for out in stream_text.apply(event):
                             yield out

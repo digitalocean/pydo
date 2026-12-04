@@ -276,7 +276,7 @@ class ExecSession:
         try:
             async for chunk in self._response.iter_bytes():
                 for raw in reader.push(decoder.decode(chunk)):
-                    event = _e.to_exec_event(raw)
+                    event = _e.to_exec_event(raw, self._response.headers)
                     if event is None:
                         continue
                     for out in stream_text.apply(event):
