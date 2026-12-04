@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=invalid-name,duplicate-code
 """Mocked tests for sandbox files (``pydo.sandbox``), through the real pipeline."""
 
 import hashlib

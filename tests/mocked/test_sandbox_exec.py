@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=import-outside-toplevel,invalid-name,duplicate-code
 """Mocked tests for sandbox exec (``pydo.sandbox``), through the real pipeline."""
 
 import base64
@@ -21,7 +22,7 @@ from pydo.sandbox._exec import JsonObjectReader, parse_duration
 API = "https://sandbox.test"
 CONN = {"token": "test-token", "api_url": API}
 ID = "sb-1"
-EXEC = API + "/v2/sandboxes/%s/exec" % ID
+EXEC = API + f"/v2/sandboxes/{ID}/exec"
 RAW = {
     "sandbox_id": ID,
     "template": "coding-base",
@@ -179,7 +180,8 @@ def test_a_400_before_the_stream_is_a_typed_error(sandbox):
         status=400,
         json={
             "id": "bad_request",
-            "message": "this sandbox's template image does not support interactive stdin or PTY exec",
+            "message": "this sandbox's template image does not support"
+            " interactive stdin or PTY exec",
         },
     )
     with pytest.raises(InvalidRequestError, match="does not support") as info:
@@ -238,7 +240,7 @@ def test_write_stdin_tracks_the_offset_and_eof(sandbox):
         EXEC,
         body=line({"started": {"exec_id": "ex-1"}}) + line({"exit": {}}),
     )
-    stdin = API + "/v2/sandboxes/%s/exec/ex-1/stdin" % ID
+    stdin = API + f"/v2/sandboxes/{ID}/exec/ex-1/stdin"
     rsps.add(responses.POST, stdin, json={"offset": "3"})
     session = sb.exec.start(["cat"])
     session.write_stdin("hi\n")
@@ -266,7 +268,7 @@ def test_concurrent_writes_are_serialized(sandbox):
 
     rsps.add_callback(
         responses.POST,
-        API + "/v2/sandboxes/%s/exec/ex-1/stdin" % ID,
+        API + f"/v2/sandboxes/{ID}/exec/ex-1/stdin",
         callback=callback,
         content_type="application/json",
     )
@@ -287,7 +289,7 @@ def test_pty_body_and_resize(sandbox):
         EXEC,
         body=line({"started": {"exec_id": "ex-1"}}) + line({"exit": {}}),
     )
-    rsps.add(responses.POST, API + "/v2/sandboxes/%s/exec/ex-1/resize" % ID, json={})
+    rsps.add(responses.POST, API + f"/v2/sandboxes/{ID}/exec/ex-1/resize", json={})
     session = sb.exec.start(pty={"rows": 24, "cols": 80, "term": "xterm"})
     assert body_of(rsps) == {
         "argv": [],

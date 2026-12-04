@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring
+# pylint: disable=unexpected-keyword-arg
 """The request ID on a sandbox error: body first, else the ``x-request-id`` header."""
 
 import pytest
