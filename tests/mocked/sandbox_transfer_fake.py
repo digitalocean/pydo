@@ -39,7 +39,7 @@ class Req:
     @property
     def host(self) -> str:
         parsed = urlparse(self.url)
-        return "%s://%s" % (parsed.scheme, parsed.netloc)
+        return f"{parsed.scheme}://{parsed.netloc}"
 
     @property
     def version(self) -> Optional[str]:
@@ -109,7 +109,7 @@ class FakeTransfers:
 
     @property
     def base(self) -> str:
-        return "%s/v2/sandboxes/%s/files" % (API, self.sandbox_id)
+        return f"{API}/v2/sandboxes/{self.sandbox_id}/files"
 
     def api_requests(self) -> List[Req]:
         return [r for r in self.requests if r.host == API]
@@ -153,13 +153,13 @@ class FakeTransfers:
         return [
             {
                 "part_number": n,
-                "upload_url": "%s/up/%d?v=%d" % (SPACES, n, self.url_version),
+                "upload_url": f"{SPACES}/up/{n}?v={self.url_version}",
             }
             for n in numbers
         ]
 
-    def _api(self, req: Req):
-        prefix = "/v2/sandboxes/%s/files/" % self.sandbox_id
+    def _api(self, req: Req):  # pylint: disable=too-many-branches
+        prefix = f"/v2/sandboxes/{self.sandbox_id}/files/"
         if not req.path.startswith(prefix):
             return api_error(404, "sandbox not found")
         route = req.path[len(prefix) :]
@@ -181,8 +181,8 @@ class FakeTransfers:
                 out["part_urls"] = self._urls(list(range(1, count + 1)))
             return _json(201, out)
 
-        up = "upload/%s" % self.upload_id
-        if route == up + "/part-upload-urls" and req.method == "POST":
+        upload = f"upload/{self.upload_id}"
+        if route == upload + "/part-upload-urls" and req.method == "POST":
             return _json(
                 200,
                 {
@@ -191,12 +191,12 @@ class FakeTransfers:
                     "expires_at": FAR_FUTURE,
                 },
             )
-        if route == up + "/commit" and req.method == "POST":
+        if route == upload + "/commit" and req.method == "POST":
             failed = self._scripted(self.commit_script)
             if failed:
                 return failed
             return _json(202, {"transfer_id": self.upload_id, "status": "in_progress"})
-        if route == up and req.method == "GET":
+        if route == upload and req.method == "GET":
             self._upload_polls += 1
             if self._upload_polls <= self.upload_polls_before_final:
                 return _json(
@@ -210,7 +210,7 @@ class FakeTransfers:
             }
             out.update(self.final_upload)
             return _json(200, out)
-        if route == up + "/cancel" and req.method == "POST":
+        if route == upload + "/cancel" and req.method == "POST":
             return _json(
                 200,
                 {"transfer_id": self.upload_id, "aborted": True, "status": "aborted"},
@@ -221,7 +221,7 @@ class FakeTransfers:
             if failed:
                 return failed
             return _json(202, {"transfer_id": self.download_id, "status": "pending"})
-        down = "download/%s" % self.download_id
+        down = f"download/{self.download_id}"
         if route == down and req.method == "GET":
             self._download_polls += 1
             if self._download_polls <= self.download_polls_before_final:
@@ -234,7 +234,7 @@ class FakeTransfers:
                 "status": "completed",
                 "bytes_written": str(len(self.payload)),
                 "sha256": hashlib.sha256(self.payload).hexdigest(),
-                "download_url": "%s/dl/file?v=%d" % (SPACES, self.url_version),
+                "download_url": f"{SPACES}/dl/file?v={self.url_version}",
                 "expires_at": self.expires_at,
             }
             out.update(self.final_download)
@@ -248,7 +248,7 @@ class FakeTransfers:
                     "status": "aborted",
                 },
             )
-        return api_error(404, "no such route: %s %s" % (req.method, route))
+        return api_error(404, f"no such route: {req.method} {route}")
 
     def _storage(self, req: Req):
         if req.method == "PUT":

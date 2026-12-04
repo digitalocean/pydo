@@ -58,7 +58,7 @@ def sleeps(monkeypatch):
     waited = []
     real_sleep = asyncio.sleep
 
-    async def fake_sleep(seconds, *args, **kwargs):
+    async def fake_sleep(seconds, *_args, **_kwargs):
         if seconds:  # other libraries yield with sleep(0)
             waited.append(seconds)
         await real_sleep(0)

@@ -92,7 +92,7 @@ def body_of(call):
 
 
 @pytest.fixture
-def transfers(rsps, sandbox):
+def transfers(rsps, sandbox):  # pylint: disable=unused-argument
     """The staged transfer routes and Spaces, behind ``sandbox.files``."""
 
     def build(**options):

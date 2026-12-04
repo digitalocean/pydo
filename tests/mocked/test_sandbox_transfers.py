@@ -523,7 +523,9 @@ def test_storage_rejecting_the_fetch_is_not_retried(client, make, tmp_path, slee
 
 
 def test_a_restart_into_a_stream_that_cannot_rewind_is_an_error(client, make):
-    class Pipe:
+    class Pipe:  # pylint: disable=too-few-public-methods
+        """A write-only stream: no seek, no truncate."""
+
         def __init__(self):
             self.data = b""
 
