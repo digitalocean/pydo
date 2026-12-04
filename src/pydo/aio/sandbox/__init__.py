@@ -27,6 +27,7 @@ from pydo.sandbox.errors import (
     ServiceError,
     StateError,
     UnsupportedError,
+    TooLargeError,
 )
 from pydo.sandbox._commands import CommandEvent, CommandInfo, CommandResult
 from pydo.sandbox.types import (
@@ -43,7 +44,8 @@ from .client import SandboxClient
 from .commands import Command, Commands
 from pydo.sandbox._exec import ExecEvent, ExecResult
 from .exec import Exec, ExecSession, ExecStream
-from pydo.sandbox._files import FileEntry, FileType, MakeDirResult, WriteInfo
+from pydo.sandbox._files import FileEntry, FileType, MakeDirResult
+from pydo.sandbox._transfers import FileTransferResult
 from .files import Files
 from pydo.sandbox._templates import (
     ImageSource,
@@ -93,10 +95,10 @@ __all__ = [
     "ExecResult",
     "ExecSession",
     "FileEntry",
+    "FileTransferResult",
     "FileType",
     "Files",
     "MakeDirResult",
-    "WriteInfo",
     "ImageSource",
     "Pages",
     "Snapshot",
@@ -127,4 +129,5 @@ __all__ = [
     "SandboxState",
     "SandboxTimeoutError",
     "ServiceError",
+    "TooLargeError",
 ]
