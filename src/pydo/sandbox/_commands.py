@@ -43,6 +43,11 @@ class CommandResult:
     status: Optional[str] = None
     #: Set when the process failed abnormally.
     error: Optional[str] = None
+    #: Set by ``run`` when the call waited in one request: the timeout killed the command.
+    timed_out: bool = False
+    #: Set by ``run`` when the call waited in one request: output was cut at 1 MiB.
+    stdout_truncated: bool = False
+    stderr_truncated: bool = False
 
 
 @dataclass
@@ -205,3 +210,55 @@ class TextAssembler:
     def finish(self) -> None:
         self.stdout += self._out.decode(b"", final=True)
         self.stderr += self._err.decode(b"", final=True)
+
+
+#: The most ``timeout_seconds`` the API accepts with ``wait=true``.
+MAX_WAIT_TIMEOUT = 900
+
+#: Text of the 400 the API sends when ``wait=true`` is not available for a sandbox.
+WAIT_UNAVAILABLE = "wait=true is unavailable"
+
+
+def check_wait_timeout(timeout_seconds: Optional[int]) -> None:
+    """Rejects a ``timeout_seconds`` the API refuses with ``wait=true``."""
+    if timeout_seconds and int(timeout_seconds) > MAX_WAIT_TIMEOUT:
+        raise SandboxError(
+            "commands.run: `timeout_seconds` is at most %d; got %d"
+            % (MAX_WAIT_TIMEOUT, int(timeout_seconds))
+        )
+
+
+def wait_read_timeout(timeout_seconds: Optional[int]) -> int:
+    """Per-read timeout for a wait request: the command timeout (default 60) plus grace."""
+    return (int(timeout_seconds) if timeout_seconds else 60) + 15
+
+
+def is_wait_unavailable(err: BaseException) -> bool:
+    """True for the 400 that says ``wait=true`` is unavailable for this sandbox."""
+    return (
+        isinstance(err, SandboxError)
+        and err.status == 400
+        and WAIT_UNAVAILABLE in str(err)
+    )
+
+
+def _b64_text(value: Any) -> str:
+    if not value:
+        return ""
+    return base64.b64decode(value).decode("utf-8", "replace")
+
+
+def wait_result(res: Any) -> "CommandResult":
+    """Builds a result from a ``wait=true`` response (base64 output)."""
+    res = res or {}
+    if res.get("pid") is None:
+        raise SandboxError("the API response did not include the command's pid")
+    return CommandResult(
+        pid=int(res["pid"]),
+        exit_code=int(res.get("exit_code") or 0),
+        stdout=_b64_text(res.get("stdout")),
+        stderr=_b64_text(res.get("stderr")),
+        timed_out=bool(res.get("timed_out")),
+        stdout_truncated=bool(res.get("stdout_truncated")),
+        stderr_truncated=bool(res.get("stderr_truncated")),
+    )

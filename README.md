@@ -294,7 +294,7 @@ sandbox.files.remove("/workspace/out")                         # a file, or a di
 
 Uploads send the SHA-256 of the body for the sandbox to check, and downloads are checked against the SHA-256 the sandbox sends after the payload: a mismatch raises `SandboxError`. When too many transfers run at once the API answers 503: the SDK retries up to 3 times (0.5 s, 1 s, 2 s, or the `Retry-After` wait), then raises `ServiceError`. An empty path raises `SandboxError` before any request is sent. The async version has the same names: `await sandbox.files.read(...)`.
 
-The async version has the same names: `await sandbox.commands.run(...)` and `async for event in cmd.stream()`. Output can only be read while a command runs: a command that exits before the stream attaches raises `NotFoundError`.
+The async version has the same names: `await sandbox.commands.run(...)` and `async for event in cmd.stream()`. Without `on_stdout`/`on_stderr`, `commands.run` makes one request with `wait=true`, so instant commands such as `echo hi` work. The result then also has `timed_out`, `stdout_truncated` and `stderr_truncated`; output is capped at 1 MiB per stream, and `timeout_seconds` is at most 900 (default 60; larger raises `SandboxError`). With a callback, or on a sandbox where the API says `wait=true` is unavailable (the SDK then remembers this and falls back), it starts the command and attaches to its stream; output can only be read while the command runs, so a command that exits before the stream attaches raises `NotFoundError`.
 
 #### Exec
 

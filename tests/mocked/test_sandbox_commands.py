@@ -141,6 +141,123 @@ def test_run_starts_bash_and_collects_output(sandbox):
     assert stream_call.headers["Authorization"] == "Bearer test-token"
 
 
+CMD_URL = API + f"/v2/sandboxes/{ID}/commands"
+UNAVAILABLE = {
+    "id": "bad_request",
+    "message": "wait=true is unavailable for this sandbox; upgrade the guest image",
+}
+
+
+def add_stream(rsps, pid=42):
+    rsps.add(
+        responses.GET,
+        API + f"/v2/sandboxes/{ID}/commands/{pid}/stream",
+        body=line({"stdout": b64("hi\n")}) + line({"exit": {"exit_code": 0}}),
+    )
+
+
+def test_run_without_callbacks_waits_in_one_request(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        CMD_URL,
+        json={
+            "pid": 7,
+            "stdout": b64("h\u00e9llo\n"),
+            "stderr": b64("warn\n"),
+            "exit_code": 3,
+            "timed_out": False,
+            "stdout_truncated": False,
+            "stderr_truncated": False,
+        },
+    )
+    result = sb.commands.run("echo hi", timeout_seconds=30)
+    assert (result.pid, result.exit_code, result.stdout, result.stderr) == (
+        7,
+        3,
+        "h\u00e9llo\n",
+        "warn\n",
+    )
+    assert not result.timed_out and not result.stdout_truncated
+    assert len(rsps.calls) == 2  # get + one POST, no stream
+    assert "wait=true" in rsps.calls[1].request.url
+    assert body_of(rsps) == {
+        "cmd": "bash",
+        "args": ["-lc", "echo hi"],
+        "timeout_seconds": "30",
+    }
+
+
+def test_run_wait_reports_timeout_and_truncation(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        CMD_URL,
+        json={
+            "pid": 7,
+            "stdout": b64("x"),
+            "exit_code": 137,
+            "timed_out": True,
+            "stdout_truncated": True,
+            "stderr_truncated": True,
+        },
+    )
+    result = sb.commands.run("sleep 99", timeout_seconds=1)
+    assert result.timed_out and result.stdout_truncated and result.stderr_truncated
+    assert (result.exit_code, result.stderr) == (137, "")
+
+
+def test_run_rejects_a_timeout_above_900_locally(sandbox):
+    sb, rsps = sandbox
+    with pytest.raises(SandboxError, match="900"):
+        sb.commands.run("echo hi", timeout_seconds=901)
+    assert len(rsps.calls) == 1  # only the get
+
+
+def test_run_with_a_callback_uses_start_and_attach(sandbox):
+    sb, rsps = sandbox
+    rsps.add(responses.POST, CMD_URL, json={"pid": 42})
+    add_stream(rsps)
+    out = []
+    result = sb.commands.run("echo hi", on_stdout=out.append)
+    assert result.stdout == "hi\n" and out == ["hi\n"]
+    assert "wait" not in rsps.calls[1].request.url
+
+
+def test_run_falls_back_when_wait_is_unavailable_and_remembers(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        CMD_URL,
+        json=UNAVAILABLE,
+        status=400,
+        match=[responses.matchers.query_param_matcher({"wait": "true"})],
+    )
+    rsps.add(responses.POST, CMD_URL, json={"pid": 42})
+    add_stream(rsps)
+    assert sb.commands.run("echo hi").stdout == "hi\n"
+    waits = [c for c in rsps.calls if "wait=true" in c.request.url]
+    assert len(waits) == 1
+    n = len(rsps.calls)
+    add_stream(rsps)
+    assert sb.commands.run("echo hi").stdout == "hi\n"
+    assert not [c for c in rsps.calls[n:] if "wait=true" in c.request.url]
+
+
+def test_run_wait_other_400_still_raises(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        CMD_URL,
+        json={"id": "bad_request", "message": "timeout_seconds too large"},
+        status=400,
+    )
+    with pytest.raises(SandboxError, match="too large") as info:
+        sb.commands.run("echo hi")
+    assert info.value.status == 400
+    assert not sb.commands._wait_unsupported
+
+
 def test_multibyte_text_split_across_chunks_stays_whole(sandbox):
     sb, rsps = sandbox
     data = "héllo".encode("utf-8")
