@@ -411,13 +411,19 @@ def test_context_manager_kills_the_sandbox():
     assert responses.calls[-1].request.method == "DELETE"
 
 
-GATEWAY_PAGE = {"body": "<html>503 Service Unavailable</html>", "content_type": "text/html"}
+GATEWAY_PAGE = {
+    "body": "<html>503 Service Unavailable</html>",
+    "content_type": "text/html",
+}
 
 
 @responses.activate
 def test_kill_retries_a_gateway_html_503():
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=503, **GATEWAY_PAGE)
+    responses.add(
+        responses.DELETE, API + "/v2/sandboxes/sb-1", status=503, **GATEWAY_PAGE
+    )
     responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
+    # pylint: disable-next=unexpected-keyword-arg
     assert Sandbox.kill("sb-1", **CONN) is True
     assert len(responses.calls) == 2
 
@@ -425,7 +431,9 @@ def test_kill_retries_a_gateway_html_503():
 @responses.activate
 def test_get_retries_a_gateway_html_502():
     responses.add(responses.GET, API + "/v2/sandboxes/sb-1", status=502, **GATEWAY_PAGE)
-    responses.add(responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")})
+    responses.add(
+        responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")}
+    )
     assert Sandbox.get("sb-1", **CONN).sandbox_id == "sb-1"
     assert len(responses.calls) == 2
 
@@ -443,8 +451,11 @@ def test_create_does_not_retry_a_gateway_html_503():
 
 @responses.activate
 def test_kill_does_not_retry_a_gateway_html_403():
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=403, **GATEWAY_PAGE)
+    responses.add(
+        responses.DELETE, API + "/v2/sandboxes/sb-1", status=403, **GATEWAY_PAGE
+    )
     with pytest.raises(SandboxError) as failed:
+        # pylint: disable-next=unexpected-keyword-arg
         Sandbox.kill("sb-1", **CONN)
     assert failed.value.status == 403
     assert len(responses.calls) == 1
