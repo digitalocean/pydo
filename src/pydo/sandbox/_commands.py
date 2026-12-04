@@ -113,7 +113,7 @@ def signal_value(signal: str) -> str:
     return SIGNALS[signal]
 
 
-def to_event(raw: Any) -> Optional[CommandEvent]:
+def to_event(raw: Any, headers: Any = None) -> Optional[CommandEvent]:
     """Decodes one ``{"result": ...}`` or ``{"error": ...}`` envelope.
 
     Keepalives and unknown events return None. A stream error raises.
@@ -121,7 +121,7 @@ def to_event(raw: Any) -> Optional[CommandEvent]:
     if not isinstance(raw, dict):
         return None
     if raw.get("error"):
-        raise stream_error(raw["error"], "the command stream failed")
+        raise stream_error(raw["error"], "the command stream failed", headers)
     result = raw.get("result")
     if not isinstance(result, dict):
         return None
@@ -184,20 +184,21 @@ class JsonObjectReader:
         return out
 
 
-def stream_error(err: Any, default: str) -> SandboxError:
+def stream_error(err: Any, default: str, headers: Any = None) -> SandboxError:
     """The typed error for a stream's ``{"error": ...}`` envelope.
 
     The class comes from ``http_code`` as for any API error, so a 404 in the
     stream is a :class:`NotFoundError`. An envelope that is not an object
-    becomes a :class:`SandboxError` with its text.
+    becomes a :class:`SandboxError` with its text. The envelope has no request
+    ID, so it comes from the stream response's ``headers``.
     """
     if not isinstance(err, dict):
-        return SandboxError(str(err) or default)
+        return build_error(0, None, str(err) or default, headers)
     try:
         status = int(err.get("http_code") or 0)
     except (TypeError, ValueError):
         status = 0
-    return build_error(status, err, default, None)
+    return build_error(status, err, default, headers)
 
 
 class StreamText:

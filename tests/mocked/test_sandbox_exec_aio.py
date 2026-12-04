@@ -297,3 +297,15 @@ async def test_run_and_start_still_work_beside_the_call(install):
     assert client.bodies == [{"argv": ["true"]}]
     session = await sb.exec.start(["true"], keep_stdin_open=False)
     assert (await session.wait()).ok
+
+
+async def test_a_stream_error_envelope_carries_the_request_id(install):
+    stream = FakeStreamResponse(
+        200, [json.dumps({"error": {"http_code": 500, "message": "reset"}})]
+    )
+    stream.headers = {"x-request-id": "req-1"}
+    install(stream=stream)
+    sb = await Sandbox.get(ID)
+    with pytest.raises(SandboxError) as info:
+        await sb.exec.run("x")
+    assert info.value.request_id == "req-1"

@@ -479,3 +479,16 @@ def test_an_error_envelope_is_typed(sandbox):
     )
     with pytest.raises(RateLimitError, match="slow down"):
         sb.exec.run("x")
+
+
+def test_a_stream_error_envelope_carries_the_request_id(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        EXEC,
+        body=json.dumps({"error": {"http_code": 500, "message": "reset"}}),
+        headers={"x-request-id": "req-1"},
+    )
+    with pytest.raises(SandboxError) as info:
+        sb.exec.run("x")
+    assert info.value.request_id == "req-1"
