@@ -13,6 +13,7 @@ from azure.core.exceptions import HttpResponseError, ServiceResponseError
 
 from pydo.sandbox._exec import stalled_error
 from pydo.sandbox._transport import (
+    RetryableGatewayError,
     exec_read_timeout,
     guard_response,
     keep_response,
@@ -39,6 +40,8 @@ async def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
                 **kwargs,
             )
         )
+    except RetryableGatewayError as err:
+        raise err.error from None
     except HttpResponseError as err:
         if is_no_content(err):
             return None

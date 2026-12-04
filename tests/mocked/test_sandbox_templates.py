@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=unexpected-keyword-arg,duplicate-code
 """Mocked tests for sandbox templates (``pydo.sandbox``), through the real pipeline."""
 
 import json

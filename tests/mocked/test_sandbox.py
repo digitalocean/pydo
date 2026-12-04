@@ -1,4 +1,8 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name
+# pylint: disable=import-outside-toplevel
+# Calls such as Sandbox.kill(id, token=...) go through a by-id descriptor that
+# pylint reads as the instance method.
+# pylint: disable=unexpected-keyword-arg
 """Mocked tests for the Sandbox SDK (``pydo.sandbox``)."""
 
 import json
@@ -411,6 +415,87 @@ def test_context_manager_kills_the_sandbox():
     assert responses.calls[-1].request.method == "DELETE"
 
 
+GATEWAY_PAGE = {
+    "body": "<html>503 Service Unavailable</html>",
+    "content_type": "text/html",
+}
+
+
+@responses.activate
+def test_kill_retries_a_gateway_html_503():
+    responses.add(
+        responses.DELETE, API + "/v2/sandboxes/sb-1", status=503, **GATEWAY_PAGE
+    )
+    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
+    assert Sandbox.kill("sb-1", **CONN) is True
+    assert len(responses.calls) == 2
+
+
+@responses.activate
+def test_get_retries_a_gateway_html_502():
+    responses.add(responses.GET, API + "/v2/sandboxes/sb-1", status=502, **GATEWAY_PAGE)
+    responses.add(
+        responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")}
+    )
+    assert Sandbox.get("sb-1", **CONN).sandbox_id == "sb-1"
+    assert len(responses.calls) == 2
+
+
+@responses.activate
+def test_create_does_not_retry_a_gateway_html_503():
+    # A retried create can start a second, untracked sandbox.
+    responses.add(responses.POST, API + "/v2/sandboxes", status=503, **GATEWAY_PAGE)
+    with pytest.raises(SandboxError) as failed:
+        Sandbox.create(template="coding-base", **CONN)
+    assert failed.value.status == 503
+    assert "text/html" in str(failed.value)
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_kill_does_not_retry_a_gateway_html_403():
+    responses.add(
+        responses.DELETE, API + "/v2/sandboxes/sb-1", status=403, **GATEWAY_PAGE
+    )
+    with pytest.raises(SandboxError) as failed:
+        Sandbox.kill("sb-1", **CONN)
+    assert failed.value.status == 403
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_context_manager_keeps_the_body_error_when_kill_fails():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.DELETE,
+        API + "/v2/sandboxes/sb-1",
+        json={"id": "forbidden", "message": "denied"},
+        status=403,
+    )
+    with pytest.raises(ValueError, match="the test failed"):
+        with Sandbox.create(template="coding-base", **CONN):
+            raise ValueError("the test failed")
+
+
+@responses.activate
+def test_context_manager_raises_the_kill_error_when_the_body_passed():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.DELETE,
+        API + "/v2/sandboxes/sb-1",
+        json={"id": "forbidden", "message": "denied"},
+        status=403,
+    )
+    with pytest.raises(SandboxError) as failed:
+        with Sandbox.create(template="coding-base", **CONN):
+            pass
+    assert failed.value.status == 403
+
+
 @responses.activate
 def test_wait_until_running_polls_a_creating_sandbox():
     responses.add(
@@ -449,11 +534,13 @@ def test_sandbox_is_importable_from_the_package_root_and_loads_lazily():
 
     code = (
         "import sys, pydo, pydo.aio\n"
-        "assert 'pydo.sandbox' not in sys.modules and 'pydo.aio.sandbox' not in sys.modules\n"
+        "assert 'pydo.sandbox' not in sys.modules\n"
+        "assert 'pydo.aio.sandbox' not in sys.modules\n"
         "from pydo import Sandbox, SandboxClient\n"
         "from pydo.aio import Sandbox as AioSandbox\n"
         "import pydo.sandbox, pydo.aio.sandbox\n"
-        "assert Sandbox is pydo.sandbox.Sandbox and AioSandbox is pydo.aio.sandbox.Sandbox\n"
+        "assert Sandbox is pydo.sandbox.Sandbox\n"
+        "assert AioSandbox is pydo.aio.sandbox.Sandbox\n"
         "assert Sandbox is not AioSandbox\n"
         "try:\n"
         "    pydo.NoSuchThing\n"
@@ -472,7 +559,8 @@ def test_a_missing_sandbox_package_only_breaks_sandbox():
 
     code = (
         "import sys\n"
-        "sys.modules['pydo.sandbox'] = None\n"  # makes `import pydo.sandbox` raise ImportError
+        # makes `import pydo.sandbox` raise ImportError
+        "sys.modules['pydo.sandbox'] = None\n"
         "import pydo\n"
         "pydo.Client('t')\n"
         "try:\n"

@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=invalid-name,duplicate-code
 """Mocked tests for async sandbox files (``pydo.aio.sandbox``).
 
 Runs through the real async pipeline, with aioresponses.
@@ -8,7 +9,7 @@ import hashlib
 import json
 import re
 from types import SimpleNamespace
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import pytest
 import pytest_asyncio
@@ -98,7 +99,11 @@ def sent(mock, name):
     out = []
     for (_method, url), calls in mock.requests.items():
         if urlparse(str(url)).path.endswith("/files/" + name):
-            query = {k: v[0] for k, v in parse_qs(urlparse(str(url)).query).items()}
+            # aioresponses encodes the query a second time (%2F becomes %252F)
+            # when it records a request, so decode it once more here.
+            query = {
+                k: unquote(v[0]) for k, v in parse_qs(urlparse(str(url)).query).items()
+            }
             out.extend((query, call.kwargs) for call in calls)
     return out
 
@@ -111,6 +116,7 @@ async def test_write_sends_raw_bytes_and_their_sha256(mock, sandbox):
     mock.post(route("upload"), payload={"path": "/workspace/a", "bytes_written": "5"})
     info = await sandbox.files.write("/workspace/a", "hello")
     assert info == WriteInfo(path="/workspace/a", bytes_written=5)
+    # pylint: disable-next=unbalanced-tuple-unpacking
     [(query, kwargs)] = sent(mock, "upload")
     assert query == {"path": "/workspace/a"}
     assert body(kwargs) == b"hello"
@@ -122,6 +128,7 @@ async def test_write_sends_raw_bytes_and_their_sha256(mock, sandbox):
 async def test_write_archive(mock, sandbox):
     mock.post(route("upload"), payload={"path": "/workspace/out", "bytes_written": "3"})
     await sandbox.files.write_archive("/workspace/out", b"tar")
+    # pylint: disable-next=unbalanced-tuple-unpacking
     [(query, _kwargs)] = sent(mock, "upload")
     assert query == {"path": "/workspace/out", "is_archive": "true"}
 

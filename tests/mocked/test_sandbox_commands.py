@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=invalid-name,duplicate-code
 """Mocked tests for sandbox commands (``pydo.sandbox``), through the real pipeline."""
 
 import base64
@@ -54,7 +55,7 @@ def body_of(rsps, index=-1):
 
 def test_start_sends_the_executable_and_returns_a_handle(sandbox):
     sb, rsps = sandbox
-    rsps.add(responses.POST, API + "/v2/sandboxes/%s/commands" % ID, json={"pid": 42})
+    rsps.add(responses.POST, API + f"/v2/sandboxes/{ID}/commands", json={"pid": 42})
     cmd = sb.commands.start(
         "sleep",
         args=["60"],
@@ -84,7 +85,7 @@ def test_list_returns_the_running_commands(sandbox):
     sb, rsps = sandbox
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands" % ID,
+        API + f"/v2/sandboxes/{ID}/commands",
         json={
             "commands": [
                 {"pid": 42, "cmd": "bash", "cwd": "/workspace"},
@@ -101,10 +102,10 @@ def test_list_returns_the_running_commands(sandbox):
 
 def test_run_starts_bash_and_collects_output(sandbox):
     sb, rsps = sandbox
-    rsps.add(responses.POST, API + "/v2/sandboxes/%s/commands" % ID, json={"pid": 42})
+    rsps.add(responses.POST, API + f"/v2/sandboxes/{ID}/commands", json={"pid": 42})
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands/42/stream" % ID,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
         body=stream_body(
             line({"started": {"pid": 42}}),
             line({"stdout": b64("Hel")}),
@@ -146,7 +147,7 @@ def test_multibyte_text_split_across_chunks_stays_whole(sandbox):
     data = "héllo".encode("utf-8")
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands/42/stream" % ID,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
         body=stream_body(
             line({"stdout": b64(data[:2])}),
             line({"stdout": b64(data[2:])}),
@@ -163,7 +164,7 @@ def test_stream_yields_typed_events_and_drops_keepalives(sandbox):
     sb, rsps = sandbox
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands/42/stream" % ID,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
         body=stream_body(
             line({"started": {"pid": 42}}),
             line({"keepalive": {}}),
@@ -182,7 +183,7 @@ def test_a_stream_that_ends_before_exit_is_an_error(sandbox):
     sb, rsps = sandbox
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands/42/stream" % ID,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
         body=line({"stdout": b64("partial")}),
     )
     with pytest.raises(SandboxError, match="ended before the command exited"):
@@ -193,7 +194,7 @@ def test_an_exit_with_an_error_is_returned_in_the_result(sandbox):
     sb, rsps = sandbox
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands/42/stream" % ID,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
         body=line(
             {"exit": {"exit_code": 137, "status": "killed", "error": "out of memory"}}
         ),
@@ -206,7 +207,7 @@ def test_an_unknown_pid_is_not_found_and_says_why(sandbox):
     sb, rsps = sandbox
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands/99/stream" % ID,
+        API + f"/v2/sandboxes/{ID}/commands/99/stream",
         json={"id": "not_found", "message": "not found", "request_id": "r"},
         status=404,
     )
@@ -219,7 +220,7 @@ def test_a_stream_error_envelope_is_raised(sandbox):
     sb, rsps = sandbox
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/%s/commands/42/stream" % ID,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
         body=line({"started": {"pid": 42}})
         + json.dumps({"error": {"http_code": 500, "message": "gateway failed"}})
         + "\n",
@@ -231,7 +232,7 @@ def test_a_stream_error_envelope_is_raised(sandbox):
 
 def test_write_stdin_sends_base64_and_eof(sandbox):
     sb, rsps = sandbox
-    url = API + "/v2/sandboxes/%s/commands/42/stdin" % ID
+    url = API + f"/v2/sandboxes/{ID}/commands/42/stdin"
     rsps.add(responses.POST, url, json={})
     cmd = sb.commands.connect(42)
     cmd.write_stdin("hello\n", eof=True)
@@ -244,7 +245,7 @@ def test_write_stdin_sends_base64_and_eof(sandbox):
 
 def test_kill_sends_sigterm_by_default_and_sigkill_on_request(sandbox):
     sb, rsps = sandbox
-    rsps.add(responses.POST, API + "/v2/sandboxes/%s/commands/42/signal" % ID, json={})
+    rsps.add(responses.POST, API + f"/v2/sandboxes/{ID}/commands/42/signal", json={})
     cmd = sb.commands.connect(42)
     cmd.kill()
     assert body_of(rsps) == {"signal": "SANDBOX_COMMAND_SIGNAL_SIGTERM"}
@@ -256,7 +257,7 @@ def test_kill_sends_sigterm_by_default_and_sigkill_on_request(sandbox):
 
 def test_an_html_reply_is_a_typed_error_with_the_status(sandbox):
     sb, rsps = sandbox
-    url = API + "/v2/sandboxes/%s/commands" % ID
+    url = API + f"/v2/sandboxes/{ID}/commands"
     rsps.add(
         responses.POST,
         url,
@@ -280,7 +281,7 @@ def test_an_html_reply_is_a_typed_error_with_the_status(sandbox):
 
 def test_api_errors_on_start_and_list_are_typed(sandbox):
     sb, rsps = sandbox
-    url = API + "/v2/sandboxes/%s/commands" % ID
+    url = API + f"/v2/sandboxes/{ID}/commands"
     rsps.add(
         responses.POST,
         url,
@@ -298,7 +299,7 @@ def test_api_errors_on_start_and_list_are_typed(sandbox):
 def test_json_object_reader():
     reader = JsonObjectReader()
     assert reader.push('{"a":1}\n{"b":2}{"c":3}\n') == [{"a": 1}, {"b": 2}, {"c": 3}]
-    assert reader.push('{"a":{"x":') == []
+    assert not reader.push('{"a":{"x":')
     assert reader.push('1}}\n{"b"') == [{"a": {"x": 1}}]
     assert reader.push(":2}") == [{"b": 2}]
     assert reader.push('{"s":"} { \\" }"}{"t":"x"}') == [{"s": '} { " }'}, {"t": "x"}]
