@@ -277,7 +277,7 @@ A snapshot captures the boot disk and memory, not the workspace data disk. A `na
 Read and write files with `sandbox.files`:
 
 ```python
-info = sandbox.files.write("/workspace/hello.txt", "Hello\n")   # str (UTF-8) or bytes, up to 50 MiB
+info = sandbox.files.write("/workspace/hello.txt", "Hello\n")   # str (UTF-8) or bytes, held in memory
 print(info.path, info.bytes_written)
 data = sandbox.files.read("/workspace/hello.txt")              # bytes; read_text() decodes
 sandbox.files.write_archive("/workspace/src", tar_bytes)       # extract a tar into a directory
@@ -292,7 +292,14 @@ sandbox.files.move("/workspace/hello.txt", "/workspace/hi.txt")  # returns the e
 sandbox.files.remove("/workspace/out")                         # a file, or a directory and its contents
 ```
 
-Uploads send the SHA-256 of the body for the sandbox to check, and downloads are checked against the SHA-256 the sandbox sends after the payload: a mismatch raises `SandboxError`. When too many transfers run at once the API answers 503: the SDK retries up to 3 times (0.5 s, 1 s, 2 s, or the `Retry-After` wait), then raises `ServiceError`. An empty path raises `SandboxError` before any request is sent. The async version has the same names: `await sandbox.files.read(...)`.
+`write` and `read` keep the whole file in memory. For a large file (up to 50 GiB) use `client.sandboxes.upload_file` and `download_file`, which stream it from and to disk:
+
+```python
+client.sandboxes.upload_file(sandbox_id, "/workspace/data.bin", "data.bin", on_progress=lambda done, total: ...)
+client.sandboxes.download_file(sandbox_id, "/workspace/data.bin", "copy.bin")   # as_archive=True for a directory
+```
+
+The source is a path, bytes or a seekable binary file, and the destination a path or a binary file. The bytes go to and from DigitalOcean Spaces in parts, `concurrency` at a time (default 4), and the API token is never sent to Spaces. The file is hashed before the upload and checked after it; a download is written to a `.part` file and renamed into place only when its SHA-256 matches, so a failed download leaves nothing behind. If a transfer fails it is canceled, and the error carries `transfer_id` for support. `upload_file` and `download_file` are `await`-ed on the async client. `write`, `read` and the archive calls use the same transfer underneath. When the sandbox is over its transfer limit (429) or the storage is briefly unavailable (503) the SDK retries up to 3 times (0.5 s, 1 s, 2 s, or the `Retry-After` wait), then raises `RateLimitError` or `ServiceError`; a file over 50 GiB raises `TooLargeError`. An empty path raises `SandboxError` before any request is sent. The async version has the same names: `await sandbox.files.read(...)`.
 
 The async version has the same names: `await sandbox.commands.run(...)` and `async for event in cmd.stream()`. Without `on_stdout`/`on_stderr`, `commands.run` makes one request with `wait=true`, so instant commands such as `echo hi` work. The result then also has `timed_out`, `stdout_truncated` and `stderr_truncated`; output is capped at 1 MiB per stream, and `timeout_seconds` is at most 900 (default 60; larger raises `SandboxError`). With a callback, or on a sandbox where the API says `wait=true` is unavailable (the SDK then remembers this and falls back), it starts the command and attaches to its stream; output can only be read while the command runs, so a command that exits before the stream attaches raises `NotFoundError`.
 

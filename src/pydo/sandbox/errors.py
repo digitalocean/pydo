@@ -42,6 +42,9 @@ class SandboxError(Exception):
         self.request_id = request_id
         #: ``Retry-After`` in seconds, when the server sent one.
         self.retry_after = retry_after
+        #: The file transfer this failure belongs to, when there was one. Quote it
+        #: to support. Set by ``upload_file`` and ``download_file``.
+        self.transfer_id: Optional[str] = None
 
 
 class AuthenticationError(SandboxError):
@@ -66,6 +69,10 @@ class ConflictError(SandboxError):
 
 class RateLimitError(SandboxError):
     """429: see ``retry_after``."""
+
+
+class TooLargeError(SandboxError):
+    """413: the file is larger than the 50 GiB a transfer can carry."""
 
 
 class ServiceError(SandboxError):
@@ -93,6 +100,7 @@ _BY_STATUS = {
     403: PermissionDeniedError,
     404: NotFoundError,
     409: ConflictError,
+    413: TooLargeError,
     422: InvalidRequestError,
     429: RateLimitError,
 }

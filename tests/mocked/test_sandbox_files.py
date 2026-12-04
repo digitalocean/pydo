@@ -20,8 +20,8 @@ from pydo.sandbox import (
     ServiceError,
     WriteInfo,
 )
-from pydo.sandbox import _files
-from pydo.sandbox import files as files_module
+
+from .sandbox_transfer_fake import FakeTransfers, attach_sync
 
 API = "https://sandbox.test"
 CONN = {"token": "test-token", "api_url": API}
@@ -44,11 +44,6 @@ def entry(**extra):
     return out
 
 
-def footer(payload, digest=None):
-    digest = digest or hashlib.sha256(payload).hexdigest()
-    return payload + b"DOWSSHA1" + digest.encode("ascii") + b"\n"
-
-
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
     monkeypatch.delenv("DIGITALOCEAN_ACCESS_TOKEN", raising=False)
@@ -64,7 +59,7 @@ def rsps():
 @pytest.fixture
 def sleeps(monkeypatch):
     waited = []
-    monkeypatch.setattr(files_module.time, "sleep", waited.append)
+    monkeypatch.setattr("pydo.custom_sandbox_transfers.time.sleep", waited.append)
     return waited
 
 
@@ -95,177 +90,112 @@ def body_of(call):
     return json.loads(call.request.body)
 
 
-def test_write_text_sends_raw_bytes_and_their_sha256(rsps, sandbox):
-    rsps.add(
-        responses.POST,
-        FILES + "/upload",
-        json={"path": "/workspace/hello.txt", "bytes_written": "6"},
-    )
+@pytest.fixture
+def transfers(rsps, sandbox):
+    """The staged transfer routes and Spaces, behind ``sandbox.files``."""
+
+    def build(**options):
+        options.setdefault("upload_polls_before_final", 0)
+        options.setdefault("download_polls_before_final", 0)
+        options.setdefault("part_size", 1024)
+        return attach_sync(rsps, FakeTransfers(**options))
+
+    return build
+
+
+def test_write_text_goes_through_the_staged_upload(transfers, sandbox):
+    fake = transfers()
     info = sandbox.files.write("/workspace/hello.txt", "héllo")
     assert info == WriteInfo(path="/workspace/hello.txt", bytes_written=6)
-    request = rsps.calls[0].request
-    assert request.body == "héllo".encode("utf-8")
-    assert request.headers["Content-Type"] == "application/octet-stream"
-    assert (
-        request.headers["X-Content-Sha256"]
-        == hashlib.sha256("héllo".encode("utf-8")).hexdigest()
-    )
-    assert request.headers["Authorization"] == "Bearer test-token"
-    assert query(rsps.calls[0]) == {"path": "/workspace/hello.txt"}
+    assert fake.uploaded() == "héllo".encode("utf-8")
+    start = json.loads(fake.calls("POST", "/upload")[0].body)
+    assert start == {
+        "path": "/workspace/hello.txt",
+        "sha256": hashlib.sha256("héllo".encode("utf-8")).hexdigest(),
+        "size_bytes": 6,
+    }
+    assert not fake.calls("POST", "/cancel")
 
 
-def test_write_bytes_and_archive(rsps, sandbox):
-    rsps.add(
-        responses.POST,
-        FILES + "/upload",
-        json={"path": "/workspace/out", "bytes_written": "3"},
-    )
+def test_write_bytes_and_archive(transfers, sandbox):
+    fake = transfers()
     sandbox.files.write("/workspace/a.bin", b"\x00\xff\x10")
-    assert rsps.calls[0].request.body == b"\x00\xff\x10"
+    assert fake.uploaded() == b"\x00\xff\x10"
     info = sandbox.files.write_archive("/workspace/out", b"tar")
-    assert info.bytes_written == 3
-    assert query(rsps.calls[1]) == {"path": "/workspace/out", "is_archive": "true"}
-    assert (
-        rsps.calls[1].request.headers["X-Content-Sha256"]
-        == hashlib.sha256(b"tar").hexdigest()
-    )
+    assert info == WriteInfo(path="/workspace/out", bytes_written=3)
+    starts = [json.loads(r.body) for r in fake.calls("POST", "/upload")]
+    assert "is_archive" not in starts[0]
+    assert starts[1]["is_archive"] is True
 
 
-def test_read_strips_and_checks_the_footer(rsps, sandbox):
-    rsps.add(
-        responses.GET,
-        FILES + "/download",
-        body=footer(b"hello\n"),
-        content_type="application/octet-stream",
-        headers={"X-Workspace-Is-Archive": "false", "X-Workspace-Size-Bytes": "6"},
-    )
+def test_write_an_empty_file(transfers, sandbox):
+    fake = transfers()
+    assert sandbox.files.write("/workspace/empty", "").bytes_written == 0
+    assert fake.parts == {1: b""}
+
+
+def test_write_splits_the_body_into_parts(transfers, sandbox):
+    fake = transfers(part_size=3)
+    sandbox.files.write("/workspace/a.bin", b"0123456789")
+    assert sorted(len(p) for p in fake.parts.values()) == [1, 3, 3, 3]
+
+
+def test_read_returns_the_file(transfers, sandbox):
+    fake = transfers(payload=b"hello\n")
     assert sandbox.files.read("/workspace/hello.txt") == b"hello\n"
-    assert query(rsps.calls[0]) == {"path": "/workspace/hello.txt"}
+    assert json.loads(fake.calls("POST", "/download")[0].body) == {
+        "path": "/workspace/hello.txt"
+    }
     assert sandbox.files.read_text("/workspace/hello.txt") == "hello\n"
 
 
-def test_read_an_empty_file(rsps, sandbox):
-    rsps.add(
-        responses.GET,
-        FILES + "/download",
-        body=footer(b""),
-        content_type="application/octet-stream",
-    )
+def test_read_an_empty_file(transfers, sandbox):
+    transfers(payload=b"")
     assert sandbox.files.read("/workspace/empty") == b""
 
 
-def test_read_archive_asks_for_a_tar(rsps, sandbox):
-    rsps.add(
-        responses.GET,
-        FILES + "/download",
-        body=footer(b"tar-bytes"),
-        content_type="application/octet-stream",
-        headers={"X-Workspace-Is-Archive": "true"},
-    )
+def test_read_archive_asks_for_a_tar(transfers, sandbox):
+    fake = transfers(payload=b"tar-bytes")
     assert sandbox.files.read_archive("/workspace/dir") == b"tar-bytes"
-    assert query(rsps.calls[0]) == {"path": "/workspace/dir", "as_archive": "true"}
+    assert json.loads(fake.calls("POST", "/download")[0].body) == {
+        "path": "/workspace/dir",
+        "as_archive": True,
+    }
 
 
-def test_read_rejects_a_bad_or_missing_footer(rsps, sandbox):
-    rsps.add(
-        responses.GET,
-        FILES + "/download",
-        body=footer(b"hello", digest="0" * 64),
-        content_type="application/octet-stream",
-    )
+def test_read_rejects_a_download_that_fails_its_checksum(transfers, sandbox):
+    transfers(payload=b"hello", final_download={"sha256": "0" * 64})
     with pytest.raises(SandboxError, match="integrity check"):
         sandbox.files.read("/workspace/hello.txt")
-    rsps.replace(
-        responses.GET,
-        FILES + "/download",
-        body=b"hello",
-        content_type="application/octet-stream",
-    )
-    with pytest.raises(SandboxError, match="footer"):
-        sandbox.files.read("/workspace/hello.txt")
 
 
-def test_split_download_validates_every_footer_part():
-    digest = hashlib.sha256(b"x").hexdigest()
-    assert _files.split_download(footer(b"x")) == b"x"
-    for bad in (
-        b"x" + b"DOWSSHA2" + digest.encode() + b"\n",
-        b"x" + b"DOWSSHA1" + digest.upper().encode() + b"\n",
-        b"x" + b"DOWSSHA1" + digest.encode() + b"\r",
-        b"DOWSSHA1",
-    ):
-        with pytest.raises(SandboxError, match="footer"):
-            _files.split_download(bad)
-
-
-def test_download_error_is_typed(rsps, sandbox):
-    rsps.add(
-        responses.GET,
-        FILES + "/download",
-        json={"id": "not_found", "message": "no such file"},
-        status=404,
-    )
-    with pytest.raises(NotFoundError, match="no such file"):
+def test_read_of_a_missing_file_is_not_found(transfers, sandbox):
+    transfers(final_download={"status": "failed", "error_message": "file not found"})
+    with pytest.raises(NotFoundError, match="file not found"):
         sandbox.files.read("/workspace/missing")
 
 
-def test_upload_503_is_retried_with_backoff(rsps, sandbox, sleeps):
-    busy = {"id": "service_unavailable", "message": "Too many transfers"}
-    rsps.add(responses.POST, FILES + "/upload", json=busy, status=503)
-    rsps.add(responses.POST, FILES + "/upload", json=busy, status=503)
-    rsps.add(
-        responses.POST, FILES + "/upload", json={"path": "/a", "bytes_written": "1"}
-    )
-    assert sandbox.files.write("/a", "x").bytes_written == 1
-    assert len(rsps.calls) == 3
-    assert sleeps == [0.5, 1.0]
-    assert rsps.calls[2].request.body == b"x"
-
-
-def test_upload_503_gives_up_after_three_retries(rsps, sandbox, sleeps):
-    rsps.add(
-        responses.POST,
-        FILES + "/upload",
-        json={"id": "service_unavailable", "message": "Too many transfers"},
-        status=503,
-    )
-    with pytest.raises(ServiceError, match="Too many transfers") as err:
-        sandbox.files.write("/a", "x")
-    assert err.value.status == 503
-    assert len(rsps.calls) == 4
+def test_a_busy_sandbox_is_retried_then_raised(transfers, sandbox, sleeps):
+    fake = transfers(start_script=[503, 503, 503, 503])
+    with pytest.raises(ServiceError):
+        sandbox.files.write("/workspace/a.txt", "x")
     assert sleeps == [0.5, 1.0, 2.0]
+    assert len(fake.calls("POST", "/upload")) == 4
 
 
-def test_download_503_honours_retry_after(rsps, sandbox, sleeps):
-    rsps.add(
-        responses.GET,
-        FILES + "/download",
-        json={"id": "service_unavailable", "message": "busy"},
-        status=503,
-        headers={"Retry-After": "3"},
-    )
-    rsps.add(
-        responses.GET,
-        FILES + "/download",
-        body=footer(b"ok"),
-        content_type="application/octet-stream",
-    )
-    assert sandbox.files.read("/a") == b"ok"
-    assert sleeps == [3.0]
+def test_a_download_start_answered_503_is_retried(transfers, sandbox, sleeps):
+    fake = transfers(download_start_script=[503], payload=b"x")
+    assert sandbox.files.read("/workspace/a.txt") == b"x"
+    assert sleeps == [0.5]
+    assert len(fake.calls("POST", "/download")) == 2
 
 
-def test_other_errors_are_not_retried(rsps, sandbox, sleeps):
-    rsps.add(
-        responses.POST,
-        FILES + "/upload",
-        json={"id": "payload_too_large", "message": "too big"},
-        status=413,
-    )
-    with pytest.raises(SandboxError, match="too big") as err:
-        sandbox.files.write("/a", "x")
-    assert err.value.status == 413
-    assert len(rsps.calls) == 1
-    assert not sleeps
+def test_other_errors_are_not_retried(transfers, sandbox, sleeps):
+    fake = transfers(start_script=[(400, "bad path")])
+    with pytest.raises(InvalidRequestError, match="bad path"):
+        sandbox.files.write("/workspace/a.txt", "x")
+    assert sleeps == []
+    assert len(fake.calls("POST", "/upload")) == 1
 
 
 def test_list_parses_entries(rsps, sandbox):

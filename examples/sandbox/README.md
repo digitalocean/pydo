@@ -68,6 +68,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`21_fork.py`](21_fork.py) | `sbx.fork(count)`: start copies of a sandbox from its current state |
 | [`22_mounts.py`](22_mounts.py) | `mounts=[...]`: a Spaces or S3 bucket mounted with FUSE (needs a bucket and keys) |
 | [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
+| [`24_large_files.py`](24_large_files.py) | `upload_file` and `download_file`: a 40 MiB file in and out, streamed through Spaces |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -279,7 +280,7 @@ sbx.files.write_archive("/workspace/project", tar_bytes)   # extract a tar into 
 tar_bytes = sbx.files.read_archive("/workspace/project")   # a directory as a tar
 ```
 
-Build the tar with `tarfile` and `io.BytesIO`. Paths must be under `/workspace`, and an archive is limited to 50 MiB. `read_archive` takes a directory, not a single file (the API answers 422 for a file; use `files.read`). Expect three files listed, the Python file running, and the downloaded tar listing `project/...` names.
+Build the tar with `tarfile` and `io.BytesIO`. Paths must be under `/workspace`. These calls hold the archive in memory; for a large one use `upload_file(..., is_archive=True)` (example 24). `read_archive` takes a directory, not a single file (the API answers 422 for a file; use `files.read`). Expect three files listed, the Python file running, and the downloaded tar listing `project/...` names.
 
 Try this: upload a tarball of your own project and run its tests with `exec`.
 
@@ -373,6 +374,16 @@ workspace.delete()
 ```
 
 A workspace is a set of files with its own id (`size_limit_gib` from 1 to 100). It is mounted at `/workspace` in the sandbox you create with `workspace_id`, and it is kept when that sandbox is deleted. `Workspace.get`, `Workspace.list(state=...)` and `Workspace.delete` work like the snapshot calls; `SandboxClient` has `client.Workspace`. After the sandbox is gone the workspace is `RELEASING` for a moment, so call `wait_until_available()` before you reuse or delete it; deleting a workspace that is still attached raises `ConflictError`. `workspace_id` cannot be combined with `restore_from_snapshot_id` or `mounts`. The example creates a workspace, writes a file in one sandbox, deletes it, reads the file back in a second sandbox, then deletes the sandbox and the workspace. `pydo.aio` has the same names with `await`.
+
+## 24. Large files
+
+```python
+client = Client(token)
+client.sandboxes.upload_file(sbx.sandbox_id, "/workspace/big.bin", "big.bin", on_progress=show)
+client.sandboxes.download_file(sbx.sandbox_id, "/workspace/big.bin", "copy.bin")
+```
+
+Moves a file of up to 50 GiB in or out of a sandbox. The file goes to and from DigitalOcean Spaces in parts, so it is streamed from and to disk and never held in memory, and the API token is never sent to Spaces. The source is a path, bytes or a seekable binary file; the destination is a path or a binary file. `concurrency` (default 4) sets how many parts are sent at once, `on_progress(done, total)` reports bytes, `is_archive=True` extracts a tar at the path and `as_archive=True` downloads a directory as a tar. A failed transfer is canceled, and the error's `transfer_id` names it for support. A download is renamed into place only when its SHA-256 matches. The example writes 40 MiB of random bytes (`SIZE_MIB` changes it), uploads it, checks its size inside the sandbox, downloads it and compares the hashes, then prints `round trip OK`. `pydo.aio` has the same names with `await`.
 
 ## What works today / known issues
 

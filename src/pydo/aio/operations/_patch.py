@@ -143,6 +143,31 @@ if _HAS_SIGNALS:
 
 
 # ---------------------------------------------------------------------------
+# Sandbox file transfers: upload_file / download_file
+# ---------------------------------------------------------------------------
+
+try:
+    from ._operations import SandboxesOperations as _GeneratedSandboxesOperations
+
+    _HAS_SANDBOXES = True
+except ImportError:
+    _HAS_SANDBOXES = False
+
+if _HAS_SANDBOXES:
+    from pydo.aio.custom_sandbox_transfers import AsyncSandboxTransfersMixin
+
+    class SandboxesOperations(
+        AsyncSandboxTransfersMixin, _GeneratedSandboxesOperations
+    ):  # pylint: disable=too-few-public-methods
+        """Sandbox operations, plus ``upload_file`` and ``download_file``.
+
+        The two methods wrap the eight staged file transfer routes. The routes
+        themselves stay available as the generated ``post_files_upload``,
+        ``post_files_upload_commit`` and so on.
+        """
+
+
+# ---------------------------------------------------------------------------
 # Exports
 # ---------------------------------------------------------------------------
 
@@ -155,6 +180,8 @@ if _HAS_INSIGHTS:
     __all__.append("InsightsOperations")
 if _HAS_SIGNALS:
     __all__.append("SignalsOperations")
+if _HAS_SANDBOXES:
+    __all__.append("SandboxesOperations")
 
 
 def patch_sdk():

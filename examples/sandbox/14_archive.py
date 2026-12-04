@@ -8,7 +8,8 @@ subdirectory downloaded the same way.
 
 `write_archive(path, tar)` extracts a tar into the directory `path`;
 `read_archive(path)` returns a directory as tar bytes (not a single file). Paths must be
-under /workspace. Each archive is limited to 50 MiB.
+under /workspace. These calls hold the archive in memory; for a large one use
+`client.sandboxes.upload_file(..., is_archive=True)` (see 24_large_files.py).
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
