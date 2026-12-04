@@ -13,7 +13,12 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 
-from ._commands import JsonObjectReader, TextAssembler  # noqa: F401 (re-exported)
+from ._commands import (  # noqa: F401 (re-exported)
+    JsonObjectReader,
+    StreamText,
+    TextAssembler,
+    stream_error,
+)
 from .errors import CommandError, SandboxError, SandboxTimeoutError
 
 #: A shell string, or an argv list.
@@ -262,13 +267,7 @@ def to_exec_event(raw: Any) -> Optional[ExecEvent]:
     if not isinstance(raw, dict):
         return None
     if raw.get("error"):
-        err = raw["error"]
-        if not isinstance(err, dict):
-            err = {"message": str(err)}
-        raise SandboxError(
-            err.get("message") or "the exec stream failed",
-            status=_int(err.get("http_code")),
-        )
+        raise stream_error(raw["error"], "the exec stream failed")
     result = raw.get("result")
     if not isinstance(result, dict):
         return None

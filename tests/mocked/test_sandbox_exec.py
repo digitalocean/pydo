@@ -13,6 +13,7 @@ import responses
 from pydo.sandbox import (
     CommandError,
     InvalidRequestError,
+    RateLimitError,
     Sandbox,
     SandboxError,
     SandboxTimeoutError,
@@ -448,3 +449,33 @@ def test_a_read_timeout_on_a_plain_call_is_a_sandbox_timeout_error():
         )
         with pytest.raises(SandboxTimeoutError, match="timed out"):
             Sandbox.get(ID, **CONN)
+
+
+SNOWMAN = "\u2603".encode()  # 3 bytes in UTF-8
+
+
+def test_event_text_keeps_a_character_split_across_chunks(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        EXEC,
+        body=line({"started": {"exec_id": "ex-1"}})
+        + line({"stdout": b64(b"a" + SNOWMAN[:1])})
+        + line({"stdout": b64(SNOWMAN[1:] + b"b")})
+        + line({"exit": {}}),
+    )
+    with sb.exec.start("x") as session:
+        events = list(session)
+    text = "".join(e.text for e in events if e.type == "stdout")
+    assert text == "a\u2603b"
+
+
+def test_an_error_envelope_is_typed(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        EXEC,
+        body=json.dumps({"error": {"http_code": 429, "message": "slow down"}}),
+    )
+    with pytest.raises(RateLimitError, match="slow down"):
+        sb.exec.run("x")
