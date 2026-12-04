@@ -7,7 +7,7 @@
 from datetime import datetime
 from typing import List, Mapping, Optional
 
-from ._metrics import Metric
+from ._metrics import DEFAULT_INSIGHTS_REGION, Metric, resolve_region
 from .sandbox import Sandbox, SandboxPaginator
 from .snapshots import Snapshot
 from .templates import Pages, Template
@@ -22,9 +22,11 @@ class _BoundSandbox:
         self,
         token: Optional[str],
         api_url: Optional[str],
-        region: Optional[str] = None,
+        region: str = DEFAULT_INSIGHTS_REGION,
     ) -> None:
-        self._conn = {"token": token, "api_url": api_url, "region": region}
+        self._conn = {"token": token, "api_url": api_url}
+        # Insights cell for get_metrics only — never passed to create/get/list.
+        self._region = resolve_region(region)
 
     def create(
         self,
@@ -82,7 +84,7 @@ class _BoundSandbox:
             step=step,
             token=self._conn.get("token"),
             api_url=self._conn.get("api_url"),
-            region=self._conn.get("region"),
+            region=self._region,
         )
 
 
@@ -188,9 +190,16 @@ class SandboxClient:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-        region: Optional[str] = None,
+        region: str = DEFAULT_INSIGHTS_REGION,
     ) -> None:
-        self.Sandbox = _BoundSandbox(token, api_url, region)  # pylint: disable=invalid-name
+        """Bind token/API origin once.
+
+        ``region`` is used only by :meth:`~pydo.sandbox.Sandbox.get_metrics`
+        (Insights cell, default ``mem1``). Create/get/list ignore it.
+        """
+        self.Sandbox = _BoundSandbox(  # pylint: disable=invalid-name
+            token, api_url, resolve_region(region)
+        )
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name
         self.Workspace = _BoundWorkspace(token, api_url)  # pylint: disable=invalid-name
