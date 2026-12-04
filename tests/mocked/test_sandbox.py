@@ -377,6 +377,22 @@ def test_list_one_page_at_a_time():
 
 
 @responses.activate
+def test_with_on_each_listed_sandbox_deletes_every_one():
+    responses.add(
+        responses.GET,
+        API + "/v2/sandboxes",
+        json={"sandboxes": [raw("a"), raw("b"), raw("c")]},
+    )
+    for sandbox_id in "abc":
+        responses.add(responses.DELETE, API + "/v2/sandboxes/" + sandbox_id, status=204)
+    for sb in Sandbox.list(**CONN):
+        with sb:
+            pass
+    deleted = [c.request.url for c in responses.calls if c.request.method == "DELETE"]
+    assert deleted == [API + "/v2/sandboxes/" + s for s in "abc"]
+
+
+@responses.activate
 def test_errors_are_typed():
     body = {"id": "not_found", "message": "Template not found.", "request_id": "req-1"}
     responses.add(responses.POST, API + "/v2/sandboxes", json=body, status=404)
