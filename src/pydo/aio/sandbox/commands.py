@@ -34,6 +34,8 @@ class Commands:
     def __init__(self, client: Any, sandbox_id: str) -> None:
         self._client = client
         self._sandbox_id = sandbox_id
+        # Set once the API says wait=true is unavailable for this sandbox.
+        self._wait_unsupported = False
 
     async def start(
         self,
@@ -65,8 +67,27 @@ class Commands:
     ) -> CommandResult:
         """Runs a shell command (``bash -lc <command>``) and waits for it to exit.
 
-        A non-zero exit code is returned in the result, not raised.
+        A non-zero exit code is returned in the result, not raised. Without
+        ``on_stdout``/``on_stderr`` it runs in one request (``wait=true``): output
+        is returned whole, capped at 1 MiB per stream (see ``stdout_truncated``),
+        and ``timeout_seconds`` is at most 900 (default 60). With a callback, or
+        when the sandbox does not support ``wait``, it starts the command and
+        streams its output; a command that exits before the stream attaches then
+        raises :class:`NotFoundError`.
         """
+        if on_stdout is None and on_stderr is None and not self._wait_unsupported:
+            _c.check_wait_timeout(timeout_seconds)
+            body = _c.start_body(
+                "bash", ["-lc", command], cwd, env_vars, False, timeout_seconds
+            )
+            try:
+                res = await self._call_wait(body, timeout_seconds)
+                return _c.wait_result(res)
+            except SandboxError as err:
+                if not _c.is_wait_unavailable(err):
+                    raise
+                # Guest image or data plane without wait: remember, use start + attach.
+                self._wait_unsupported = True
         cmd = await self.start(
             "bash",
             args=["-lc", command],
@@ -75,6 +96,15 @@ class Commands:
             timeout_seconds=timeout_seconds,
         )
         return await cmd.wait(on_stdout=on_stdout, on_stderr=on_stderr)
+
+    async def _call_wait(self, body: Any, timeout_seconds: Optional[int]) -> Any:
+        return await _call(
+            self._client.sandboxes.create_command,
+            self._sandbox_id,
+            body,
+            wait=True,
+            read_timeout=_c.wait_read_timeout(timeout_seconds),
+        )
 
     async def list(self) -> List[CommandInfo]:
         """Lists the commands that are running."""

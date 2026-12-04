@@ -14,7 +14,7 @@ class Batch(DotDict):
     """Typed response for ``batch`` schema."""
 
     batch_id: str  # Unique identifier for the batch job
-    status: str
+    status: str  # 'Lifecycle status. Terminal states: `completed`, `failed`, `expired`, `cancelled`
     provider: str
     endpoint: str  # Inference endpoint each request is dispatched to
     completion_window: str
@@ -42,7 +42,7 @@ class BatchFileCreateResponse(DotDict):
     """Typed response for ``batch_file_create_response`` schema."""
 
     file_id: str  # Pass this value as `file_id` when creating a batch job
-    upload_url: str
+    upload_url: str  # 'Short-lived presigned `PUT` URL (typically valid for ~15 minutes). If it expires before upload, create a new file intent
     expires_at: Optional[str]  # When `upload_url` expires
 
 
@@ -50,7 +50,7 @@ class BatchResultsResponse(DotDict):
     """Typed response for ``batch_results_response`` schema."""
 
     batch_id: str
-    result_available: bool
+    result_available: bool  # 'When `false`, keep polling batch status and retry later
     output_file_url: Optional[str]  # Presigned URL for the main results JSONL
     error_file_url: Optional[str]  # Presigned URL for the error sidecar JSONL, if any
     expires_at: Optional[str]  # When the presigned URLs expire

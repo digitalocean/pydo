@@ -18,7 +18,9 @@ class BatchListResponse(DotDict):
     first_id: Optional[
         str
     ]  # ID of the first batch on this page. Null when the page is empty
-    last_id: Optional[str]
+    last_id: Optional[
+        str
+    ]  # 'ID of the last batch on this page. Pass as `after` to fetch the next page
     has_more: bool  # Whether additional batches exist beyond this page
 
 

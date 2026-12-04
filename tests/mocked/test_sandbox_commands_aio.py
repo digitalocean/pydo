@@ -11,6 +11,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from azure.core.exceptions import HttpResponseError
 
 from pydo.aio.sandbox import NotFoundError, Sandbox, SandboxError
 from pydo.aio.sandbox import sandbox as sandbox_module
@@ -39,11 +40,26 @@ class FakeOperations:
     def __init__(self, routes):
         self.routes = routes
         self.calls = []
+        self.kwcalls = []
 
     def __getattr__(self, name):
         async def run(*args, cls=None, **kwargs):
             self.calls.append((name, args))
-            status, body = self.routes[name]
+            self.kwcalls.append((name, kwargs))
+            route = self.routes[name]
+            if isinstance(route, list):  # one reply per call, the last repeats
+                route = route.pop(0) if len(route) > 1 else route[0]
+            status, body = route
+            if status >= 400:
+                raise HttpResponseError(
+                    response=SimpleNamespace(
+                        status_code=status,
+                        headers={"Content-Type": "application/json"},
+                        text=lambda: json.dumps(body),
+                        json=lambda: body,
+                        reason="Bad Request",
+                    )
+                )
             response = SimpleNamespace(status_code=status, headers={})
             return cls(SimpleNamespace(http_response=response), body, {})
 
@@ -237,3 +253,89 @@ async def test_list_kill_stdin_and_validation(install):
         await sb.commands.start(" ")
     with pytest.raises(SandboxError, match="pid"):
         await sb.commands.start("ls")
+
+
+UNAVAILABLE = {
+    "id": "bad_request",
+    "message": "wait=true is unavailable for this sandbox; upgrade the guest image",
+}
+
+
+def stream_hi():
+    return FakeStreamResponse(
+        200, [line({"stdout": b64("hi\n")}), line({"exit": {"exit_code": 0}})]
+    )
+
+
+async def test_run_waits_in_one_request_and_decodes(install):
+    client = install(
+        create_command=(
+            200,
+            {
+                "pid": 7,
+                "stdout": b64("h\u00e9llo\n"),
+                "stderr": b64("warn\n"),
+                "exit_code": 3,
+                "timed_out": True,
+                "stdout_truncated": True,
+                "stderr_truncated": False,
+            },
+        )
+    )
+    sb = await Sandbox.get(ID)
+    result = await sb.commands.run("echo hi", timeout_seconds=30)
+    assert (result.pid, result.exit_code, result.stdout, result.stderr) == (
+        7,
+        3,
+        "h\u00e9llo\n",
+        "warn\n",
+    )
+    assert result.timed_out and result.stdout_truncated and not result.stderr_truncated
+    name, kwargs = client.sandboxes.kwcalls[-1]
+    assert name == "create_command" and kwargs["wait"] is True
+    assert client.sandboxes.calls[-1][1][1]["timeout_seconds"] == "30"
+    assert client.requested == []  # no stream
+
+
+async def test_run_rejects_a_timeout_above_900_locally(install):
+    client = install(create_command=(200, {"pid": 1}))
+    sb = await Sandbox.get(ID)
+    with pytest.raises(SandboxError, match="900"):
+        await sb.commands.run("echo hi", timeout_seconds=901)
+    assert [c for c in client.sandboxes.calls if c[0] == "create_command"] == []
+
+
+async def test_run_with_a_callback_uses_start_and_attach(install):
+    client = install(create_command=(200, {"pid": 42}), stream=stream_hi())
+    sb = await Sandbox.get(ID)
+    out = []
+    result = await sb.commands.run("echo hi", on_stdout=out.append)
+    assert result.stdout == "hi\n" and out == ["hi\n"]
+    assert all("wait" not in k for n, k in client.sandboxes.kwcalls)
+
+
+async def test_run_falls_back_when_wait_is_unavailable_and_remembers(install):
+    client = install(
+        create_command=[(400, UNAVAILABLE), (200, {"pid": 42})], stream=stream_hi()
+    )
+    sb = await Sandbox.get(ID)
+    assert (await sb.commands.run("echo hi")).stdout == "hi\n"
+    creates = [k for n, k in client.sandboxes.kwcalls if n == "create_command"]
+    assert [bool(k.get("wait")) for k in creates] == [True, False]
+    client.stream._chunks = [line({"stdout": b64("hi\n")}), line({"exit": {}})]
+    assert (await sb.commands.run("echo hi")).stdout == "hi\n"
+    creates = [k for n, k in client.sandboxes.kwcalls if n == "create_command"]
+    assert [bool(k.get("wait")) for k in creates] == [True, False, False]
+
+
+async def test_run_wait_other_400_still_raises(install):
+    install(
+        create_command=(
+            400,
+            {"id": "bad_request", "message": "timeout_seconds too large"},
+        )
+    )
+    sb = await Sandbox.get(ID)
+    with pytest.raises(SandboxError, match="too large"):
+        await sb.commands.run("echo hi")
+    assert not sb.commands._wait_unsupported

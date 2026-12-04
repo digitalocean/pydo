@@ -13,20 +13,28 @@ from pydo.custom_extensions import DotDict
 class ChatCompletionChunk(DotDict):
     """Typed response for ``chat_completion_chunk`` schema."""
 
-    id: str
-    choices: List[Any]
-    created: int
+    id: str  # A unique identifier for the chat completion. Each chunk has the same ID
+    choices: List[
+        Any
+    ]  # 'A list of chat completion choices. Can contain more than one element if n is greater than 1. Can also be empty for the last chunk if you set stream_options include_usage to true
+    created: int  # The Unix timestamp (in seconds) of when the chat completion was created. Each chunk has the same timestamp
     model: str  # The model to generate the completion
     object: str  # The object type, which is always chat.completion.chunk
-    usage: Optional[Any]
+    usage: Optional[
+        Any
+    ]  # 'An optional field that will only be present when you set stream_options include_usage to true in your request. When present, it contains a null value except for the last chunk which contains the token usage statistics for the entire request
 
 
 class ChatCompletion(DotDict):
     """Typed response for ``chat_completion_response`` schema."""
 
     id: str  # A unique identifier for the chat completion
-    choices: List[Any]
-    created: int
+    choices: List[
+        Any
+    ]  # A list of chat completion choices. Can be more than one if n is greater than 1
+    created: (
+        int  # The Unix timestamp (in seconds) of when the chat completion was created
+    )
     model: str  # The model used for the chat completion
     object: str  # The object type, which is always chat.completion
     usage: "CompletionUsage"
@@ -46,9 +54,13 @@ class ChatCompletionTokenLogprob(DotDict):
     """Typed response for ``chat_completion_token_logprob`` schema."""
 
     token: str  # The token
-    logprob: float
-    bytes: Optional[List[Any]]
-    top_logprobs: List[Any]
+    logprob: float  # The log probability of this token, if it is within the top 20 most likely tokens. Otherwise, the value -9999.0 is used to signify that the token is very unlikely
+    bytes: Optional[
+        List[Any]
+    ]  # A list of integers representing the UTF-8 bytes representation of the token. Can be null if there is no bytes representation for the token
+    top_logprobs: List[
+        Any
+    ]  # List of the most likely tokens and their log probability, at this token position
 
 
 class CompletionUsage(DotDict):

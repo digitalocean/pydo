@@ -254,7 +254,7 @@ sbx.commands.start("bash", args=["-lc", "sleep 2; exit 3"]).wait()
 
 `start` returns as soon as the command runs, and it keeps running. `stream` and `wait` read its output; `kill` sends a signal (`SIGTERM` or `SIGKILL`). Expect a pid, the command in the list, two `tick` lines, `still there: False` after the signal, then `done` with exit code 3.
 
-Two backend limits shape the script: output can only be read while a command runs, so `commands.run` on a command that exits at once can fail with `NotFoundError` (use `sbx.exec` for those; the `sleep` keeps the short command alive); and stdin on commands answers 404 (use `sbx.exec.start`, example 4).
+Two backend limits shape the script: with a callback, `commands.run` attaches to the stream and output can only be read while a command runs, so a command that exits at once can fail with `NotFoundError` (the `sleep` keeps the short command alive; without callbacks `run` uses `wait=true` and has no such limit); and stdin on commands answers 404 (use `sbx.exec.start`, example 4).
 
 Try this: start `python3 -m http.server 8000` and call `sbx.commands.list()`.
 
@@ -387,7 +387,7 @@ Known issues, which the examples handle:
 | `sbx.exec` timeout | The gateway answers 504 after about 10 seconds of silence | Use `sbx.commands` for long jobs (example 12) |
 | `sbx.files.read_archive` | A single file gives 422 | Use `read` for a file (example 14) |
 | `sbx.commands` stdin | 404 | Use `sbx.exec.start` for stdin (example 4) |
-| `sbx.commands.run` | Fails for commands that exit at once | Use `sbx.exec` |
+| `sbx.commands.run` with `on_stdout`/`on_stderr` | Fails for commands that exit at once (stream attach) | Omit the callbacks (one `wait=true` request), or use `sbx.exec` |
 
 ## Cost and cleanup
 

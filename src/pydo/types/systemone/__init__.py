@@ -13,9 +13,9 @@ from pydo.custom_extensions import DotDict
 class Error(DotDict):
     """Typed response for ``error`` schema."""
 
-    id: str
-    message: str
-    request_id: str
+    id: str  # A short identifier corresponding to the HTTP status code returned. For  example, the ID for a response returning a 404 status code would be "not_found."
+    message: str  # A message providing additional information about the error, including  details to help resolve it when possible
+    request_id: str  # Optionally, some endpoints may include a request ID that should be  provided when reporting bugs or opening support tickets to help  identify the issue
 
 
 class SystemoneAnswer(DotDict):
@@ -23,9 +23,9 @@ class SystemoneAnswer(DotDict):
 
     type: str  # Echoes the `type` of the question this answer corresponds to
     noul: float  # Present when the question type is `noul`. A truth-likelihood value
-    choice: str
-    score: float
-    legend: Any
+    choice: str  # Present when the question type is `choice`. The selected option name from the question's `criteria` map
+    score: float  # Present when the question type is `score`. The numeric position along the ordered rubric levels supplied in the question's `criteria`
+    legend: Any  # Present when the question type is `score`. Maps rubric levels to their corresponding numeric positions
     probabilities: Any  # Calibrated probability for each possible answer value
     confidence: float  # Overall calibrated confidence in the returned answer
 
@@ -34,7 +34,7 @@ class SystemoneResponse(DotDict):
     """Typed response for ``systemone_response`` schema."""
 
     model: str  # Model ID that produced the response
-    answers: Any
+    answers: Any  # A map of question name to answer, using the same keys as the request's `questions` object
     usage: "SystemoneUsage"
 
 
@@ -42,7 +42,9 @@ class SystemoneUsage(DotDict):
     """Typed response for ``systemone_usage`` schema."""
 
     input_tokens: int  # Number of input tokens consumed by the request
-    output_tokens: int
+    output_tokens: (
+        int  # Number of output tokens consumed by the request. Always 0 for System One
+    )
 
 
 __all__ = ["Error", "SystemoneAnswer", "SystemoneResponse", "SystemoneUsage"]

@@ -17,7 +17,7 @@ class VideoGeneration(DotDict):
     object: str  # Object type returned by the API
     created_at: int  # Unix timestamp (in seconds) of when the job was created
     model: str  # The model used for generation
-    status: str
+    status: str  # 'Job status. Poll until the value is a terminal state such as `completed` or `failed`
     output: Optional[Any]
     error: Optional[Any]  # Error details when status is `failed`
     x_request_id: Optional[

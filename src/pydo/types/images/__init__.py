@@ -13,15 +13,17 @@ from pydo.custom_extensions import DotDict
 class Image(DotDict):
     """Typed response for ``generated_image`` schema."""
 
-    b64_json: str
-    revised_prompt: str
+    b64_json: str  # 'The base64-encoded JSON of the generated image
+    revised_prompt: str  # 'The optimized prompt that was used to generate the image
 
 
 class ImageGenPartialImageEvent(DotDict):
     """Typed response for ``image_gen_partial_image_event`` schema."""
 
     type: str  # The type of the event. Always `image_generation.partial_image`
-    b64_json: str
+    b64_json: (
+        str  # Base64-encoded partial image data, suitable for rendering as an image
+    )
     created_at: int  # The Unix timestamp when the event was created
     size: str  # The size of the requested image
     quality: str  # The quality setting for the requested image
@@ -45,7 +47,7 @@ class ImagesResponse(DotDict):
 class ImagesUsage(DotDict):
     """Typed response for ``images_usage`` schema."""
 
-    total_tokens: int
+    total_tokens: int  # The total number of tokens (images and text) used for the image generation
     input_tokens: int  # The number of tokens (images and text) in the input prompt
     output_tokens: int  # The number of image tokens in the output image
     input_tokens_details: Any  # Detailed breakdown of input tokens

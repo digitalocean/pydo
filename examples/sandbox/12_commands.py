@@ -6,11 +6,11 @@ You should see a long-running command start with a pid, show up in the list,
 print some output when you attach to it, stop after a signal, and a short
 command (`sleep 2`) that you wait for with its exit code.
 
-Known limits of the commands API: output can only be read while a command
-runs, so `commands.run` on a command that exits at once can fail with a 404
-(use `sbx.exec` for those); and stdin on commands answers 404 (use
-`sbx.exec.start` for stdin, see example 4). That is why the commands below are
-long-running or begin with a `sleep`.
+Notes: `commands.run` without callbacks waits in one request (`wait=true`), so
+instant commands work. With a callback it attaches to the stream, and output can
+only be read while the command runs, so those commands below are long-running or
+begin with a `sleep`. Stdin on commands answers 404 (use `sbx.exec.start`, see
+example 4).
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """

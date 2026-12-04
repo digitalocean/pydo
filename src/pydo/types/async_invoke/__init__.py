@@ -13,7 +13,7 @@ from pydo.custom_extensions import DotDict
 class AsyncInvokeResponse(DotDict):
     """Typed response for ``async_invoke_response`` schema."""
 
-    request_id: str
+    request_id: str  # 'A unique identifier for the async invocation request. Use this ID to check the status and retrieve the result
     status: str  # The current status of the async invocation
     model_id: str  # The model ID that was invoked
     created_at: str  # The timestamp when the request was created
@@ -23,7 +23,9 @@ class AsyncInvokeResponse(DotDict):
     completed_at: Optional[
         str
     ]  # The timestamp when the job completed. Null until finished
-    output: Optional[Any]
+    output: Optional[
+        Any
+    ]  # 'The output of the invocation. Null while the job is queued or in progress. Contains the result once completed
     error: Optional[str]  # Error message if the job failed. Null on success
 
 

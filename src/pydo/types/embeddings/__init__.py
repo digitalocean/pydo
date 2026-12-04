@@ -13,9 +13,9 @@ from pydo.custom_extensions import DotDict
 class EmbeddingDataItem(DotDict):
     """Typed response for ``embedding_data_item`` schema."""
 
-    index: int
+    index: int  # Zero-based index of the corresponding `input` item (0 when `input` is a string)
     object: str  # The object type, which is always `embedding`
-    embedding: Any
+    embedding: Any  # The embedding vector, or a base64-encoded string when the request set encoding_format to base64
 
 
 class EmbeddingsResponse(DotDict):
