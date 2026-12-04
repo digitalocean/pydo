@@ -1,4 +1,8 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name
+# pylint: disable=import-outside-toplevel
+# Calls such as Sandbox.kill(id, token=...) go through a by-id descriptor that
+# pylint reads as the instance method.
+# pylint: disable=unexpected-keyword-arg
 """Mocked tests for the Sandbox SDK (``pydo.sandbox``)."""
 
 import json
@@ -423,7 +427,6 @@ def test_kill_retries_a_gateway_html_503():
         responses.DELETE, API + "/v2/sandboxes/sb-1", status=503, **GATEWAY_PAGE
     )
     responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
-    # pylint: disable-next=unexpected-keyword-arg
     assert Sandbox.kill("sb-1", **CONN) is True
     assert len(responses.calls) == 2
 
@@ -455,7 +458,6 @@ def test_kill_does_not_retry_a_gateway_html_403():
         responses.DELETE, API + "/v2/sandboxes/sb-1", status=403, **GATEWAY_PAGE
     )
     with pytest.raises(SandboxError) as failed:
-        # pylint: disable-next=unexpected-keyword-arg
         Sandbox.kill("sb-1", **CONN)
     assert failed.value.status == 403
     assert len(responses.calls) == 1
@@ -532,11 +534,13 @@ def test_sandbox_is_importable_from_the_package_root_and_loads_lazily():
 
     code = (
         "import sys, pydo, pydo.aio\n"
-        "assert 'pydo.sandbox' not in sys.modules and 'pydo.aio.sandbox' not in sys.modules\n"
+        "assert 'pydo.sandbox' not in sys.modules\n"
+        "assert 'pydo.aio.sandbox' not in sys.modules\n"
         "from pydo import Sandbox, SandboxClient\n"
         "from pydo.aio import Sandbox as AioSandbox\n"
         "import pydo.sandbox, pydo.aio.sandbox\n"
-        "assert Sandbox is pydo.sandbox.Sandbox and AioSandbox is pydo.aio.sandbox.Sandbox\n"
+        "assert Sandbox is pydo.sandbox.Sandbox\n"
+        "assert AioSandbox is pydo.aio.sandbox.Sandbox\n"
         "assert Sandbox is not AioSandbox\n"
         "try:\n"
         "    pydo.NoSuchThing\n"
@@ -555,7 +559,8 @@ def test_a_missing_sandbox_package_only_breaks_sandbox():
 
     code = (
         "import sys\n"
-        "sys.modules['pydo.sandbox'] = None\n"  # makes `import pydo.sandbox` raise ImportError
+        # makes `import pydo.sandbox` raise ImportError
+        "sys.modules['pydo.sandbox'] = None\n"
         "import pydo\n"
         "pydo.Client('t')\n"
         "try:\n"
