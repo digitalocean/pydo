@@ -206,6 +206,33 @@ async def test_async_with_kills_and_closes(fake):
     assert clients[0].closed
 
 
+async def test_async_with_keeps_the_body_error_when_kill_fails(fake):
+    clients = fake(
+        {
+            "create": [(201, {"sandbox": raw("sb-1")})],
+            "delete": [(403, {"id": "forbidden", "message": "denied"})],
+        }
+    )
+    with pytest.raises(ValueError, match="the test failed"):
+        async with await Sandbox.create(template="coding-base"):
+            raise ValueError("the test failed")
+    assert clients[0].closed
+
+
+async def test_async_with_raises_the_kill_error_when_the_body_passed(fake):
+    clients = fake(
+        {
+            "create": [(201, {"sandbox": raw("sb-1")})],
+            "delete": [(403, {"id": "forbidden", "message": "denied"})],
+        }
+    )
+    with pytest.raises(SandboxError) as failed:
+        async with await Sandbox.create(template="coding-base"):
+            pass
+    assert failed.value.status == 403
+    assert clients[0].closed
+
+
 async def test_wait_until_running_polls(fake):
     fake(
         {

@@ -24,6 +24,7 @@ from pydo.sandbox import _snapshots as _snap
 from pydo.sandbox import types as _t
 from pydo.sandbox._connection import resolve
 from pydo.sandbox._hybrid import by_id_or_self
+from pydo.sandbox.sandbox import note_kill_failure
 
 from ._transport import call as _call
 from .commands import Commands
@@ -332,10 +333,19 @@ class Sandbox:
     async def __aenter__(self) -> "Sandbox":
         return self
 
-    async def __aexit__(self, *exc_info: Any) -> None:
-        """Deletes the sandbox and closes the connection."""
+    async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        """Deletes the sandbox and closes the connection.
+
+        If the ``async with`` body raised, a failed delete does not replace that
+        error: the body's error propagates and the delete failure is logged and
+        added to it as a note.
+        """
         try:
             await self.kill()
+        except SandboxError as err:
+            if exc is None:
+                raise
+            note_kill_failure(exc, self.sandbox_id, err)
         finally:
             await self.close()
 

@@ -411,6 +411,78 @@ def test_context_manager_kills_the_sandbox():
     assert responses.calls[-1].request.method == "DELETE"
 
 
+GATEWAY_PAGE = {"body": "<html>503 Service Unavailable</html>", "content_type": "text/html"}
+
+
+@responses.activate
+def test_kill_retries_a_gateway_html_503():
+    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=503, **GATEWAY_PAGE)
+    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
+    assert Sandbox.kill("sb-1", **CONN) is True
+    assert len(responses.calls) == 2
+
+
+@responses.activate
+def test_get_retries_a_gateway_html_502():
+    responses.add(responses.GET, API + "/v2/sandboxes/sb-1", status=502, **GATEWAY_PAGE)
+    responses.add(responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")})
+    assert Sandbox.get("sb-1", **CONN).sandbox_id == "sb-1"
+    assert len(responses.calls) == 2
+
+
+@responses.activate
+def test_create_does_not_retry_a_gateway_html_503():
+    # A retried create can start a second, untracked sandbox.
+    responses.add(responses.POST, API + "/v2/sandboxes", status=503, **GATEWAY_PAGE)
+    with pytest.raises(SandboxError) as failed:
+        Sandbox.create(template="coding-base", **CONN)
+    assert failed.value.status == 503
+    assert "text/html" in str(failed.value)
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_kill_does_not_retry_a_gateway_html_403():
+    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=403, **GATEWAY_PAGE)
+    with pytest.raises(SandboxError) as failed:
+        Sandbox.kill("sb-1", **CONN)
+    assert failed.value.status == 403
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_context_manager_keeps_the_body_error_when_kill_fails():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.DELETE,
+        API + "/v2/sandboxes/sb-1",
+        json={"id": "forbidden", "message": "denied"},
+        status=403,
+    )
+    with pytest.raises(ValueError, match="the test failed"):
+        with Sandbox.create(template="coding-base", **CONN):
+            raise ValueError("the test failed")
+
+
+@responses.activate
+def test_context_manager_raises_the_kill_error_when_the_body_passed():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.DELETE,
+        API + "/v2/sandboxes/sb-1",
+        json={"id": "forbidden", "message": "denied"},
+        status=403,
+    )
+    with pytest.raises(SandboxError) as failed:
+        with Sandbox.create(template="coding-base", **CONN):
+            pass
+    assert failed.value.status == 403
+
+
 @responses.activate
 def test_wait_until_running_polls_a_creating_sandbox():
     responses.add(
