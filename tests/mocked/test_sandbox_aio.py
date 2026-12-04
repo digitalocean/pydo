@@ -150,6 +150,32 @@ async def test_list_pages_and_async_for(fake):
     await pages.close()
 
 
+EXTRA_OPTIONS = [
+    {"restore_from_snapshot_id": "snap-1"},
+    {
+        "network": {"vpc_uuid": "vpc-1"},
+        "mounts": [
+            {
+                "path": "/workspace/data",
+                "bucket": "b",
+                "endpoint": "https://spaces.test",
+                "access_key": "k",
+                "secret_key": "s",
+            }
+        ],
+    },
+]
+
+
+@pytest.mark.parametrize("extra", EXTRA_OPTIONS)
+async def test_sandbox_client_create_forwards_every_option(fake, extra):
+    clients = fake({"create": [(201, {"sandbox": raw("sb-1")})]})
+    await Sandbox.create(template="coding-base", token="t", **extra)
+    await SandboxClient(token="t").Sandbox.create(template="coding-base", **extra)
+    direct, bound = (c.sandboxes.calls[0][1] for c in clients)
+    assert bound == direct
+
+
 async def test_list_one_page_at_a_time(fake):
     fake({"list": [(200, {"sandboxes": [raw("a")], "next_page_token": "t2"})]})
     pages = Sandbox.list()
