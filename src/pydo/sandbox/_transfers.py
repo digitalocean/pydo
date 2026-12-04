@@ -7,8 +7,8 @@ clients share: reading a local source, writing a destination, planning the
 parts, and reading the transfer documents.
 
 Hand-written; preserved across ``make generate``. Nothing here does network
-I/O. The sync and async clients (``pydo.custom_sandbox_transfers`` and
-``pydo.aio.custom_sandbox_transfers``) own the calls to the sandbox API and to
+I/O. The sync and async clients (``pydo.custom_sandbox_file_transfers`` and
+``pydo.aio.custom_sandbox_file_transfers``) own the calls to the sandbox API and to
 Spaces, and use this module for everything else.
 """
 

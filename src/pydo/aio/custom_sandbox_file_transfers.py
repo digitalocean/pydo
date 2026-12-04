@@ -5,7 +5,7 @@
 """``upload_file`` and ``download_file`` for the async ``client.sandboxes``.
 
 Hand-written; preserved across ``make generate``. The async twin of
-:mod:`pydo.custom_sandbox_transfers`, which documents the flow. Parts go to
+:mod:`pydo.custom_sandbox_file_transfers`, which documents the flow. Parts go to
 Spaces with ``aiohttp``, so this needs the ``aio`` extra, as the async client
 does. File reads and writes run in the default executor so they do not block
 the event loop.
@@ -23,7 +23,7 @@ import logging
 import time
 from typing import Any, Callable, Optional
 
-from pydo.custom_sandbox_transfers import (
+from pydo.custom_sandbox_file_transfers import (
     _MAX_URL_REFRESHES,
     _Expired,
     _lazy,
@@ -306,7 +306,7 @@ async def _fetch(
     return transfer.download_result(doc, transfer_id, received, digest)
 
 
-class AsyncSandboxTransfersMixin:  # pylint: disable=too-few-public-methods
+class AsyncSandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
     """Adds ``upload_file`` and ``download_file`` to the async ``SandboxesOperations``."""
 
     async def upload_file(

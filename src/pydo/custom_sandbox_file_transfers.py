@@ -80,9 +80,9 @@ def _lazy():
     ``pydo`` is still loading, so the import cannot be at the top.
     """
     # pylint: disable=import-outside-toplevel
-    from pydo.sandbox import _transfer, _transport, errors
+    from pydo.sandbox import _transfers, _transport, errors
 
-    return _transfer, _transport, errors
+    return _transfers, _transport, errors
 
 
 def _api(
@@ -351,7 +351,7 @@ def _fetch(
     return transfer.download_result(doc, transfer_id, received, digest)
 
 
-class SandboxTransfersMixin:  # pylint: disable=too-few-public-methods
+class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
     """Adds ``upload_file`` and ``download_file`` to ``SandboxesOperations``."""
 
     def upload_file(

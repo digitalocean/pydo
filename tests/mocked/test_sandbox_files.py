@@ -59,7 +59,7 @@ def rsps():
 @pytest.fixture
 def sleeps(monkeypatch):
     waited = []
-    monkeypatch.setattr("pydo.custom_sandbox_transfers.time.sleep", waited.append)
+    monkeypatch.setattr("pydo.custom_sandbox_file_transfers.time.sleep", waited.append)
     return waited
 
 

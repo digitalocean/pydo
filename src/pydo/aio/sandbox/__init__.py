@@ -36,7 +36,7 @@ from .commands import Command, Commands
 from pydo.sandbox._exec import ExecEvent, ExecResult
 from .exec import Exec, ExecSession
 from pydo.sandbox._files import FileEntry, FileType, MakeDirResult, WriteInfo
-from pydo.sandbox._transfer import FileTransferResult
+from pydo.sandbox._transfers import FileTransferResult
 from .files import Files
 from pydo.sandbox._templates import (
     ImageSource,

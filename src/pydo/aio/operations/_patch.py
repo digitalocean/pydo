@@ -154,10 +154,10 @@ except ImportError:
     _HAS_SANDBOXES = False
 
 if _HAS_SANDBOXES:
-    from pydo.aio.custom_sandbox_transfers import AsyncSandboxTransfersMixin
+    from pydo.aio.custom_sandbox_file_transfers import AsyncSandboxFileTransfersMixin
 
     class SandboxesOperations(
-        AsyncSandboxTransfersMixin, _GeneratedSandboxesOperations
+        AsyncSandboxFileTransfersMixin, _GeneratedSandboxesOperations
     ):  # pylint: disable=too-few-public-methods
         """Sandbox operations, plus ``upload_file`` and ``download_file``.
 

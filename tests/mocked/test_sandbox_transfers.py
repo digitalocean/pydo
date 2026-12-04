@@ -27,7 +27,7 @@ from pydo.sandbox import (
     SandboxError,
     ServiceError,
     TooLargeError,
-    _transfer,
+    _transfers,
 )
 
 from .sandbox_transfer_fake import (
@@ -62,7 +62,7 @@ def rsps():
 def sleeps(monkeypatch):
     """Records every wait instead of sleeping."""
     waited = []
-    monkeypatch.setattr("pydo.custom_sandbox_transfers.time.sleep", waited.append)
+    monkeypatch.setattr("pydo.custom_sandbox_file_transfers.time.sleep", waited.append)
     return waited
 
 
@@ -203,7 +203,7 @@ def test_upload_polls_with_backoff(client, make, sleeps):
 
 
 def test_a_large_file_asks_for_part_urls_in_batches(client, make, monkeypatch):
-    monkeypatch.setattr(_transfer, "PART_URL_BATCH", 3)
+    monkeypatch.setattr(_transfers, "PART_URL_BATCH", 3)
     fake = make(part_size=1, inline_limit=3)
     upload(client)
     assert fake.uploaded() == DATA
@@ -578,7 +578,7 @@ def test_a_bad_destination_fails_before_any_request(client, make, tmp_path):
     ],
 )
 def test_part_count(size, part_size, count):
-    assert _transfer.part_count(size, part_size) == count
+    assert _transfers.part_count(size, part_size) == count
 
 
 @pytest.mark.parametrize(
@@ -586,7 +586,7 @@ def test_part_count(size, part_size, count):
     [(1, (0, 4)), (2, (4, 4)), (3, (8, 2))],
 )
 def test_part_range(number, expected):
-    assert _transfer.part_range(number, 10, 4) == expected
+    assert _transfers.part_range(number, 10, 4) == expected
 
 
 @pytest.mark.parametrize(
@@ -601,10 +601,10 @@ def test_part_range(number, expected):
 )
 def test_check_part_size(raw, size, ok):
     if ok:
-        assert _transfer.check_part_size(raw, size) == int(raw)
+        assert _transfers.check_part_size(raw, size) == int(raw)
     else:
         with pytest.raises(SandboxError):
-            _transfer.check_part_size(raw, size)
+            _transfers.check_part_size(raw, size)
 
 
 @pytest.mark.parametrize(
@@ -620,7 +620,7 @@ def test_check_part_size(raw, size, ok):
 )
 def test_transfer_retry_delay(status, retry_after, attempt, expected):
     err = SandboxError("x", status=status, retry_after=retry_after)
-    assert _transfer.transfer_retry_delay(attempt, err) == expected
+    assert _transfers.transfer_retry_delay(attempt, err) == expected
 
 
 @pytest.mark.parametrize(
@@ -628,4 +628,4 @@ def test_transfer_retry_delay(status, retry_after, attempt, expected):
     [(0, 1.0), (1, 1.5), (2, 2.25), (6, 5.0), (50, 5.0)],
 )
 def test_poll_delay_backs_off_to_a_ceiling(attempt, expected):
-    assert _transfer.poll_delay(attempt) == pytest.approx(expected)
+    assert _transfers.poll_delay(attempt) == pytest.approx(expected)

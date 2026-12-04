@@ -25,7 +25,7 @@ from .commands import Command, Commands
 from ._exec import ExecEvent, ExecResult
 from .exec import Exec, ExecSession
 from ._files import FileEntry, FileType, MakeDirResult, WriteInfo
-from ._transfer import FileTransferResult
+from ._transfers import FileTransferResult
 from .files import Files
 from ._templates import ImageSource, TemplateBuildInfo, TemplateInfo, TemplateStatus
 from .templates import Pages, Template

@@ -65,7 +65,9 @@ def sleeps(monkeypatch):
             waited.append(seconds)
         await real_sleep(0)
 
-    monkeypatch.setattr("pydo.aio.custom_sandbox_transfers.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr(
+        "pydo.aio.custom_sandbox_file_transfers.asyncio.sleep", fake_sleep
+    )
     return waited
 
 

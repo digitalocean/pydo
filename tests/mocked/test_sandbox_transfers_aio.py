@@ -23,7 +23,7 @@ from pydo.sandbox import (
     NotFoundError,
     SandboxError,
     TooLargeError,
-    _transfer,
+    _transfers,
 )
 
 from .sandbox_transfer_fake import API, FakeTransfers, attach_async
@@ -63,7 +63,9 @@ def sleeps(monkeypatch):
             waited.append(seconds)
         await real_sleep(0)
 
-    monkeypatch.setattr("pydo.aio.custom_sandbox_transfers.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr(
+        "pydo.aio.custom_sandbox_file_transfers.asyncio.sleep", fake_sleep
+    )
     return waited
 
 
@@ -152,7 +154,7 @@ async def test_upload_an_empty_file(client, make):
 
 
 async def test_a_large_file_asks_for_part_urls_in_batches(client, make, monkeypatch):
-    monkeypatch.setattr(_transfer, "PART_URL_BATCH", 4)
+    monkeypatch.setattr(_transfers, "PART_URL_BATCH", 4)
     fake = make(part_size=1, inline_limit=4)
     await upload(client)
     assert fake.uploaded() == DATA
