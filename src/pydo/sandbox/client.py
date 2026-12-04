@@ -5,7 +5,7 @@
 """Binds a token and API origin once."""
 
 from datetime import datetime
-from typing import List, Mapping, Optional
+from typing import Any, List, Mapping, Optional, Sequence
 
 from ._metrics import Metric
 from .sandbox import Sandbox, SandboxPaginator
@@ -28,6 +28,9 @@ class _BoundSandbox:
         size: Optional[str] = None,
         allow_internet_access: Optional[bool] = None,
         env_vars: Optional[Mapping[str, str]] = None,
+        restore_from_snapshot_id: Optional[str] = None,
+        network: Optional[Mapping[str, Any]] = None,
+        mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
     ) -> Sandbox:
         return Sandbox.create(
@@ -35,6 +38,9 @@ class _BoundSandbox:
             size=size,
             allow_internet_access=allow_internet_access,
             env_vars=env_vars,
+            restore_from_snapshot_id=restore_from_snapshot_id,
+            network=network,
+            mounts=mounts,
             workspace_id=workspace_id,
             **self._conn,
         )

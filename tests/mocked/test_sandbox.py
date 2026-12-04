@@ -334,6 +334,35 @@ def test_list_walks_every_page_and_passes_filters():
     assert "page_token=t2" in second
 
 
+EXTRA_OPTIONS = [
+    {"restore_from_snapshot_id": "snap-1"},
+    {
+        "network": {"vpc_uuid": "vpc-1"},
+        "mounts": [
+            {
+                "path": "/workspace/data",
+                "bucket": "b",
+                "endpoint": "https://spaces.test",
+                "access_key": "k",
+                "secret_key": "s",
+            }
+        ],
+    },
+]
+
+
+@pytest.mark.parametrize("extra", EXTRA_OPTIONS)
+@responses.activate
+def test_sandbox_client_create_forwards_every_option(extra):
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    Sandbox.create(template="coding-base", **CONN, **extra)
+    SandboxClient(**CONN).Sandbox.create(template="coding-base", **extra)
+    direct, bound = (json.loads(c.request.body) for c in responses.calls)
+    assert bound == direct
+
+
 @responses.activate
 def test_list_one_page_at_a_time():
     responses.add(
