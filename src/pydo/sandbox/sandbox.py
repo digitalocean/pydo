@@ -18,6 +18,7 @@ match the rest of pydo.
     sandbox.kill()
 """
 
+import logging
 import time
 from typing import Any, Iterator, List, Mapping, Optional, Sequence, Union, overload
 
@@ -735,10 +736,19 @@ class Sandbox:
     def __enter__(self) -> "Sandbox":
         return self
 
-    def __exit__(self, *exc_info: Any) -> None:
-        """Deletes the sandbox and closes the connection."""
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        """Deletes the sandbox and closes the connection.
+
+        If the ``with`` body raised, a failed delete does not replace that error:
+        the body's error propagates and the delete failure is logged and added
+        to it as a note.
+        """
         try:
             self.kill()
+        except SandboxError as err:
+            if exc is None:
+                raise
+            note_kill_failure(exc, self.sandbox_id, err)
         finally:
             self.close()
 
@@ -790,6 +800,20 @@ class SandboxPaginator:
     def __iter__(self) -> Iterator[Sandbox]:
         while self.has_next:
             yield from self.next_items()
+
+
+_LOG = logging.getLogger("pydo.sandbox")
+
+
+def note_kill_failure(exc: BaseException, sandbox_id: str, err: SandboxError) -> None:
+    """Records that the sandbox was not deleted while another error propagates."""
+    message = "sandbox %s was not deleted and may still be running: %s" % (
+        sandbox_id,
+        err,
+    )
+    _LOG.warning(message)
+    if hasattr(exc, "add_note"):  # Python 3.11+
+        exc.add_note(message)
 
 
 def _bare_template(

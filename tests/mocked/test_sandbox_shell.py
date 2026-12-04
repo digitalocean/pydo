@@ -1,9 +1,12 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=import-outside-toplevel,invalid-name,missing-class-docstring,too-few-public-methods,unused-argument
 """Tests for ``Sandbox.shell``: the terminal bridge, with a pty and a fake session."""
 
 import io
 import os
 import queue
+import signal
+import struct
 import sys
 import threading
 import time
@@ -17,9 +20,8 @@ from pydo.sandbox._exec import ExecEvent
 termios = pytest.importorskip("termios")
 fcntl = pytest.importorskip("fcntl")
 pty = pytest.importorskip("pty")
-import signal  # noqa: E402
-import struct  # noqa: E402
-
+# The shell module needs termios, so it is imported after the skips above.
+# pylint: disable-next=wrong-import-position
 from pydo.sandbox.shell import NOT_A_TTY, attach_shell  # noqa: E402
 
 
@@ -198,7 +200,7 @@ def test_stream_error_is_raised_and_terminal_restored(term):
 
     def bad():
         raise SandboxError("stream broke")
-        yield  # pragma: no cover
+        yield  # pragma: no cover  # pylint: disable=unreachable
 
     session.events = bad
     with pytest.raises(SandboxError, match="stream broke"):

@@ -10,7 +10,7 @@ Hand-written; preserved across ``make generate``.
 import json
 from typing import Any
 
-from azure.core.exceptions import HttpResponseError, ServiceResponseError
+from azure.core.exceptions import AzureError, HttpResponseError, ServiceResponseError
 
 from ._exec import stalled_error
 from .errors import (
@@ -25,13 +25,32 @@ from .errors import (
 )
 
 
+#: Statuses on a non-JSON answer that the retry policy may try again. A gateway
+#: sends these as HTML pages while the API behind it is briefly unavailable.
+GATEWAY_RETRY_STATUSES = frozenset([408, 429, 500, 502, 503, 504])
+
+
+class RetryableGatewayError(AzureError):
+    """Carries a typed error for a non-JSON answer the retry policy may retry.
+
+    The hook runs inside the retry policy, which retries only an ``AzureError``,
+    and only for an idempotent method (never ``POST``). :func:`call` raises the
+    typed ``error`` when no retry is left.
+    """
+
+    def __init__(self, error: Any) -> None:
+        super().__init__(str(error))
+        self.error = error
+
+
 def guard_response(pipeline_response: Any) -> None:
     """``raw_response_hook``: every sandbox endpoint answers JSON.
 
     Any other content type means something else replied (a gateway's HTML 404 or
     502 page, a route that is not deployed). The generated operation would fail
     on it with a bare JSON decode error that hides the status, so raise the usual
-    typed error with the status and the start of the body instead.
+    typed error with the status and the start of the body instead. A status in
+    :data:`GATEWAY_RETRY_STATUSES` is raised so the retry policy can retry it.
     """
     response = pipeline_response.http_response
     ctype = (response.headers.get("Content-Type") or "").lower()
@@ -45,12 +64,15 @@ def guard_response(pipeline_response: Any) -> None:
         ctype.split(";")[0],
         response.status_code,
     )
-    raise build_error(
+    error = build_error(
         response.status_code,
         None,
         message + (": " + body if body else ""),
         response.headers,
     )
+    if response.status_code in GATEWAY_RETRY_STATUSES:
+        raise RetryableGatewayError(error)
+    raise error
 
 
 def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
@@ -64,6 +86,8 @@ def call(operation: Any, *args: Any, **kwargs: Any) -> Any:
                 **kwargs,
             )
         )
+    except RetryableGatewayError as err:
+        raise err.error from None
     except HttpResponseError as err:
         if is_no_content(err):
             return None

@@ -1,4 +1,6 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name,protected-access
+# pylint: disable=invalid-name,unexpected-keyword-arg,unused-argument
+# pylint: disable=missing-class-docstring,too-few-public-methods,duplicate-code
 """Mocked tests for the async Sandbox SDK (``pydo.aio.sandbox``).
 
 The sync tests run the real generated pipeline. These swap the generated
@@ -203,6 +205,33 @@ async def test_async_with_kills_and_closes(fake):
     ) as sb:
         assert sb.sandbox_id == "sb-1"
     assert clients[0].sandboxes.calls[-1][0] == "delete"
+    assert clients[0].closed
+
+
+async def test_async_with_keeps_the_body_error_when_kill_fails(fake):
+    clients = fake(
+        {
+            "create": [(201, {"sandbox": raw("sb-1")})],
+            "delete": [(403, {"id": "forbidden", "message": "denied"})],
+        }
+    )
+    with pytest.raises(ValueError, match="the test failed"):
+        async with await Sandbox.create(template="coding-base"):
+            raise ValueError("the test failed")
+    assert clients[0].closed
+
+
+async def test_async_with_raises_the_kill_error_when_the_body_passed(fake):
+    clients = fake(
+        {
+            "create": [(201, {"sandbox": raw("sb-1")})],
+            "delete": [(403, {"id": "forbidden", "message": "denied"})],
+        }
+    )
+    with pytest.raises(SandboxError) as failed:
+        async with await Sandbox.create(template="coding-base"):
+            pass
+    assert failed.value.status == 403
     assert clients[0].closed
 
 

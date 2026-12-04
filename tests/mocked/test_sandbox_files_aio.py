@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=invalid-name,duplicate-code
 """Mocked tests for async sandbox files (``pydo.aio.sandbox``).
 
 Runs through the real async pipeline, with aioresponses.
@@ -115,6 +116,7 @@ async def test_write_sends_raw_bytes_and_their_sha256(mock, sandbox):
     mock.post(route("upload"), payload={"path": "/workspace/a", "bytes_written": "5"})
     info = await sandbox.files.write("/workspace/a", "hello")
     assert info == WriteInfo(path="/workspace/a", bytes_written=5)
+    # pylint: disable-next=unbalanced-tuple-unpacking
     [(query, kwargs)] = sent(mock, "upload")
     assert query == {"path": "/workspace/a"}
     assert body(kwargs) == b"hello"
@@ -126,6 +128,7 @@ async def test_write_sends_raw_bytes_and_their_sha256(mock, sandbox):
 async def test_write_archive(mock, sandbox):
     mock.post(route("upload"), payload={"path": "/workspace/out", "bytes_written": "3"})
     await sandbox.files.write_archive("/workspace/out", b"tar")
+    # pylint: disable-next=unbalanced-tuple-unpacking
     [(query, _kwargs)] = sent(mock, "upload")
     assert query == {"path": "/workspace/out", "is_archive": "true"}
 

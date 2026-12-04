@@ -1,4 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=missing-class-docstring,too-few-public-methods,unexpected-keyword-arg,unused-argument,duplicate-code
 """Mocked tests for async sandbox templates (``pydo.aio.sandbox``).
 
 Fakes the generated operations (honouring ``cls``), like the other async tests.
@@ -137,7 +138,7 @@ async def test_list_pages_and_async_for(install):
     pages = Template.list(limit=1)
     assert [t.template_id async for t in pages] == ["a", "b"]
     assert not pages.has_next
-    first, second = clients[0].sandboxes.calls
+    first, _second = clients[0].sandboxes.calls
     assert first == ("list_templates", ())
     await pages.close()
     assert clients[0].closed
