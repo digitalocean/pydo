@@ -21,6 +21,7 @@ from pydo.aio import Client
 from pydo.sandbox import (
     FileTransferResult,
     NotFoundError,
+    PermissionDeniedError,
     SandboxError,
     TooLargeError,
     _transfers,
@@ -291,6 +292,22 @@ async def test_a_missing_remote_file_is_not_found(client, make, tmp_path):
     with pytest.raises(NotFoundError, match="file not found"):
         await download(client, tmp_path / "out.bin")
     assert os.listdir(tmp_path) == []
+    assert len(fake.calls("POST", "/cancel")) == 1
+
+
+@pytest.mark.parametrize("direction", ["upload", "download"])
+async def test_a_path_outside_the_workspace_is_permission_denied(
+    client, make, tmp_path, direction
+):
+    final = {"status": "failed", "error_message": "path is outside the workspace"}
+    fake = make(**{"final_" + direction: final})
+    with pytest.raises(PermissionDeniedError, match="outside the workspace") as caught:
+        if direction == "upload":
+            await upload(client, path="/etc/blocked")
+        else:
+            await download(client, tmp_path / "out.bin", path="/etc/hostname")
+    assert caught.value.status == 403
+    assert caught.value.code == "forbidden"
     assert len(fake.calls("POST", "/cancel")) == 1
 
 

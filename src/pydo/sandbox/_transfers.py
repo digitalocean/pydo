@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ._files import _int, require_path
-from .errors import NotFoundError, SandboxError
+from .errors import NotFoundError, PermissionDeniedError, SandboxError
 from .types import _parse_time
 
 #: How many parts are sent at once.
@@ -404,7 +404,8 @@ def is_completed(doc: Any, kind: str) -> bool:
 
     Raises for a transfer that failed or was canceled, with the API's
     ``error_message`` as is. A download whose path does not exist raises
-    :class:`NotFoundError`.
+    :class:`NotFoundError`. A path outside ``/workspace`` raises
+    :class:`PermissionDeniedError`, as the other file routes do with their 403.
     """
     doc = doc if isinstance(doc, dict) else {}
     status = doc.get("status")
@@ -417,6 +418,8 @@ def is_completed(doc: Any, kind: str) -> bool:
         )
         if "file not found" in message.lower():
             raise NotFoundError(message, status=404)
+        if "outside the workspace" in message.lower():
+            raise PermissionDeniedError(message, status=403, code="forbidden")
         raise SandboxError(message)
     return False
 
