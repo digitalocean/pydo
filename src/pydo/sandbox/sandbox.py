@@ -875,10 +875,19 @@ class SandboxPaginator:
         )
         self._started = True
         self._token = (res or {}).get("next_page_token") or None
-        return [
-            Sandbox(self._client, to_info({"sandbox": item}))
+        # Each sandbox gets its own connection, as a fork does: leaving one's
+        # ``with`` block closes only that one.
+        conn = getattr(self._client, "_sandbox_conn", None)
+        sandboxes = [
+            Sandbox(
+                _make_client(*conn) if conn else self._client,
+                to_info({"sandbox": item}),
+            )
             for item in (res or {}).get("sandboxes") or []
         ]
+        if conn and self._token is None:
+            self._client.close()  # it served only the pages
+        return sandboxes
 
     def __iter__(self) -> Iterator[Sandbox]:
         while self.has_next:
