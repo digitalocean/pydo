@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import math
-import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -15,16 +14,8 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from .errors import SandboxError
 
+# Insights cell GetMetrics queries. Guest hostmetrics for this fleet live in mem1.
 DEFAULT_INSIGHTS_REGION = "mem1"
-
-
-def resolve_region(region=None) -> str:
-    """Insights cell: explicit value, else DIGITALOCEAN_INSIGHTS_REGION, else mem1."""
-    return (
-        (region or "").strip()
-        or (os.environ.get("DIGITALOCEAN_INSIGHTS_REGION") or "").strip()
-        or DEFAULT_INSIGHTS_REGION
-    )
 
 _METRICS = (
     ("cpu_count", "do.mars.system.cpu.logical.count"),
@@ -57,7 +48,6 @@ def get_metrics(
     start: datetime,
     end: datetime,
     step: Optional[float] = None,
-    region: Optional[str] = None,
 ) -> List[Metric]:
     if start is None or end is None:
         raise SandboxError("Sandbox.get_metrics: `start` and `end` are required")
@@ -67,7 +57,6 @@ def get_metrics(
         raise SandboxError("Sandbox.get_metrics: sandbox id is required")
 
     step_s = 30 if step is None else max(1, int(round(step)))
-    cell = resolve_region(region)
     start_s = str(int(start.timestamp()))
     end_s = str(int(end.timestamp()))
 
@@ -75,7 +64,7 @@ def get_metrics(
         key, name = key_name
         query = '{__name__="%s",sandbox_id="%s"}' % (name, sandbox_id)
         body = client.insights.get_prom_query_range(
-            cell,
+            DEFAULT_INSIGHTS_REGION,
             query=query,
             start=start_s,
             end=end_s,

@@ -27,7 +27,7 @@ from pydo.sandbox import types as _t
 from pydo.sandbox._connection import resolve
 from pydo.sandbox._hybrid import by_id_or_self
 from pydo.sandbox.sandbox import note_kill_failure
-from pydo.sandbox._metrics import DEFAULT_INSIGHTS_REGION, Metric
+from pydo.sandbox._metrics import Metric
 
 from ._transport import call as _call
 from .commands import Commands
@@ -215,9 +215,7 @@ class Sandbox:
         step: Optional[float] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-        region: str = DEFAULT_INSIGHTS_REGION,
     ) -> List[Metric]:
-        # ``region`` is Insights-only — never threaded through create/get/connect.
         async with _make_client(token, api_url) as client:
             return await asyncio.to_thread(
                 _m.get_metrics,
@@ -226,7 +224,6 @@ class Sandbox:
                 start=start,
                 end=end,
                 step=step,
-                region=region,
             )
 
     async def is_running(self) -> bool:

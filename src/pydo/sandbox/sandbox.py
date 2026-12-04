@@ -28,7 +28,7 @@ from . import _metrics as _m
 from . import types as _t
 from ._connection import resolve
 from ._hybrid import by_id_or_self
-from ._metrics import DEFAULT_INSIGHTS_REGION, Metric
+from ._metrics import Metric
 from ._transport import call as _call
 from .commands import Commands
 from .exec import Exec
@@ -249,9 +249,7 @@ class Sandbox:
         step: Optional[float] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-        region: str = DEFAULT_INSIGHTS_REGION,
     ) -> List[Metric]:
-        # ``region`` is Insights-only — never threaded through create/get/connect.
         with _make_client(token, api_url) as client:
             return _m.get_metrics(
                 client,
@@ -259,7 +257,6 @@ class Sandbox:
                 start=start,
                 end=end,
                 step=step,
-                region=region,
             )
 
     def is_running(self) -> bool:

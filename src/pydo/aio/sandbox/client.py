@@ -7,7 +7,7 @@
 from datetime import datetime
 from typing import List, Mapping, Optional
 
-from pydo.sandbox._metrics import DEFAULT_INSIGHTS_REGION, Metric, resolve_region
+from pydo.sandbox._metrics import Metric
 from pydo.sandbox.types import SandboxInfo, SandboxState
 
 from .sandbox import Sandbox, SandboxPaginator
@@ -19,15 +19,8 @@ from .workspaces import Workspace
 class _BoundSandbox:
     """``Sandbox`` with the client's token and API origin filled in."""
 
-    def __init__(
-        self,
-        token: Optional[str],
-        api_url: Optional[str],
-        region: str = DEFAULT_INSIGHTS_REGION,
-    ) -> None:
+    def __init__(self, token: Optional[str], api_url: Optional[str]) -> None:
         self._conn = {"token": token, "api_url": api_url}
-        # Insights cell for get_metrics only — never passed to create/get/list.
-        self._region = resolve_region(region)
 
     async def create(
         self,
@@ -85,7 +78,6 @@ class _BoundSandbox:
             step=step,
             token=self._conn.get("token"),
             api_url=self._conn.get("api_url"),
-            region=self._region,
         )
 
 
@@ -193,16 +185,9 @@ class SandboxClient:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-        region: str = DEFAULT_INSIGHTS_REGION,
     ) -> None:
-        """Bind token/API origin once.
-
-        ``region`` is used only by :meth:`~pydo.aio.sandbox.Sandbox.get_metrics`
-        (Insights cell, default ``mem1``). Create/get/list ignore it.
-        """
-        self.Sandbox = _BoundSandbox(  # pylint: disable=invalid-name
-            token, api_url, resolve_region(region)
-        )
+        """Bind token/API origin once."""
+        self.Sandbox = _BoundSandbox(token, api_url)  # pylint: disable=invalid-name
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name
         self.Workspace = _BoundWorkspace(token, api_url)  # pylint: disable=invalid-name
