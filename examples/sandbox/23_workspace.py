@@ -15,6 +15,8 @@ or delete it.
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
 
+import io
+
 from pydo import Sandbox
 from pydo.sandbox import Workspace
 
@@ -29,7 +31,7 @@ try:
     first = Sandbox.create(workspace_id=workspace.workspace_id)
     try:
         print("   sandbox", first.sandbox_id)
-        first.files.write("/workspace/hello.txt", "kept across sandboxes\n")
+        first.files.upload("/workspace/hello.txt", b"kept across sandboxes\n")
     finally:
         # 3. Delete the sandbox. The workspace and its file stay.
         print("3. delete the first sandbox")
@@ -45,7 +47,9 @@ try:
     second = Sandbox.create(workspace_id=workspace.workspace_id)
     try:
         print("   sandbox", second.sandbox_id)
-        text = second.files.read_text("/workspace/hello.txt")
+        content = io.BytesIO()
+        second.files.download("/workspace/hello.txt", content)
+        text = content.getvalue().decode()
         print("   read back:", text.strip())
         if text != "kept across sandboxes\n":
             raise SystemExit("the file did not persist")

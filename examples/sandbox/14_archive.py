@@ -6,9 +6,10 @@ You should see three files extracted into /workspace/project, listed in the
 sandbox, then a directory downloaded as a tar and read with `tarfile`, and a
 subdirectory downloaded the same way.
 
-`write_archive(path, tar)` extracts a tar into the directory `path`;
-`read_archive(path)` returns a directory as tar bytes (not a single file). Paths must be
-under /workspace. Each archive is limited to 50 MiB.
+`upload(path, tar, is_archive=True)` extracts a tar into the directory `path`;
+`download(path, dest, as_archive=True)` writes a directory as a tar (not a single
+file). Paths must be under /workspace. The tar here is bytes; a path to a tar file on
+disk works the same way and is streamed, so an archive can be up to 50 GiB.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
@@ -34,7 +35,7 @@ with Sandbox.create() as sbx:
             tar.addfile(info, io.BytesIO(data))
 
     # 2. Upload it: the tar is extracted into /workspace/project.
-    sbx.files.write_archive("/workspace/project", buf.getvalue())
+    sbx.files.upload("/workspace/project", buf.getvalue(), is_archive=True)
     print(
         "uploaded:", sbx.exec("find /workspace/project -type f | sort").stdout.split()
     )
@@ -46,12 +47,15 @@ with Sandbox.create() as sbx:
 
     # 4. Download the directory as a tar and list the files in it.
     sbx.exec("echo generated > /workspace/project/out.txt", check=True)
-    data = sbx.files.read_archive("/workspace/project")
-    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+    archive = io.BytesIO()
+    sbx.files.download("/workspace/project", archive, as_archive=True)
+    archive.seek(0)
+    with tarfile.open(fileobj=archive) as tar:
         print("tar has :", sorted(m.name for m in tar.getmembers() if m.isfile()))
 
-    # 5. A subdirectory works too. A single file does not: read_archive needs
-    #    a directory, so use files.read for one file.
-    data = sbx.files.read_archive("/workspace/project/src")
-    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+    # 5. A subdirectory works too. For a single file, leave out as_archive.
+    archive = io.BytesIO()
+    sbx.files.download("/workspace/project/src", archive, as_archive=True)
+    archive.seek(0)
+    with tarfile.open(fileobj=archive) as tar:
         print("src only:", sorted(m.name for m in tar.getmembers() if m.isfile()))

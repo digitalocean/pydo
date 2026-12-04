@@ -10,6 +10,7 @@ Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API add
 """
 
 import base64
+import io
 import shlex
 
 from pydo import Sandbox
@@ -17,10 +18,12 @@ from pydo.sandbox import ConflictError, NotFoundError
 
 with Sandbox.create() as sbx:
     try:
-        # 1. Use the files API: make a folder, write, read, list, move, remove.
+        # 1. Use the files API: make a folder, upload, download, list, move, remove.
         sbx.files.make_dir("/workspace/demo")
-        sbx.files.write("/workspace/demo/hello.txt", "hello files\n")
-        print("read_text:", repr(sbx.files.read_text("/workspace/demo/hello.txt")))
+        sbx.files.upload("/workspace/demo/hello.txt", b"hello files\n")
+        content = io.BytesIO()
+        sbx.files.download("/workspace/demo/hello.txt", content)
+        print("download :", repr(content.getvalue()))
         print("exists   :", sbx.files.exists("/workspace/demo/hello.txt"))
         print("list     :", [e.name for e in sbx.files.list("/workspace/demo")])
         sbx.files.move("/workspace/demo/hello.txt", "/workspace/demo/moved.txt")

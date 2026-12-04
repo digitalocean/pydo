@@ -827,6 +827,7 @@ from ...operations._operations import (
     build_sandboxes_get_file_info_request,
     build_sandboxes_get_files_download_request,
     build_sandboxes_get_files_exists_request,
+    build_sandboxes_get_files_upload_request,
     build_sandboxes_get_request,
     build_sandboxes_get_snapshot_request,
     build_sandboxes_get_template_build_request,
@@ -843,9 +844,14 @@ from ...operations._operations import (
     build_sandboxes_post_commands_stdin_request,
     build_sandboxes_post_exec_resize_request,
     build_sandboxes_post_exec_stdin_request,
+    build_sandboxes_post_files_download_cancel_request,
+    build_sandboxes_post_files_download_request,
     build_sandboxes_post_files_make_directory_request,
     build_sandboxes_post_files_move_request,
     build_sandboxes_post_files_remove_request,
+    build_sandboxes_post_files_upload_cancel_request,
+    build_sandboxes_post_files_upload_commit_request,
+    build_sandboxes_post_files_upload_part_upload_urls_request,
     build_sandboxes_post_files_upload_request,
     build_sandboxes_post_fork_request,
     build_sandboxes_post_pause_request,
@@ -267630,6 +267636,746 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
+    @overload
+    async def post_files_download(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Start a File Download.
+
+        Start a staged download of a file, or of a directory as a tar archive when
+        ``as_archive`` is set, up to 50 GiB. The response is 202 and the file is
+        exported out of the sandbox in the background.
+
+        Poll Retrieve a File Download until ``status`` is ``completed``\\ ; the response
+        then carries ``download_url`` for fetching the bytes directly. A paused sandbox
+        resumes when the export starts. A sandbox runs a limited number of transfers
+        at once; over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # The file or directory in the sandbox to download. Required.
+                    "as_archive": bool  # Optional. Export ``path`` as a tar archive. Required to
+                      download a directory.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the download, used to poll or
+                      cancel.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_download(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Start a File Download.
+
+        Start a staged download of a file, or of a directory as a tar archive when
+        ``as_archive`` is set, up to 50 GiB. The response is 202 and the file is
+        exported out of the sandbox in the background.
+
+        Poll Retrieve a File Download until ``status`` is ``completed``\\ ; the response
+        then carries ``download_url`` for fetching the bytes directly. A paused sandbox
+        resumes when the export starts. A sandbox runs a limited number of transfers
+        at once; over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 202
+                response == {
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the download, used to poll or
+                      cancel.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_download(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        """Start a File Download.
+
+        Start a staged download of a file, or of a directory as a tar archive when
+        ``as_archive`` is set, up to 50 GiB. The response is 202 and the file is
+        exported out of the sandbox in the background.
+
+        Poll Retrieve a File Download until ``status`` is ``completed``\\ ; the response
+        then carries ``download_url`` for fetching the bytes directly. A paused sandbox
+        resumes when the export starts. A sandbox runs a limited number of transfers
+        at once; over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # The file or directory in the sandbox to download. Required.
+                    "as_archive": bool  # Optional. Export ``path`` as a tar archive. Required to
+                      download a directory.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the download, used to poll or
+                      cancel.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_files_download_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [202, 400, 403, 404, 409, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_files_download(
+        self, sandbox_id: str, transfer_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a File Download.
+
+        Return the state of a staged file download. While ``status`` is ``pending`` or
+        ``in_progress`` the export is still running. When ``status`` is ``completed``\\ ,
+        ``download_url`` is a presigned ``GET`` URL valid until ``expires_at``\\ ; retrieve the
+        download again to mint a fresh URL. A failed download carries
+        ``error_message``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "bytes_written": "str",  # Optional. The size of the exported file or archive
+                      in bytes, once known. Encoded as a string per protobuf JSON.
+                    "download_url": "str",  # Optional. Set on a completed download only. Fetch
+                      the bytes here with an HTTP ``GET``.
+                    "error_message": "str",  # Optional. Why a failed or canceled download ended.
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When ``download_url``
+                      expires.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the exported
+                      payload, once known.
+                    "status": "str",  # Optional. ``pending``"" , ``in_progress``"" ,
+                      ``completed``"" , ``failed`` or ``aborted``.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_files_download_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_download_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Download.
+
+        Stop a download that is pending or in progress and discard what was staged. A
+        download that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the download had already
+                      finished, so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the download after the call.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_download_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Download.
+
+        Stop a download that is pending or in progress and discard what was staged. A
+        download that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the download had already
+                      finished, so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the download after the call.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_download_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Download.
+
+        Stop a download that is pending or in progress and discard what was staged. A
+        download that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the download had already
+                      finished, so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the download after the call.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_post_files_download_cancel_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
     @distributed_trace_async
     async def get_files_exists(
         self, sandbox_id: str, *, path: str, **kwargs: Any
@@ -269091,40 +269837,78 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
-    @distributed_trace_async
-    async def get_files_download(
+    @overload
+    async def post_files_upload(
         self,
         sandbox_id: str,
+        body: JSON,
         *,
-        path: str,
-        as_archive: Optional[bool] = None,
+        content_type: str = "application/json",
         **kwargs: Any
-    ) -> Union[AsyncIterator[bytes], JSON]:
-        """Download a File.
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start a File Upload.
 
-        Stream a file from the sandbox, or a directory as a tar archive when
-        ``as_archive`` is set, up to 50 MiB. The ``path`` query parameter is required.
+        Start a staged upload of a file, or of a tar archive when ``is_archive`` is
+        set, up to 50 GiB. File bytes never pass through this API: send each part to
+        its presigned URL with an HTTP ``PUT``\\ , then call Commit a File Upload.
 
-        The body is the payload followed by a 73-byte integrity footer: ``DOWSSHA1``
-        (8 bytes), the 64-character lowercase hex SHA-256 of the payload, and a
-        newline. Strip the footer before you save the payload. Concurrent direct
-        transfers are limited; over the limit the request answers ``503``.
+        The response is 201 with ``transfer_id`` and the ``part_size`` to use. Every part
+        except the last must be exactly ``part_size`` bytes. When ``size_bytes`` needs at
+        most 1000 parts (up to 16 GiB at the default 16 MiB part size, or part 1 when
+        ``size_bytes`` is 0 or omitted), ``part_urls`` is filled in so no separate Create
+        Upload Part URLs call is needed. For larger files, or to refresh URLs after
+        ``expires_at``\\ , call Create Upload Part URLs.
+
+        When ``size_bytes`` or ``sha256`` is given, the commit and the copy into the
+        sandbox check them. A sandbox runs a limited number of transfers at once;
+        over the limit the request answers 429.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :keyword path: A file or directory path inside the sandbox workspace. Relative paths are
-         resolved from the workspace root. Required.
-        :paramtype path: str
-        :keyword as_archive: When true, send the path as a tar archive. Required to download a
-         directory. Default value is None.
-        :paramtype as_archive: bool
-        :return: AsyncIterator[bytes] or JSON object
-        :rtype: AsyncIterator[bytes] or JSON
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
 
         Example:
             .. code-block:: python
 
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # Where to write the file in the sandbox. With
+                      ``is_archive``"" , the directory to extract the tar archive into. Required.
+                    "is_archive": bool,  # Optional. The uploaded bytes are an uncompressed tar
+                      archive to extract at ``path``.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the whole file.
+                      The sandbox checks it after the copy.
+                    "size_bytes": 0  # Optional. The size of the file in bytes, from 0 to 50 GiB.
+                      When given, the commit checks the uploaded size against it, and ``part_urls`` is
+                      filled in the response when the file needs at most 1000 parts.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When the URLs in
+                      ``part_urls`` expire.
+                    "part_size": "str",  # Optional. Send every part except the last with this
+                      many bytes. Encoded as a string per protobuf JSON.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the upload, used in later upload
+                      calls.
+                }
                 # response body for status code(s): 400, 403, 404, 409, 413, 503
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
@@ -269134,188 +269918,41 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       when you report a problem.
                 }
         """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
 
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[Union[AsyncIterator[bytes], JSON]] = kwargs.pop("cls", None)
-
-        _request = build_sandboxes_get_files_download_request(
-            sandbox_id=sandbox_id,
-            path=path,
-            as_archive=as_archive,
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = True
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 400, 403, 404, 409, 413, 503]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-            response_headers["X-Workspace-Is-Archive"] = self._deserialize(
-                "str", response.headers.get("X-Workspace-Is-Archive")
-            )
-            response_headers["X-Workspace-Size-Bytes"] = self._deserialize(
-                "str", response.headers.get("X-Workspace-Size-Bytes")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 400:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 403:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 404:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 409:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 413:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 503:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if cls:
-            return cls(pipeline_response, cast(Union[AsyncIterator[bytes], JSON], deserialized), response_headers)  # type: ignore
-
-        return cast(Union[AsyncIterator[bytes], JSON], deserialized)  # type: ignore
-
-    @distributed_trace_async
+    @overload
     async def post_files_upload(
         self,
         sandbox_id: str,
-        data: IO[bytes],
+        body: IO[bytes],
         *,
-        path: str,
-        is_archive: Optional[bool] = None,
-        x_content_sha256: Optional[str] = None,
+        content_type: str = "application/json",
         **kwargs: Any
     ) -> JSON:
-        """Upload a File.
+        # pylint: disable=line-too-long
+        """Start a File Upload.
 
-        Write the raw request body (\\ ``Content-Type: application/octet-stream``\\ ) to a
-        path in the sandbox, up to 50 MiB.
+        Start a staged upload of a file, or of a tar archive when ``is_archive`` is
+        set, up to 50 GiB. File bytes never pass through this API: send each part to
+        its presigned URL with an HTTP ``PUT``\\ , then call Commit a File Upload.
 
-        Query parameters: ``path`` (required) is where to write the file; with
-        ``is_archive``\\ , the directory to extract into. ``is_archive`` means the body is
-        a tar archive to extract at ``path``.
+        The response is 201 with ``transfer_id`` and the ``part_size`` to use. Every part
+        except the last must be exactly ``part_size`` bytes. When ``size_bytes`` needs at
+        most 1000 parts (up to 16 GiB at the default 16 MiB part size, or part 1 when
+        ``size_bytes`` is 0 or omitted), ``part_urls`` is filled in so no separate Create
+        Upload Part URLs call is needed. For larger files, or to refresh URLs after
+        ``expires_at``\\ , call Create Upload Part URLs.
 
-        The optional ``X-Content-Sha256`` request header carries the lowercase hex
-        SHA-256 of the body; the sandbox checks it after the write. Concurrent
-        direct transfers are limited; over the limit the request answers ``503``.
+        When ``size_bytes`` or ``sha256`` is given, the commit and the copy into the
+        sandbox check them. A sandbox runs a limited number of transfers at once;
+        over the limit the request answers 429.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param data: The raw file content, or a tar archive when ``is_archive`` is true. Required.
-        :type data: IO[bytes]
-        :keyword path: A file or directory path inside the sandbox workspace. Relative paths are
-         resolved from the workspace root. Required.
-        :paramtype path: str
-        :keyword is_archive: When true, the request body is a tar archive to extract at ``path``.
-         Default value is None.
-        :paramtype is_archive: bool
-        :keyword x_content_sha256: Lowercase hex SHA-256 of the upload body. The sandbox checks it
-         after the write. Default value is None.
-        :paramtype x_content_sha256: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
         :return: JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -269323,11 +269960,97 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 200
+                # response body for status code(s): 201
                 response == {
-                    "bytes_written": "str",  # Optional. The number of bytes written. Encoded as
-                      a string per protobuf JSON.
-                    "path": "str"  # Optional. The absolute path the file was written to.
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When the URLs in
+                      ``part_urls`` expire.
+                    "part_size": "str",  # Optional. Send every part except the last with this
+                      many bytes. Encoded as a string per protobuf JSON.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the upload, used in later upload
+                      calls.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start a File Upload.
+
+        Start a staged upload of a file, or of a tar archive when ``is_archive`` is
+        set, up to 50 GiB. File bytes never pass through this API: send each part to
+        its presigned URL with an HTTP ``PUT``\\ , then call Commit a File Upload.
+
+        The response is 201 with ``transfer_id`` and the ``part_size`` to use. Every part
+        except the last must be exactly ``part_size`` bytes. When ``size_bytes`` needs at
+        most 1000 parts (up to 16 GiB at the default 16 MiB part size, or part 1 when
+        ``size_bytes`` is 0 or omitted), ``part_urls`` is filled in so no separate Create
+        Upload Part URLs call is needed. For larger files, or to refresh URLs after
+        ``expires_at``\\ , call Create Upload Part URLs.
+
+        When ``size_bytes`` or ``sha256`` is given, the commit and the copy into the
+        sandbox check them. A sandbox runs a limited number of transfers at once;
+        over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # Where to write the file in the sandbox. With
+                      ``is_archive``"" , the directory to extract the tar archive into. Required.
+                    "is_archive": bool,  # Optional. The uploaded bytes are an uncompressed tar
+                      archive to extract at ``path``.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the whole file.
+                      The sandbox checks it after the copy.
+                    "size_bytes": 0  # Optional. The size of the file in bytes, from 0 to 50 GiB.
+                      When given, the commit checks the uploaded size against it, and ``part_urls`` is
+                      filled in the response when the file needs at most 1000 parts.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When the URLs in
+                      ``part_urls`` expire.
+                    "part_size": "str",  # Optional. Send every part except the last with this
+                      many bytes. Encoded as a string per protobuf JSON.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the upload, used in later upload
+                      calls.
                 }
                 # response body for status code(s): 400, 403, 404, 409, 413, 503
                 response == {
@@ -269354,19 +270077,23 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
         _params = kwargs.pop("params", {}) or {}
 
-        content_type: str = kwargs.pop(
-            "content_type", _headers.pop("Content-Type", "application/octet-stream")
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
         )
         cls: ClsType[JSON] = kwargs.pop("cls", None)
 
-        _content = data
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
 
         _request = build_sandboxes_post_files_upload_request(
             sandbox_id=sandbox_id,
-            path=path,
-            is_archive=is_archive,
-            x_content_sha256=x_content_sha256,
             content_type=content_type,
+            json=_json,
             content=_content,
             headers=_headers,
             params=_params,
@@ -269382,14 +270109,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 400, 403, 404, 409, 413, 503]:
+        if response.status_code not in [201, 400, 403, 404, 409, 413, 503]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
         response_headers = {}
-        if response.status_code == 200:
+        if response.status_code == 201:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -269470,6 +270197,1123 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 413:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_files_upload(
+        self, sandbox_id: str, transfer_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a File Upload.
+
+        Return the state of a staged file upload. While ``status`` is ``pending`` or
+        ``in_progress`` the upload is still running. A completed upload reports
+        ``bytes_written`` and ``sha256``\\ ; a failed upload carries ``error_message``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "bytes_written": "str",  # Optional. The size of the file in bytes, once
+                      known. Encoded as a string per protobuf JSON.
+                    "error_message": "str",  # Optional. Why a failed or canceled upload ended.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the file, once
+                      known.
+                    "status": "str",  # Optional. ``pending``"" , ``in_progress``"" ,
+                      ``completed``"" , ``failed`` or ``aborted``.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_files_upload_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_upload_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Upload.
+
+        Stop an upload that is pending or in progress and discard what was staged. An
+        upload that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the upload had already finished,
+                      so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the upload after the call.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_upload_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Upload.
+
+        Stop an upload that is pending or in progress and discard what was staged. An
+        upload that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the upload had already finished,
+                      so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the upload after the call.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Upload.
+
+        Stop an upload that is pending or in progress and discard what was staged. An
+        upload that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the upload had already finished,
+                      so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the upload after the call.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_post_files_upload_cancel_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_upload_commit(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Commit a File Upload.
+
+        Finish an upload after every part has been sent to storage. The parts are
+        joined, then copied into the sandbox in the background: the response is 202.
+        Poll Retrieve a File Upload until ``status`` is ``completed`` or ``failed``.
+
+        The optional ``sha256`` is the lowercase hex SHA-256 of the whole file. If it
+        was also given when the upload was started, the two must match. Retrying an
+        accepted commit is safe.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "sha256": "str"  # Optional. The lowercase hex SHA-256 of the whole file.
+                      Checked after the copy. When the upload was started with a ``sha256``"" , the two
+                      must match.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "size_bytes": "str",  # Optional. The size of the joined file in bytes.
+                      Encoded as a string per protobuf JSON.
+                    "status": "str",  # Optional. ``in_progress`` while the file is copied into
+                      the sandbox.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_upload_commit(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Commit a File Upload.
+
+        Finish an upload after every part has been sent to storage. The parts are
+        joined, then copied into the sandbox in the background: the response is 202.
+        Poll Retrieve a File Upload until ``status`` is ``completed`` or ``failed``.
+
+        The optional ``sha256`` is the lowercase hex SHA-256 of the whole file. If it
+        was also given when the upload was started, the two must match. Retrying an
+        accepted commit is safe.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 202
+                response == {
+                    "size_bytes": "str",  # Optional. The size of the joined file in bytes.
+                      Encoded as a string per protobuf JSON.
+                    "status": "str",  # Optional. ``in_progress`` while the file is copied into
+                      the sandbox.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload_commit(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Commit a File Upload.
+
+        Finish an upload after every part has been sent to storage. The parts are
+        joined, then copied into the sandbox in the background: the response is 202.
+        Poll Retrieve a File Upload until ``status`` is ``completed`` or ``failed``.
+
+        The optional ``sha256`` is the lowercase hex SHA-256 of the whole file. If it
+        was also given when the upload was started, the two must match. Retrying an
+        accepted commit is safe.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "sha256": "str"  # Optional. The lowercase hex SHA-256 of the whole file.
+                      Checked after the copy. When the upload was started with a ``sha256``"" , the two
+                      must match.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "size_bytes": "str",  # Optional. The size of the joined file in bytes.
+                      Encoded as a string per protobuf JSON.
+                    "status": "str",  # Optional. ``in_progress`` while the file is copied into
+                      the sandbox.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_post_files_upload_commit_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [202, 400, 403, 404, 409, 413, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 413:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_upload_part_upload_urls(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create Upload Part URLs.
+
+        Mint presigned ``PUT`` URLs for the parts of a pending upload. Request up to
+        1000 part numbers at once; part numbers start at 1 and go up to 10000. All
+        URLs in one response share ``expires_at``\\ ; request fresh URLs for unsent parts
+        if it expires.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "part_numbers": [
+                        0  # The parts to mint URLs for. Part numbers start at 1 and go up to
+                          10000; request at most 1000 at a time. Required.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When every URL in this
+                      response expires.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_upload_part_upload_urls(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Create Upload Part URLs.
+
+        Mint presigned ``PUT`` URLs for the parts of a pending upload. Request up to
+        1000 part numbers at once; part numbers start at 1 and go up to 10000. All
+        URLs in one response share ``expires_at``\\ ; request fresh URLs for unsent parts
+        if it expires.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When every URL in this
+                      response expires.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload_part_upload_urls(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Union[JSON, IO[bytes]],
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create Upload Part URLs.
+
+        Mint presigned ``PUT`` URLs for the parts of a pending upload. Request up to
+        1000 part numbers at once; part numbers start at 1 and go up to 10000. All
+        URLs in one response share ``expires_at``\\ ; request fresh URLs for unsent parts
+        if it expires.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "part_numbers": [
+                        0  # The parts to mint URLs for. Part numbers start at 1 and go up to
+                          10000; request at most 1000 at a time. Required.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When every URL in this
+                      response expires.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_files_upload_part_upload_urls_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )

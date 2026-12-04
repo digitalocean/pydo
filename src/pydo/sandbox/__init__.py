@@ -24,7 +24,8 @@ from .client import SandboxClient
 from .commands import Command, Commands
 from ._exec import ExecEvent, ExecResult
 from .exec import Exec, ExecSession
-from ._files import FileEntry, FileType, MakeDirResult, WriteInfo
+from ._files import FileEntry, FileType, MakeDirResult
+from ._transfers import FileTransferResult
 from .files import Files
 from ._templates import ImageSource, TemplateBuildInfo, TemplateInfo, TemplateStatus
 from .templates import Pages, Template
@@ -43,6 +44,7 @@ from .errors import (
     SandboxError,
     SandboxTimeoutError,
     ServiceError,
+    TooLargeError,
 )
 from .sandbox import Sandbox, SandboxPaginator
 from .types import (
@@ -68,10 +70,10 @@ __all__ = [
     "ForkError",
     "ForkResult",
     "FileEntry",
+    "FileTransferResult",
     "FileType",
     "Files",
     "MakeDirResult",
-    "WriteInfo",
     "ImageSource",
     "Pages",
     "Snapshot",
@@ -100,4 +102,5 @@ __all__ = [
     "SandboxState",
     "SandboxTimeoutError",
     "ServiceError",
+    "TooLargeError",
 ]

@@ -5,10 +5,11 @@
 Runs through the real async pipeline, with aioresponses.
 """
 
+import asyncio
 import hashlib
+import io
 import json
 import re
-from types import SimpleNamespace
 from urllib.parse import parse_qs, unquote, urlparse
 
 import pytest
@@ -17,13 +18,14 @@ from aioresponses import aioresponses
 
 from pydo.aio.sandbox import (
     FileEntry,
+    FileTransferResult,
     NotFoundError,
     Sandbox,
     SandboxError,
     ServiceError,
-    WriteInfo,
 )
-from pydo.aio.sandbox import files as files_module
+
+from .sandbox_transfer_fake import FakeTransfers, attach_async
 
 pytestmark = pytest.mark.asyncio
 
@@ -48,11 +50,6 @@ def entry(**extra):
     return out
 
 
-def footer(payload, digest=None):
-    digest = digest or hashlib.sha256(payload).hexdigest()
-    return payload + b"DOWSSHA1" + digest.encode("ascii") + b"\n"
-
-
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
     monkeypatch.delenv("DIGITALOCEAN_ACCESS_TOKEN", raising=False)
@@ -62,11 +59,16 @@ def clean_env(monkeypatch):
 @pytest.fixture
 def sleeps(monkeypatch):
     waited = []
+    real_sleep = asyncio.sleep
 
-    async def sleep(delay):
-        waited.append(delay)
+    async def fake_sleep(seconds, *_args, **_kwargs):
+        if seconds:  # other libraries yield with sleep(0)
+            waited.append(seconds)
+        await real_sleep(0)
 
-    monkeypatch.setattr(files_module, "asyncio", SimpleNamespace(sleep=sleep))
+    monkeypatch.setattr(
+        "pydo.aio.custom_sandbox_file_transfers.asyncio.sleep", fake_sleep
+    )
     return waited
 
 
@@ -112,78 +114,93 @@ def body(kwargs):
     return kwargs.get("data")
 
 
-async def test_write_sends_raw_bytes_and_their_sha256(mock, sandbox):
-    mock.post(route("upload"), payload={"path": "/workspace/a", "bytes_written": "5"})
-    info = await sandbox.files.write("/workspace/a", "hello")
-    assert info == WriteInfo(path="/workspace/a", bytes_written=5)
-    # pylint: disable-next=unbalanced-tuple-unpacking
-    [(query, kwargs)] = sent(mock, "upload")
-    assert query == {"path": "/workspace/a"}
-    assert body(kwargs) == b"hello"
-    headers = {k.lower(): v for k, v in kwargs["headers"].items()}
-    assert headers["content-type"] == "application/octet-stream"
-    assert headers["x-content-sha256"] == hashlib.sha256(b"hello").hexdigest()
+@pytest.fixture
+def transfers(mock, sandbox):  # pylint: disable=unused-argument
+    """The staged transfer routes and Spaces, behind ``sandbox.files``."""
+
+    def build(**options):
+        options.setdefault("upload_polls_before_final", 0)
+        options.setdefault("download_polls_before_final", 0)
+        options.setdefault("part_size", 1024)
+        return attach_async(mock, FakeTransfers(**options))
+
+    return build
 
 
-async def test_write_archive(mock, sandbox):
-    mock.post(route("upload"), payload={"path": "/workspace/out", "bytes_written": "3"})
-    await sandbox.files.write_archive("/workspace/out", b"tar")
-    # pylint: disable-next=unbalanced-tuple-unpacking
-    [(query, _kwargs)] = sent(mock, "upload")
-    assert query == {"path": "/workspace/out", "is_archive": "true"}
+async def test_upload_bytes(transfers, sandbox):
+    fake = transfers()
+    result = await sandbox.files.upload("/workspace/a", b"hello")
+    digest = hashlib.sha256(b"hello").hexdigest()
+    assert result == FileTransferResult("up-1", 5, digest)
+    assert fake.uploaded() == b"hello"
+    start = json.loads(fake.calls("POST", "/upload")[0].body)
+    assert start == {"path": "/workspace/a", "sha256": digest, "size_bytes": 5}
 
 
-async def test_read_strips_and_checks_the_footer(mock, sandbox):
-    mock.get(
-        route("download"),
-        body=footer(b"hello\n"),
-        content_type="application/octet-stream",
-    )
-    assert await sandbox.files.read_text("/workspace/hello.txt") == "hello\n"
-    mock.get(
-        route("download"),
-        body=footer(b"tar"),
-        content_type="application/octet-stream",
-    )
-    assert await sandbox.files.read_archive("/workspace/dir") == b"tar"
-    queries = [q for q, _ in sent(mock, "download")]
-    assert {"path": "/workspace/dir", "as_archive": "true"} in queries
+async def test_upload_a_local_file_with_a_coroutine_progress(
+    transfers, sandbox, tmp_path
+):
+    fake = transfers(part_size=3)
+    source = tmp_path / "data.bin"
+    source.write_bytes(b"0123456789")
+    seen = []
+
+    async def progress(sent, total):
+        seen.append((sent, total))
+
+    await sandbox.files.upload("/workspace/data.bin", str(source), on_progress=progress)
+    assert fake.uploaded() == b"0123456789"
+    assert seen[-1] == (10, 10)
 
 
-async def test_read_rejects_a_mismatched_footer(mock, sandbox):
-    mock.get(
-        route("download"),
-        body=footer(b"hello", digest="f" * 64),
-        content_type="application/octet-stream",
-    )
+async def test_upload_archive(transfers, sandbox):
+    fake = transfers()
+    await sandbox.files.upload("/workspace/out", b"tar", is_archive=True)
+    assert json.loads(fake.calls("POST", "/upload")[0].body)["is_archive"] is True
+
+
+async def test_download_into_memory_and_as_an_archive(transfers, sandbox):
+    fake = transfers(payload=b"hello\n")
+    buffer = io.BytesIO()
+    await sandbox.files.download("/workspace/hello.txt", buffer)
+    assert buffer.getvalue() == b"hello\n"
+    fake.payload = b"tar"
+    archive = io.BytesIO()
+    await sandbox.files.download("/workspace/dir", archive, as_archive=True)
+    assert archive.getvalue() == b"tar"
+    starts = [json.loads(r.body) for r in fake.calls("POST", "/download")]
+    assert {"path": "/workspace/dir", "as_archive": True} in starts
+
+
+async def test_download_to_a_path(transfers, sandbox, tmp_path):
+    transfers(payload=b"file bytes")
+    await sandbox.files.download("/workspace/a.bin", str(tmp_path / "a.bin"))
+    assert (tmp_path / "a.bin").read_bytes() == b"file bytes"
+
+
+async def test_download_rejects_a_bad_checksum(transfers, sandbox):
+    transfers(payload=b"hello", final_download={"sha256": "f" * 64})
     with pytest.raises(SandboxError, match="integrity check"):
-        await sandbox.files.read("/workspace/hello.txt")
-    mock.get(route("download"), body=b"short", content_type="application/octet-stream")
-    with pytest.raises(SandboxError, match="footer"):
-        await sandbox.files.read("/workspace/hello.txt")
+        await sandbox.files.download("/workspace/hello.txt", io.BytesIO())
 
 
-async def test_download_error_is_typed(mock, sandbox):
-    mock.get(
-        route("download"),
-        status=404,
-        payload={"id": "not_found", "message": "no such file"},
-    )
-    with pytest.raises(NotFoundError, match="no such file"):
-        await sandbox.files.read("/workspace/missing")
+async def test_download_of_a_missing_file_is_not_found(transfers, sandbox):
+    transfers(final_download={"status": "failed", "error_message": "file not found"})
+    with pytest.raises(NotFoundError, match="file not found"):
+        await sandbox.files.download("/workspace/missing", io.BytesIO())
 
 
-async def test_503_is_retried_then_raised(mock, sandbox, sleeps):
-    busy = {"id": "service_unavailable", "message": "Too many transfers"}
-    mock.post(route("upload"), status=503, payload=busy)
-    mock.post(route("upload"), payload={"path": "/a", "bytes_written": "1"})
-    assert (await sandbox.files.write("/a", "x")).bytes_written == 1
-    assert sleeps == [0.5]
-    mock.get(route("download"), status=503, payload=busy, repeat=True)
-    with pytest.raises(ServiceError, match="Too many transfers"):
-        await sandbox.files.read("/a")
-    assert len(sent(mock, "download")) == 4
-    assert sleeps == [0.5, 0.5, 1.0, 2.0]
+async def test_a_busy_sandbox_is_retried_then_raised(transfers, sandbox, sleeps):
+    fake = transfers(start_script=[503, 503, 503, 503])
+    with pytest.raises(ServiceError):
+        await sandbox.files.upload("/a", b"x")
+    assert sleeps == [0.5, 1.0, 2.0]
+    assert len(fake.calls("POST", "/upload")) == 4
+
+
+async def test_the_old_read_and_write_helpers_are_gone(sandbox):
+    for name in ("write", "write_archive", "read", "read_text", "read_archive"):
+        assert not hasattr(sandbox.files, name)
 
 
 async def test_metadata_calls(mock, sandbox):
@@ -224,11 +241,10 @@ async def test_get_info_not_found(mock, sandbox):
 async def test_paths_are_validated_before_sending(mock, sandbox):
     files = sandbox.files
     for call in (
-        files.write("", "x"),
-        files.write_archive("", b""),
-        files.read(""),
-        files.read_text(""),
-        files.read_archive(""),
+        files.upload("", b"x"),
+        files.upload("", b"", is_archive=True),
+        files.download("", io.BytesIO()),
+        files.download("", io.BytesIO(), as_archive=True),
         files.list(""),
         files.get_info(""),
         files.exists(""),
