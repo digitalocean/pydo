@@ -1,4 +1,7 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name
+# Calls such as Workspace.get(id, token=...) go through a by-id descriptor that
+# pylint reads as the instance method.
+# pylint: disable=unexpected-keyword-arg
 """Mocked tests for sandbox workspaces (``pydo.sandbox``), through the real pipeline."""
 
 import json
