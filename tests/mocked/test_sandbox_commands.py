@@ -428,3 +428,47 @@ def test_spawn_runs_a_shell_string_in_bash(sandbox):
     assert sb.spawn("sleep 30 && echo done", cwd="/workspace").pid == 7
     assert body_of(rsps)["cmd"] == "bash"
     assert body_of(rsps)["args"] == ["-lc", "sleep 30 && echo done"]
+
+
+SNOWMAN = "\u2603".encode()  # 3 bytes in UTF-8
+
+
+def test_stream_text_keeps_a_character_split_across_chunks(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.GET,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
+        body=stream_body(
+            line({"started": {"pid": 42}}),
+            line({"stdout": b64(b"a" + SNOWMAN[:1])}),
+            line({"stdout": b64(SNOWMAN[1:] + b"b")}),
+            line({"exit": {}}),
+        ),
+    )
+    events = list(sb.commands.connect(42).stream())
+    text = "".join(e.text for e in events if e.type == "stdout")
+    assert text == "a\u2603b"
+
+
+def test_a_stream_error_envelope_is_typed(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.GET,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
+        body=line({"stdout": b64("a")})
+        + json.dumps({"error": {"http_code": 404, "message": "gone"}}),
+    )
+    with pytest.raises(NotFoundError, match="gone") as info:
+        list(sb.commands.connect(42).stream())
+    assert info.value.status == 404
+
+
+def test_a_stream_error_that_is_not_an_object_is_a_sandbox_error(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.GET,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
+        body=json.dumps({"error": "the stream broke"}),
+    )
+    with pytest.raises(SandboxError, match="the stream broke"):
+        list(sb.commands.connect(42).stream())

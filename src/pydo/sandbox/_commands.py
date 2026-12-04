@@ -13,7 +13,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional
 
-from .errors import SandboxError
+from .errors import SandboxError, build_error
 
 #: The signals ``kill`` can send, mapped to the API's enum values.
 SIGNALS = {
@@ -121,11 +121,7 @@ def to_event(raw: Any) -> Optional[CommandEvent]:
     if not isinstance(raw, dict):
         return None
     if raw.get("error"):
-        err = raw["error"]
-        raise SandboxError(
-            err.get("message") or "the command stream failed",
-            status=int(err.get("http_code") or 0),
-        )
+        raise stream_error(raw["error"], "the command stream failed")
     result = raw.get("result")
     if not isinstance(result, dict):
         return None
@@ -185,6 +181,51 @@ class JsonObjectReader:
                     out.append(json.loads(self._buf[start : i + 1]))
                     consumed = i + 1
         self._buf = "" if depth == 0 else self._buf[start if start >= 0 else consumed :]
+        return out
+
+
+def stream_error(err: Any, default: str) -> SandboxError:
+    """The typed error for a stream's ``{"error": ...}`` envelope.
+
+    The class comes from ``http_code`` as for any API error, so a 404 in the
+    stream is a :class:`NotFoundError`. An envelope that is not an object
+    becomes a :class:`SandboxError` with its text.
+    """
+    if not isinstance(err, dict):
+        return SandboxError(str(err) or default)
+    try:
+        status = int(err.get("http_code") or 0)
+    except (TypeError, ValueError):
+        status = 0
+    return build_error(status, err, default, None)
+
+
+class StreamText:
+    """Decodes one stream's stdout and stderr events without splitting a character.
+
+    Each event's ``text`` holds the characters its bytes complete. Bytes left
+    at the end come out as one more event before ``exit``.
+    """
+
+    def __init__(self) -> None:
+        self._decoders = {
+            kind: codecs.getincrementaldecoder("utf-8")("replace")
+            for kind in ("stdout", "stderr")
+        }
+
+    def apply(self, event: Any) -> List[Any]:
+        """Returns the events to yield in place of ``event``."""
+        if event.type in self._decoders:
+            event.text = self._decoders[event.type].decode(event.data)
+            return [event]
+        if event.type != "exit":
+            return [event]
+        out = []
+        for kind, decoder in self._decoders.items():
+            tail = decoder.decode(b"", final=True)
+            if tail:
+                out.append(type(event)(kind, data=b"", text=tail))
+        out.append(event)
         return out
 
 

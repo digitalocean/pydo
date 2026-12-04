@@ -207,6 +207,7 @@ class Command:
     async def _attach(self) -> AsyncIterator[CommandEvent]:
         response = await open_stream(self._client, self._sandbox_id, self.pid)
         reader = _c.JsonObjectReader()
+        stream_text = _c.StreamText()
         decoder = _c.codecs.getincrementaldecoder("utf-8")("replace")
         try:
             if response.status_code >= 400:
@@ -229,7 +230,8 @@ class Command:
                 for raw in reader.push(decoder.decode(chunk)):
                     event = _c.to_event(raw)
                     if event is not None:
-                        yield event
+                        for out in stream_text.apply(event):
+                            yield out
         except TRANSPORT_ERRORS as err:
             raise transport_error(err) from err
         finally:

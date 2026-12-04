@@ -346,6 +346,7 @@ class ExecSession:
 
     def _read(self) -> Iterator[ExecEvent]:
         reader = _e.JsonObjectReader()
+        stream_text = _e.StreamText()
         decoder = codecs.getincrementaldecoder("utf-8")("replace")
         exited = False
         try:
@@ -354,7 +355,8 @@ class ExecSession:
                     event = _e.to_exec_event(raw)
                     if event is None:
                         continue
-                    yield event
+                    for out in stream_text.apply(event):
+                        yield out
                     if event.type == "exit":
                         exited = True
                         return
