@@ -49,13 +49,15 @@ from pydo.sandbox.types import (
 def _make_client(
     token: Optional[str],
     api_url: Optional[str],
+    region: Optional[str] = None,
 ) -> Any:
     from pydo.aio import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
     client = Client(resolved, endpoint=url)
     # Kept so a fork can open its own connection: it must outlive this one.
-    client._sandbox_conn = (resolved, url)
+    client._sandbox_conn = (resolved, url, region)
+    client._sandbox_region = region
     return client
 
 
@@ -107,6 +109,7 @@ class Sandbox:
         workspace_id: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Creates a sandbox. Returns once it is running. See :meth:`pydo.sandbox.Sandbox.create`."""
         body = create_body(
@@ -119,7 +122,7 @@ class Sandbox:
             mounts,
             workspace_id,
         )
-        client = _make_client(token, api_url)
+        client = _make_client(token, api_url, region)
         try:
             return cls(client, to_info(await _call(client.sandboxes.create, body)))
         except BaseException:
@@ -133,9 +136,10 @@ class Sandbox:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Fetches a sandbox by id."""
-        client = _make_client(token, api_url)
+        client = _make_client(token, api_url, region)
         try:
             return cls(
                 client,
@@ -152,9 +156,10 @@ class Sandbox:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "Sandbox":
         """Fetches a sandbox by id and resumes it if it is paused."""
-        sandbox = await cls.get(sandbox_id, token=token, api_url=api_url)
+        sandbox = await cls.get(sandbox_id, token=token, api_url=api_url, region=region)
         if sandbox.state == _t.PAUSED:
             await sandbox.resume()
         return sandbox
@@ -168,10 +173,11 @@ class Sandbox:
         next_token: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> "SandboxPaginator":
         """Lists the team's sandboxes. ``async for`` over it, or await :meth:`SandboxPaginator.next_items`."""
         return SandboxPaginator(
-            _make_client(token, api_url),
+            _make_client(token, api_url, region),
             state=state,
             limit=limit,
             next_token=next_token,
@@ -203,6 +209,7 @@ class Sandbox:
             start=start,
             end=end,
             step=step,
+            region=getattr(self._client, "_sandbox_region", None),
         )
 
     @get_metrics.by_id
@@ -215,8 +222,9 @@ class Sandbox:
         step: Optional[float] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> List[Metric]:
-        async with _make_client(token, api_url) as client:
+        async with _make_client(token, api_url, region) as client:
             return await asyncio.to_thread(
                 _m.get_metrics,
                 client,
@@ -224,6 +232,7 @@ class Sandbox:
                 start=start,
                 end=end,
                 step=step,
+                region=region,
             )
 
     async def is_running(self) -> bool:

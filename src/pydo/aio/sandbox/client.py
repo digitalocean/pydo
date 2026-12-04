@@ -23,8 +23,9 @@ class _BoundSandbox:
         self,
         token: Optional[str],
         api_url: Optional[str],
+        region: Optional[str] = None,
     ) -> None:
-        self._conn = {"token": token, "api_url": api_url}
+        self._conn = {"token": token, "api_url": api_url, "region": region}
 
     async def create(
         self,
@@ -82,6 +83,7 @@ class _BoundSandbox:
             step=step,
             token=self._conn.get("token"),
             api_url=self._conn.get("api_url"),
+            region=self._conn.get("region"),
         )
 
 
@@ -189,8 +191,9 @@ class SandboxClient:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> None:
-        self.Sandbox = _BoundSandbox(token, api_url)  # pylint: disable=invalid-name
+        self.Sandbox = _BoundSandbox(token, api_url, region)  # pylint: disable=invalid-name
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name
         self.Workspace = _BoundWorkspace(token, api_url)  # pylint: disable=invalid-name
