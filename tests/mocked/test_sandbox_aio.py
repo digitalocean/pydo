@@ -75,7 +75,7 @@ def fake(monkeypatch):
     clients = []
 
     def install(routes):
-        def make(token, api_url):
+        def make(token, api_url, region=None):
             client = FakeClient(routes)
             clients.append(client)
             return client

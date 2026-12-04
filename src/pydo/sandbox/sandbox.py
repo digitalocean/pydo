@@ -20,6 +20,7 @@ match the rest of pydo.
 
 import logging
 import time
+from datetime import datetime
 from typing import Any, Iterator, List, Mapping, Optional, Sequence, Union, overload
 
 from pydo.agents.custom_models import SessionStatus
@@ -27,9 +28,11 @@ from pydo.agents.session import AgentSession
 
 from . import _agent
 from . import _exec as _e
+from . import _metrics as _m
 from . import types as _t
 from ._agent import Agent, Manifest, WebhookTrigger
 from ._connection import resolve
+from ._metrics import Metric
 from ._hybrid import by_id_or_self
 from ._spec import (
     Egress,
@@ -69,7 +72,10 @@ from .types import (
 _KINDS = ("sandbox", "session")
 
 
-def _make_client(token: Optional[str], api_url: Optional[str]) -> Any:
+def _make_client(
+    token: Optional[str],
+    api_url: Optional[str],
+) -> Any:
     from pydo import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
@@ -520,6 +526,49 @@ class Sandbox:
         """Reads the sandbox again."""
         self.info = to_info(_call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
+
+    @by_id_or_self
+    def get_metrics(
+        self,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+    ) -> List[Metric]:
+        """Returns E2B-shaped host metrics from Insights PromQL.
+
+        The token needs ``insights:read`` or ``monitoring:read``.
+
+        Also callable as ``Sandbox.get_metrics(sandbox_id, start, end)`` without
+        fetching the sandbox first (same dual shape as :meth:`pause` / :meth:`kill`).
+        """
+        return _m.get_metrics(
+            self._client,
+            self.sandbox_id,
+            start=start,
+            end=end,
+            step=step,
+        )
+
+    @get_metrics.by_id
+    def get_metrics(  # type: ignore[no-redef]  # pylint: disable=function-redefined
+        cls,
+        sandbox_id: str,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> List[Metric]:
+        with _make_client(token, api_url) as client:
+            return _m.get_metrics(
+                client,
+                require_id(sandbox_id),
+                start=start,
+                end=end,
+                step=step,
+            )
 
     def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""

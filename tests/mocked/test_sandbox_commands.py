@@ -1,5 +1,5 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
-# pylint: disable=invalid-name,duplicate-code
+# pylint: disable=invalid-name,duplicate-code,protected-access
 """Mocked tests for sandbox commands (``pydo.sandbox``), through the real pipeline."""
 
 import base64

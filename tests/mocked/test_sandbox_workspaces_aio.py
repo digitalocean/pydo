@@ -1,4 +1,5 @@
-# pylint: disable=missing-function-docstring,redefined-outer-name
+# pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name
+# pylint: disable=missing-class-docstring,too-few-public-methods,unused-argument
 """Mocked tests for async sandbox workspaces (``pydo.aio.sandbox``).
 
 Fakes the generated operations (honouring ``cls``), like the other async tests.
@@ -69,7 +70,7 @@ def install(monkeypatch):
     clients = []
 
     def make(**routes):
-        def factory(token, api_url):
+        def factory(token, api_url, region=None):
             client = FakeClient(routes)
             clients.append(client)
             return client

@@ -42,7 +42,10 @@ build-backend = "poetry.core.masonry.api"
 max-line-length=88 # matches black's default
 
 [tool.pylint.messages_control]
-disable = "no-name-in-module"
+disable = [
+    "no-name-in-module",
+    "duplicate-code",  # sync/aio sandbox test pairs share fixtures by design
+]
 
 [tool.pytest.ini_options]
 markers = [

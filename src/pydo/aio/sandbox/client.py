@@ -4,7 +4,10 @@
 # ------------------------------------
 """Binds a token and API origin once (async)."""
 
-from typing import Any, Optional, Union
+from datetime import datetime
+from typing import Any, List, Mapping, Optional, Union
+
+from pydo.sandbox._metrics import Metric
 
 from pydo.sandbox.types import SandboxInfo
 
@@ -49,6 +52,23 @@ class _BoundSandbox:
 
     async def pause(self, sandbox_id: str) -> SandboxInfo:
         return await Sandbox.pause(sandbox_id, **self._conn)
+
+    async def get_metrics(
+        self,
+        sandbox_id: str,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+    ) -> List[Metric]:
+        return await Sandbox.get_metrics(
+            sandbox_id,
+            start,
+            end,
+            step=step,
+            token=self._conn.get("token"),
+            api_url=self._conn.get("api_url"),
+        )
 
 
 class _BoundTemplate:
@@ -151,8 +171,12 @@ class SandboxClient:
     """
 
     def __init__(
-        self, *, token: Optional[str] = None, api_url: Optional[str] = None
+        self,
+        *,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
     ) -> None:
+        """Bind token/API origin once."""
         self.Sandbox = _BoundSandbox(token, api_url)  # pylint: disable=invalid-name
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name

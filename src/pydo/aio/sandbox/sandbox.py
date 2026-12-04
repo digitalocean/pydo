@@ -18,6 +18,7 @@ Hand-written; preserved across ``make generate``. The async twin of
 
 import asyncio
 import time
+from datetime import datetime
 from typing import (
     Any,
     AsyncIterator,
@@ -32,6 +33,8 @@ from typing import (
 from pydo.agents.custom_models import SessionStatus
 from pydo.aio.agents.session import AsyncAgentSession
 from pydo.sandbox import _agent
+from pydo.sandbox import _metrics as _m
+from pydo.sandbox._metrics import Metric
 from pydo.sandbox import _snapshots as _snap
 from pydo.sandbox import types as _t
 from pydo.sandbox._agent import Agent, Manifest, WebhookTrigger
@@ -75,7 +78,10 @@ from .triggers import create_trigger
 _KINDS = ("sandbox", "session")
 
 
-def _make_client(token: Optional[str], api_url: Optional[str]) -> Any:
+def _make_client(
+    token: Optional[str],
+    api_url: Optional[str],
+) -> Any:
     from pydo.aio import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
@@ -482,6 +488,50 @@ class Sandbox:
         """Reads the sandbox again."""
         self.info = to_info(await _call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
+
+    @by_id_or_self
+    async def get_metrics(
+        self,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+    ) -> List[Metric]:
+        """Returns E2B-shaped host metrics from Insights PromQL.
+
+        Runs the sync Insights queries in a worker thread. Also callable as
+        ``await Sandbox.get_metrics(sandbox_id, start, end)`` without fetching
+        the sandbox first (same dual shape as :meth:`pause` / :meth:`kill`).
+        """
+        return await asyncio.to_thread(
+            _m.get_metrics,
+            self._client,
+            self.sandbox_id,
+            start=start,
+            end=end,
+            step=step,
+        )
+
+    @get_metrics.by_id
+    async def get_metrics(  # type: ignore[no-redef]  # pylint: disable=function-redefined
+        cls,
+        sandbox_id: str,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> List[Metric]:
+        async with _make_client(token, api_url) as client:
+            return await asyncio.to_thread(
+                _m.get_metrics,
+                client,
+                require_id(sandbox_id),
+                start=start,
+                end=end,
+                step=step,
+            )
 
     async def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""
