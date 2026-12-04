@@ -46,6 +46,7 @@ from .errors import (
     ServiceError,
     TooLargeError,
 )
+from ._metrics import DEFAULT_INSIGHTS_REGION, Metric
 from .sandbox import Sandbox, SandboxPaginator
 from .types import (
     DEFAULT_SIZE,
@@ -57,6 +58,8 @@ from .types import (
 )
 
 __all__ = [
+    "DEFAULT_INSIGHTS_REGION",
+    "Metric",
     "AuthenticationError",
     "Command",
     "CommandEvent",

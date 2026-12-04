@@ -4,8 +4,10 @@
 # ------------------------------------
 """Binds a token and API origin once."""
 
-from typing import Mapping, Optional
+from datetime import datetime
+from typing import List, Mapping, Optional
 
+from ._metrics import Metric
 from .sandbox import Sandbox, SandboxPaginator
 from .snapshots import Snapshot
 from .templates import Pages, Template
@@ -59,6 +61,23 @@ class _BoundSandbox:
 
     def pause(self, sandbox_id: str) -> SandboxInfo:
         return Sandbox.pause(sandbox_id, **self._conn)
+
+    def get_metrics(
+        self,
+        sandbox_id: str,
+        start: datetime,
+        end: datetime,
+        *,
+        step: Optional[float] = None,
+    ) -> List[Metric]:
+        return Sandbox.get_metrics(
+            sandbox_id,
+            start,
+            end,
+            step=step,
+            token=self._conn.get("token"),
+            api_url=self._conn.get("api_url"),
+        )
 
 
 class _BoundTemplate:
@@ -159,8 +178,12 @@ class SandboxClient:
     """
 
     def __init__(
-        self, *, token: Optional[str] = None, api_url: Optional[str] = None
+        self,
+        *,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
     ) -> None:
+        """Bind token/API origin once."""
         self.Sandbox = _BoundSandbox(token, api_url)  # pylint: disable=invalid-name
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name
