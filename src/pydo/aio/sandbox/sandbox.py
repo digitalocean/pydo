@@ -405,8 +405,8 @@ class Sandbox:
 class SandboxPaginator:
     """One page at a time via :meth:`next_items`, or every sandbox with ``async for``.
 
-    The sandboxes it yields share its connection, so it stays open after the
-    last page. Call :meth:`close` when you no longer use them.
+    The connection closes when the last page has been read; call :meth:`close`
+    if you stop early.
     """
 
     def __init__(
