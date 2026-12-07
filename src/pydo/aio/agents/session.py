@@ -3,6 +3,7 @@
 # Licensed under the Apache-2.0 License.
 # ------------------------------------
 """Async high-level agent interface (see :mod:`pydo.agents.session`)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -371,10 +372,21 @@ class AsyncAgentSession:
     async def resume(self) -> Any:
         return await self._sessions.resume(self.session_id)
 
-    async def update(self, *, resume_on_topoff: Optional[bool] = None) -> Any:
-        """Patch session-scoped settings (e.g. ``resume_on_topoff``)."""
+    async def update(
+        self,
+        *,
+        resume_on_topoff: Optional[bool] = None,
+        name: Optional[str] = None,
+        keep_warm: Optional[bool] = None,
+    ) -> Any:
+        """Patch session-scoped settings: ``resume_on_topoff``, ``name`` (a
+        rename, unique among the team's live sessions) and ``keep_warm`` (the
+        exemption from idle auto-pause)."""
         return await self._sessions.update(
-            self.session_id, resume_on_topoff=resume_on_topoff
+            self.session_id,
+            resume_on_topoff=resume_on_topoff,
+            name=name,
+            keep_warm=keep_warm,
         )
 
     async def update_config(self, manifest_yaml: str) -> Any:

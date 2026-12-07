@@ -22,6 +22,7 @@ This module wraps that into an ergonomic surface inspired by
 
 No threads, no raw event-string matching, no manual teardown.
 """
+
 from __future__ import annotations
 
 import queue
@@ -515,9 +516,22 @@ class AgentSession:
     def resume(self) -> Any:
         return self._sessions.resume(self.session_id)
 
-    def update(self, *, resume_on_topoff: Optional[bool] = None) -> Any:
-        """Patch session-scoped settings (e.g. ``resume_on_topoff``)."""
-        return self._sessions.update(self.session_id, resume_on_topoff=resume_on_topoff)
+    def update(
+        self,
+        *,
+        resume_on_topoff: Optional[bool] = None,
+        name: Optional[str] = None,
+        keep_warm: Optional[bool] = None,
+    ) -> Any:
+        """Patch session-scoped settings: ``resume_on_topoff``, ``name`` (a
+        rename, unique among the team's live sessions) and ``keep_warm`` (the
+        exemption from idle auto-pause)."""
+        return self._sessions.update(
+            self.session_id,
+            resume_on_topoff=resume_on_topoff,
+            name=name,
+            keep_warm=keep_warm,
+        )
 
     def update_config(self, manifest_yaml: str) -> Any:
         """Patch the live config (tools, env, secrets, egress) from partial YAML.
