@@ -22,7 +22,6 @@ This module wraps that into an ergonomic surface inspired by
 
 No threads, no raw event-string matching, no manual teardown.
 """
-
 from __future__ import annotations
 
 import queue
@@ -376,6 +375,12 @@ class AgentSession:
         """Whether attach/run should bridge to OpenAI (design §5)."""
         return is_openai_codex_session(self.info)
 
+    def _cache(self, resp: Any) -> None:
+        """Cache a response that carries the session, so ``info`` keeps up."""
+        get = getattr(resp, "get", None)
+        if get and (get("session") is not None or get("session_id") is not None):
+            self._raw = resp
+
     def refresh(self) -> Any:
         """Fetch and cache the latest session state."""
         self._raw = self._sessions.get(self.session_id)
@@ -526,12 +531,14 @@ class AgentSession:
         """Patch session-scoped settings: ``resume_on_topoff``, ``name`` (a
         rename, unique among the team's live sessions) and ``keep_warm`` (the
         exemption from idle auto-pause)."""
-        return self._sessions.update(
+        resp = self._sessions.update(
             self.session_id,
             resume_on_topoff=resume_on_topoff,
             name=name,
             keep_warm=keep_warm,
         )
+        self._cache(resp)
+        return resp
 
     def update_config(self, manifest_yaml: str) -> Any:
         """Patch the live config (tools, env, secrets, egress) from partial YAML.

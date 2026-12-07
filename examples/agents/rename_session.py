@@ -29,6 +29,15 @@ import sys
 
 from pydo import Client
 
+_KEEP_WARM_VALUES = {
+    "1": True,
+    "true": True,
+    "yes": True,
+    "0": False,
+    "false": False,
+    "no": False,
+}
+
 
 def main() -> int:
     client = Client(
@@ -53,7 +62,14 @@ def main() -> int:
         return 2
     keep_warm = None
     if keep_warm_env is not None:
-        keep_warm = keep_warm_env.strip().lower() in ("1", "true", "yes")
+        value = keep_warm_env.strip().lower()
+        if value not in _KEEP_WARM_VALUES:
+            print(
+                f"KEEP_WARM must be true or false, not {keep_warm_env!r}",
+                file=sys.stderr,
+            )
+            return 2
+        keep_warm = _KEEP_WARM_VALUES[value]
 
     print(f"[attach] session_id={agent.session_id}", file=sys.stderr)
     resp = agent.update(name=new_name, keep_warm=keep_warm)
