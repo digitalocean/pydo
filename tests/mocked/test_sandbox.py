@@ -614,3 +614,89 @@ def test_fork_defaults_to_one_copy():
     sb = Sandbox.create(**CONN)
     assert len(sb.fork()) == 1
     assert json.loads(responses.calls[1].request.body) == {"count": 1}
+
+
+def preview_body(port=8080, state="INGRESS_URL_STATE_READY"):
+    return {
+        "ingress_url": {
+            "ingress_url_id": "iu-1",
+            "sandbox_id": "sb-1",
+            "port": port,
+            "url": "https://sb-1.nyc3.sandbox.ondigitalocean.com",
+            "state": state,
+            "created_at": "2026-12-07T12:00:00Z",
+        }
+    }
+
+
+@responses.activate
+def test_create_sends_ingress_ports():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    Sandbox.create(ingress_ports=[8080, 3000], **CONN)
+    assert json.loads(responses.calls[0].request.body)["ingress_ports"] == [8080, 3000]
+
+
+@responses.activate
+def test_create_rejects_bad_ingress_ports_before_sending():
+    for kwargs, match in [
+        ({"ingress_ports": [8080, 8080]}, "duplicate"),
+        ({"ingress_ports": [80]}, "between"),
+        ({"ingress_ports": [4317]}, "reserved"),
+        ({"ingress_ports": list(range(3000, 3006))}, "at most"),
+    ]:
+        with pytest.raises(SandboxError, match=match):
+            Sandbox.create(**kwargs, **CONN)
+    assert len(responses.calls) == 0
+
+
+@responses.activate
+def test_get_preview_url_waits_until_ready():
+    responses.add(
+        responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")}
+    )
+    responses.add(
+        responses.GET,
+        API + "/v2/sandboxes/sb-1/ingress",
+        json=preview_body(state="INGRESS_URL_STATE_PENDING"),
+    )
+    responses.add(
+        responses.GET,
+        API + "/v2/sandboxes/sb-1/ingress",
+        json=preview_body(state="INGRESS_URL_STATE_READY"),
+    )
+    sb = Sandbox.get("sb-1", **CONN)
+    preview = sb.get_preview_url(8080, poll_interval=0.001)
+    assert preview.ready is True
+    assert preview.url.startswith("https://")
+    assert preview.port == 8080
+    assert responses.calls[1].request.params["port"] == "8080"
+    assert responses.calls[2].request.params["port"] == "8080"
+
+
+@responses.activate
+def test_get_preview_url_without_wait_and_by_id():
+    responses.add(
+        responses.GET,
+        API + "/v2/sandboxes/sb-1/ingress",
+        json=preview_body(state="INGRESS_URL_STATE_PENDING"),
+    )
+    preview = Sandbox.get_preview_url("sb-1", 8080, wait=False, **CONN)
+    assert preview.ready is False
+    assert preview.state == "INGRESS_URL_STATE_PENDING"
+
+
+@responses.activate
+def test_get_preview_url_maps_http_errors():
+    responses.add(
+        responses.GET,
+        API + "/v2/sandboxes/sb-1/ingress",
+        json={
+            "id": "invalid_argument",
+            "message": "port 3001 is not one of the sandbox's ingress_ports",
+        },
+        status=400,
+    )
+    with pytest.raises(InvalidRequestError, match="3001"):
+        Sandbox.get_preview_url("sb-1", 3001, wait=False, **CONN)

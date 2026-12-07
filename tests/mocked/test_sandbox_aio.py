@@ -282,3 +282,43 @@ async def test_wait_until_running_polls(fake):
     sb = await Sandbox.get("sb-1")
     await sb.wait_until_running(poll_interval=0.001)
     assert sb.state == "SANDBOX_STATE_RUNNING"
+
+
+async def test_create_sends_ingress_ports(fake):
+    clients = fake({"create": [(201, {"sandbox": raw("sb-1")})]})
+    await Sandbox.create(ingress_ports=[8080, 3000])
+    assert clients[0].sandboxes.calls[0][1] == (
+        {
+            "template": "coding-base",
+            "size_slug": "mars-2vcpu-4gb",
+            "ingress_ports": [8080, 3000],
+        },
+    )
+
+
+async def test_get_preview_url_waits_until_ready(fake, monkeypatch):
+    from pydo.sandbox._ingress import PreviewURL
+
+    calls = {"n": 0}
+
+    async def fake_get_once(client, sandbox_id, port):
+        calls["n"] += 1
+        state = (
+            "INGRESS_URL_STATE_PENDING"
+            if calls["n"] == 1
+            else "INGRESS_URL_STATE_READY"
+        )
+        return PreviewURL(
+            ingress_url_id="iu-1",
+            sandbox_id=sandbox_id,
+            port=port,
+            url="https://sb-1.nyc3.sandbox.ondigitalocean.com",
+            state=state,
+        )
+
+    fake({"get": [(200, {"sandbox": raw("sb-1")})]})
+    monkeypatch.setattr("pydo.sandbox._ingress.get_once_async", fake_get_once)
+    sb = await Sandbox.get("sb-1")
+    preview = await sb.get_preview_url(8080, poll_interval=0.001)
+    assert preview.ready is True
+    assert calls["n"] == 2

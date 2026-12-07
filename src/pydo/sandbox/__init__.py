@@ -46,6 +46,12 @@ from .errors import (
     ServiceError,
     TooLargeError,
 )
+from ._ingress import (
+    DEFAULT_PREVIEW_PORTS,
+    PENDING as PREVIEW_URL_PENDING,
+    READY as PREVIEW_URL_READY,
+    PreviewURL,
+)
 from ._metrics import DEFAULT_INSIGHTS_REGION, Metric
 from .sandbox import Sandbox, SandboxPaginator
 from .types import (
@@ -59,6 +65,10 @@ from .types import (
 
 __all__ = [
     "DEFAULT_INSIGHTS_REGION",
+    "DEFAULT_PREVIEW_PORTS",
+    "PREVIEW_URL_PENDING",
+    "PREVIEW_URL_READY",
+    "PreviewURL",
     "Metric",
     "AuthenticationError",
     "Command",

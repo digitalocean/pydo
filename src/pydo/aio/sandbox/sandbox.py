@@ -21,11 +21,13 @@ import time
 from datetime import datetime
 from typing import Any, AsyncIterator, List, Mapping, Optional, Sequence
 
+from pydo.sandbox import _ingress as _ing
 from pydo.sandbox import _metrics as _m
 from pydo.sandbox import _snapshots as _snap
 from pydo.sandbox import types as _t
 from pydo.sandbox._connection import resolve
 from pydo.sandbox._hybrid import by_id_or_self
+from pydo.sandbox._ingress import PreviewURL
 from pydo.sandbox.sandbox import note_kill_failure
 from pydo.sandbox._metrics import Metric
 
@@ -105,6 +107,7 @@ class Sandbox:
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
@@ -118,6 +121,7 @@ class Sandbox:
             network,
             mounts,
             workspace_id,
+            ingress_ports,
         )
         client = _make_client(token, api_url)
         try:
@@ -181,6 +185,55 @@ class Sandbox:
         """Reads the sandbox again."""
         self.info = to_info(await _call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
+
+    @by_id_or_self
+    async def get_preview_url(
+        self,
+        port: int,
+        *,
+        wait: bool = True,
+        timeout: float = 60.0,
+        poll_interval: float = 1.0,
+    ) -> PreviewURL:
+        """Returns the HTTPS preview URL for one guest port.
+
+        See :meth:`pydo.sandbox.Sandbox.get_preview_url`. Also callable as
+        ``await Sandbox.get_preview_url(sandbox_id, port)``.
+        """
+        port = _ing.require_port(port)
+        if wait:
+            return await _ing.wait_until_ready_async(
+                self._client,
+                self.sandbox_id,
+                port,
+                timeout=timeout,
+                poll_interval=poll_interval,
+            )
+        return await _ing.get_once_async(self._client, self.sandbox_id, port)
+
+    @get_preview_url.by_id
+    async def get_preview_url(  # type: ignore[no-redef]  # pylint: disable=function-redefined
+        cls,
+        sandbox_id: str,
+        port: int,
+        *,
+        wait: bool = True,
+        timeout: float = 60.0,
+        poll_interval: float = 1.0,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> PreviewURL:
+        async with _make_client(token, api_url) as client:
+            port = _ing.require_port(port)
+            if wait:
+                return await _ing.wait_until_ready_async(
+                    client,
+                    require_id(sandbox_id),
+                    port,
+                    timeout=timeout,
+                    poll_interval=poll_interval,
+                )
+            return await _ing.get_once_async(client, require_id(sandbox_id), port)
 
     @by_id_or_self
     async def get_metrics(

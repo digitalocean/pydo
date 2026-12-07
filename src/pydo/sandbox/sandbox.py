@@ -24,10 +24,12 @@ from datetime import datetime
 from typing import Any, Iterator, List, Mapping, Optional, Sequence
 
 from . import _exec as _e
+from . import _ingress as _ing
 from . import _metrics as _m
 from . import types as _t
 from ._connection import resolve
 from ._hybrid import by_id_or_self
+from ._ingress import PreviewURL
 from ._metrics import Metric
 from ._transport import call as _call
 from .commands import Commands
@@ -108,6 +110,7 @@ class Sandbox:
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
@@ -134,6 +137,11 @@ class Sandbox:
         :keyword workspace_id: Attach a persistent workspace (see
             :class:`~pydo.sandbox.Workspace`) at ``/workspace``. It must be available.
             Cannot be combined with ``restore_from_snapshot_id`` or ``mounts``.
+        :keyword ingress_ports: Guest ports the sandbox may publish as preview URLs
+            (see :meth:`get_preview_url`). Empty or omitted takes the defaults
+            (8642, 8080, 9090, 8000, 9000); a non-empty list replaces them. At most
+            5, each 1024–65535, no duplicates, and no platform ports. Fixed for the
+            life of the sandbox.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``.
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
@@ -147,6 +155,7 @@ class Sandbox:
             network,
             mounts,
             workspace_id,
+            ingress_ports,
         )
         client = _make_client(token, api_url)
         try:
@@ -215,6 +224,69 @@ class Sandbox:
         """Reads the sandbox again."""
         self.info = to_info(_call(self._client.sandboxes.get, self.sandbox_id))
         return self.info
+
+    @by_id_or_self
+    def get_preview_url(
+        self,
+        port: int,
+        *,
+        wait: bool = True,
+        timeout: float = 60.0,
+        poll_interval: float = 1.0,
+    ) -> PreviewURL:
+        """Returns the HTTPS preview URL for one guest port.
+
+        Publishes the URL on the first call and returns the same one afterwards.
+        The port must be one of the sandbox's ``ingress_ports`` (the create-time
+        list, or the defaults when none were set). Bind your service to
+        ``0.0.0.0`` on that port and speak HTTP/1.1 (WebSocket upgrades work).
+
+        Requests to the URL must carry a DigitalOcean token with access to the
+        sandbox as a Bearer header; it is not an anonymous link. Pausing the
+        sandbox suspends the URL; resuming it serves the same hostname again.
+
+        Also callable as ``Sandbox.get_preview_url(sandbox_id, port)`` without
+        fetching the sandbox first.
+
+        :param port: Guest port to publish.
+        :keyword wait: When true (default), poll until the URL is ready.
+        :keyword timeout: Seconds to wait for ready when ``wait`` is true.
+        :keyword poll_interval: Seconds between polls when ``wait`` is true.
+        """
+        port = _ing.require_port(port)
+        if wait:
+            return _ing.wait_until_ready(
+                self._client,
+                self.sandbox_id,
+                port,
+                timeout=timeout,
+                poll_interval=poll_interval,
+            )
+        return _ing.get_once(self._client, self.sandbox_id, port)
+
+    @get_preview_url.by_id
+    def get_preview_url(  # type: ignore[no-redef]  # pylint: disable=function-redefined
+        cls,
+        sandbox_id: str,
+        port: int,
+        *,
+        wait: bool = True,
+        timeout: float = 60.0,
+        poll_interval: float = 1.0,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> PreviewURL:
+        with _make_client(token, api_url) as client:
+            port = _ing.require_port(port)
+            if wait:
+                return _ing.wait_until_ready(
+                    client,
+                    require_id(sandbox_id),
+                    port,
+                    timeout=timeout,
+                    poll_interval=poll_interval,
+                )
+            return _ing.get_once(client, require_id(sandbox_id), port)
 
     @by_id_or_self
     def get_metrics(

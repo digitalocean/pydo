@@ -22,6 +22,12 @@ from pydo.sandbox.errors import (
     TooLargeError,
 )
 from pydo.sandbox._commands import CommandEvent, CommandInfo, CommandResult
+from pydo.sandbox._ingress import (
+    DEFAULT_PREVIEW_PORTS,
+    PENDING as PREVIEW_URL_PENDING,
+    READY as PREVIEW_URL_READY,
+    PreviewURL,
+)
 from pydo.sandbox.types import (
     DEFAULT_SIZE,
     DEFAULT_TEMPLATE,
@@ -58,6 +64,7 @@ __all__ = [
     "CommandInfo",
     "CommandResult",
     "Commands",
+    "DEFAULT_PREVIEW_PORTS",
     "Exec",
     "ExecEvent",
     "ExecResult",
@@ -69,6 +76,9 @@ __all__ = [
     "MakeDirResult",
     "ImageSource",
     "Pages",
+    "PREVIEW_URL_PENDING",
+    "PREVIEW_URL_READY",
+    "PreviewURL",
     "Snapshot",
     "SnapshotInfo",
     "SnapshotState",

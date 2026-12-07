@@ -94,8 +94,14 @@ def create_body(
     network: Optional[Mapping[str, Any]] = None,
     mounts: Optional[Sequence[Mapping[str, Any]]] = None,
     workspace_id: Optional[str] = None,
+    ingress_ports: Optional[Sequence[int]] = None,
 ) -> dict:
     """Validates create arguments and builds the request body."""
+    # Imported here so types stays free of a cycle with ``_ingress``.
+    from ._ingress import (
+        validate_ingress_ports,
+    )  # pylint: disable=import-outside-toplevel
+
     restore = restore_from_snapshot_id
     if restore is not None and not str(restore).strip():
         raise SandboxError(
@@ -138,6 +144,8 @@ def create_body(
                 "Sandbox.create: `workspace_id` cannot be combined with `mounts`"
             )
         body["workspace_id"] = workspace_id
+    if ingress_ports is not None:
+        body["ingress_ports"] = validate_ingress_ports(ingress_ports)
     return body
 
 
