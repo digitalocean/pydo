@@ -315,11 +315,21 @@ class AsyncSessionsOperations:
         session_id: str,
         *,
         resume_on_topoff: Optional[bool] = None,
+        name: Optional[str] = None,
+        keep_warm: Optional[bool] = None,
     ) -> Any:
-        """Patch session-scoped settings (``PATCH .../sessions/{session_id}``)."""
+        """Patch session-scoped settings (``PATCH .../sessions/{session_id}``).
+
+        ``name`` renames the session and ``keep_warm`` turns its exemption from
+        idle auto-pause on or off; both must be enabled for the team.
+        """
         body: Dict[str, Any] = {}
         if resume_on_topoff is not None:
             body["resume_on_topoff"] = bool(resume_on_topoff)
+        if name is not None:
+            body["name"] = str(name)
+        if keep_warm is not None:
+            body["keep_warm"] = bool(keep_warm)
         if not body:
             raise ValueError("update must set at least one field")
         return await self._parse_json(

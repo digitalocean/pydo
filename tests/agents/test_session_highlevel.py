@@ -364,6 +364,32 @@ class _UpdatingSessions:
         self.patched = (session_id, manifest_yaml)
         return {"outcome": "ACCEPTED"}
 
+    def update(self, session_id, *, resume_on_topoff=None, name=None, keep_warm=None):
+        self.patched = (session_id, resume_on_topoff, name, keep_warm)
+        return {"session": {"session_id": session_id, "name": name}}
+
+
+def test_agent_session_update_caches_the_renamed_session():
+    sessions = _UpdatingSessions([{"name": "old"}])
+    agent = AgentSession(
+        sessions, "s1", raw={"session": {"session_id": "s1", "name": "old"}}
+    )
+
+    agent.update(name="renamed")
+
+    assert sessions.patched == ("s1", None, "renamed", None)
+    assert agent.info["name"] == "renamed"
+
+
+def test_agent_session_update_keeps_the_cache_without_a_session():
+    sessions = _UpdatingSessions([{}])
+    raw = {"session": {"session_id": "s1", "name": "old"}}
+    agent = AgentSession(sessions, "s1", raw=raw)
+
+    agent._cache({"outcome": "UNCHANGED"})
+
+    assert agent.info["name"] == "old"
+
 
 def test_agent_session_update_config_delegates():
     sessions = _UpdatingSessions([{}])
@@ -435,3 +461,20 @@ async def test_async_wait_until_updated():
     with pytest.raises(SessionConfigUpdateError) as exc:
         await AsyncAgentSession(_S(), "s1").wait_until_updated(poll_interval=0)
     assert exc.value.reverted is True
+
+
+@pytest.mark.asyncio
+async def test_async_agent_session_update_caches_the_renamed_session():
+    class _S:
+        async def update(
+            self, session_id, *, resume_on_topoff=None, name=None, keep_warm=None
+        ):
+            return {"session": {"session_id": session_id, "name": name}}
+
+    agent = AsyncAgentSession(
+        _S(), "s1", raw={"session": {"session_id": "s1", "name": "old"}}
+    )
+
+    await agent.update(name="renamed")
+
+    assert agent.info["name"] == "renamed"

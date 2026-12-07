@@ -927,6 +927,32 @@ def test_update_session_resume_on_topoff():
     assert resp.session.resume_on_topoff is True
 
 
+def test_update_session_renames_and_ends_keep_warm():
+    body = {"session": {"session_id": "s1", "name": "renamed"}}
+    resources = _make_resources([_FakeResponse(200, body)])
+
+    resp = resources.sessions.update("s1", name="renamed", keep_warm=False)
+
+    call = resources._proxy._original._pipeline.calls[0]
+    assert call.request.method == "PATCH"
+    assert json.loads(call.request.content) == {
+        "name": "renamed",
+        "keep_warm": False,
+    }
+    assert resp.session.name == "renamed"
+
+
+def test_update_session_keeps_warm():
+    body = {"session": {"session_id": "s1", "keep_warm": True}}
+    resources = _make_resources([_FakeResponse(200, body)])
+
+    resp = resources.sessions.update("s1", keep_warm=True)
+
+    call = resources._proxy._original._pipeline.calls[0]
+    assert json.loads(call.request.content) == {"keep_warm": True}
+    assert resp.session.keep_warm is True
+
+
 def test_update_session_requires_field():
     resources = _make_resources([])
     with pytest.raises(ValueError, match="at least one field"):

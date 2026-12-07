@@ -675,16 +675,33 @@ class SessionsOperations:
         session_id: str,
         *,
         resume_on_topoff: Optional[bool] = None,
+        name: Optional[str] = None,
+        keep_warm: Optional[bool] = None,
     ) -> Any:
         """Patch session-scoped settings (``PATCH .../sessions/{session_id}``).
 
         Only allowlisted fields may be set; the server rejects an empty body.
-        Today the sole field is ``resume_on_topoff`` (auto-resume after a
-        low-balance pause once prepayment is restored).
+        The fields are ``resume_on_topoff`` (auto-resume after a low-balance
+        pause once prepayment is restored), ``name`` (rename the session) and
+        ``keep_warm`` (exemption from idle auto-pause).
+
+        A ``name`` follows the create rules (1-64 characters of letters,
+        digits, ``-``, ``.`` and ``_``, starting and ending with a letter or a
+        digit, never UUID-shaped) and has to be free among the team's live
+        sessions, otherwise ``409``. The rename is immediate, so the old name
+        no longer resolves. ``keep_warm`` set to false starts a full idle
+        timeout from the time of the call; set to true it neither resumes a
+        paused session nor stops a pause already under way, and it is ``409``
+        on a session created with an idle timeout. ``name`` and ``keep_warm``
+        must be enabled for the team (``403`` otherwise).
         """
         body: Dict[str, Any] = {}
         if resume_on_topoff is not None:
             body["resume_on_topoff"] = bool(resume_on_topoff)
+        if name is not None:
+            body["name"] = str(name)
+        if keep_warm is not None:
+            body["keep_warm"] = bool(keep_warm)
         if not body:
             raise ValueError("update must set at least one field")
         return self._parse_json(
