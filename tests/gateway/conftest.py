@@ -236,6 +236,8 @@ def endpoint_payload(
     actor_id: str = "actor-123",
     head_version: Optional[dict] = None,
     is_default: Optional[bool] = None,
+    is_user_default: Optional[bool] = None,
+    owning_user_id: Optional[str] = None,
 ) -> dict:
     endpoint: dict = {
         "id": TEST_ENDPOINT_ID,
@@ -250,6 +252,10 @@ def endpoint_payload(
         endpoint["head_version"] = head_version
     if is_default is not None:
         endpoint["is_default"] = is_default
+    if is_user_default is not None:
+        endpoint["is_user_default"] = is_user_default
+    if owning_user_id is not None:
+        endpoint["owning_user_id"] = owning_user_id
     return endpoint
 
 

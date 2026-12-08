@@ -193,7 +193,7 @@ class AsyncEndpointsOperations:
 
     async def create(
         self,
-        name: str,
+        name: Optional[str] = None,
         *,
         actor_id: Optional[str] = None,
         permissions: Optional[Dict[str, Any]] = None,
@@ -201,6 +201,8 @@ class AsyncEndpointsOperations:
         config: Optional[Dict[str, Any]] = None,
         vpc_uuid: Optional[str] = None,
         insights: Optional[Dict[str, Any]] = None,
+        owning_user_id: Optional[str] = None,
+        is_default: Optional[bool] = None,
     ) -> AsyncEndpoint:
         """Create an endpoint and its first version; see the sync docstring."""
         version = _version_spec(
@@ -210,7 +212,7 @@ class AsyncEndpointsOperations:
             config=config,
             vpc_uuid=vpc_uuid,
         )
-        body = _create_body(name, version, insights)
+        body = _create_body(name, version, insights, owning_user_id, is_default)
         payload = await self._generated(self._endpoints_api).create(body=body)
         return self._published(payload)
 
@@ -226,6 +228,7 @@ class AsyncEndpointsOperations:
         *,
         name: Optional[str] = None,
         actor_id: Optional[str] = None,
+        owning_user_id: Optional[str] = None,
         page_size: Optional[int] = None,
         page_token: Optional[str] = None,
     ) -> EndpointPage:
@@ -234,6 +237,7 @@ class AsyncEndpointsOperations:
             **_query(
                 name=name,
                 actor_id=actor_id,
+                owning_user_id=owning_user_id,
                 page_size=page_size,
                 page_token=page_token,
             )
@@ -246,6 +250,7 @@ class AsyncEndpointsOperations:
         query: str,
         *,
         actor_id: Optional[str] = None,
+        owning_user_id: Optional[str] = None,
         page_size: Optional[int] = None,
         page_token: Optional[str] = None,
     ) -> EndpointPage:
@@ -254,6 +259,7 @@ class AsyncEndpointsOperations:
             **_query(
                 query=_require_text(query, "query"),
                 actor_id=actor_id,
+                owning_user_id=owning_user_id,
                 page_size=page_size,
                 page_token=page_token,
             )

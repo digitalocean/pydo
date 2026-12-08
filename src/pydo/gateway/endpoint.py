@@ -62,11 +62,23 @@ def _insights(insights: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _create_body(
-    name: str, version: Dict[str, Any], insights: Optional[Dict[str, Any]]
+    name: Optional[str],
+    version: Dict[str, Any],
+    insights: Optional[Dict[str, Any]],
+    owning_user_id: Optional[str],
+    is_default: Optional[bool],
 ) -> Dict[str, Any]:
-    body: Dict[str, Any] = {"name": _require_text(name, "name"), "version": version}
+    body: Dict[str, Any] = {"version": version}
+    if name is not None:
+        body["name"] = _require_text(name, "name")
     if insights is not None:
         body["insights"] = _insights(insights)
+    if owning_user_id is not None:
+        body["owning_user_id"] = owning_user_id
+    if is_default is not None:
+        body["is_default"] = is_default
+    if "name" not in body and "is_default" not in body:
+        raise ValueError("create requires name or is_default")
     return body
 
 
@@ -166,7 +178,9 @@ class EndpointFields:
         self.id: str = raw.get("id") or ""
         self.name: str = raw.get("name") or ""
         self.actor_id: Optional[str] = raw.get("actor_id") or None
+        self.owning_user_id: Optional[str] = raw.get("owning_user_id") or None
         self.is_default: bool = bool(raw.get("is_default", False))
+        self.is_user_default: bool = bool(raw.get("is_user_default", False))
         self.insights: Optional[Dict[str, Any]] = raw.get("insights")
         self.created_at: Optional[str] = raw.get("created_at")
         self.updated_at: Optional[str] = raw.get("updated_at")
@@ -344,7 +358,7 @@ class EndpointsOperations:
 
     def create(
         self,
-        name: str,
+        name: Optional[str] = None,
         *,
         actor_id: Optional[str] = None,
         permissions: Optional[Dict[str, Any]] = None,
@@ -352,11 +366,14 @@ class EndpointsOperations:
         config: Optional[Dict[str, Any]] = None,
         vpc_uuid: Optional[str] = None,
         insights: Optional[Dict[str, Any]] = None,
+        owning_user_id: Optional[str] = None,
+        is_default: Optional[bool] = None,
     ) -> Endpoint:
         """Create an endpoint and its first version.
 
         :param name: Endpoint name, unique within the team
-            (``[A-Za-z0-9._-]``, 1–64 characters).
+            (``[A-Za-z0-9._-]``, 1–64 characters). May be omitted when
+            ``is_default`` is set; required when ``is_default`` is omitted.
         :param actor_id: Optional actor whose connections tool calls use. It
             cannot change: every later version must use the same actor.
         :param permissions: Optional policy, as for sessions. When omitted,
@@ -368,6 +385,10 @@ class EndpointsOperations:
         :param vpc_uuid: Optional VPC to bind the version to.
         :param insights: Optional Insights consent for the endpoint and all
             its versions, such as ``{"logs": True, "traces": False}``.
+        :param owning_user_id: Optional DigitalOcean user account UUID to own
+            the endpoint. Normally assigned by the service for the caller.
+        :param is_default: Optional default-endpoint flag. When true, the
+            service assigns the default endpoint name.
         :returns: The endpoint, with the new version as ``head_version``.
         """
         version = _version_spec(
@@ -377,7 +398,7 @@ class EndpointsOperations:
             config=config,
             vpc_uuid=vpc_uuid,
         )
-        body = _create_body(name, version, insights)
+        body = _create_body(name, version, insights, owning_user_id, is_default)
         return self._published(self._generated(self._endpoints_api).create(body=body))
 
     def get(self, endpoint_id: str) -> Endpoint:
@@ -392,14 +413,19 @@ class EndpointsOperations:
         *,
         name: Optional[str] = None,
         actor_id: Optional[str] = None,
+        owning_user_id: Optional[str] = None,
         page_size: Optional[int] = None,
         page_token: Optional[str] = None,
     ) -> EndpointPage:
-        """List endpoints, newest first, one page at a time."""
+        """List endpoints, newest first, one page at a time.
+
+        ``owning_user_id`` filters by the DigitalOcean user account UUID.
+        """
         payload = self._generated(self._endpoints_api).list(
             **_query(
                 name=name,
                 actor_id=actor_id,
+                owning_user_id=owning_user_id,
                 page_size=page_size,
                 page_token=page_token,
             )
@@ -412,14 +438,19 @@ class EndpointsOperations:
         query: str,
         *,
         actor_id: Optional[str] = None,
+        owning_user_id: Optional[str] = None,
         page_size: Optional[int] = None,
         page_token: Optional[str] = None,
     ) -> EndpointPage:
-        """Search endpoints by name, ID, or actor, ranked by match quality."""
+        """Search endpoints by name, ID, or actor, ranked by match quality.
+
+        ``owning_user_id`` filters by the DigitalOcean user account UUID.
+        """
         payload = self._generated(self._endpoints_api).list_search(
             **_query(
                 query=_require_text(query, "query"),
                 actor_id=actor_id,
+                owning_user_id=owning_user_id,
                 page_size=page_size,
                 page_token=page_token,
             )
