@@ -86,6 +86,7 @@ def test_create_delegates_to_generated_operation():
         permissions={"default_action": "deny"},
         vpc_uuid="5a4981aa-9653-4bd1-bef5-d6bff52042e4",
         insights={"logs": True},
+        owning_user_id="user-123",
     )
 
     assert parent.endpoints.create.call_args.kwargs["body"] == {
@@ -98,6 +99,7 @@ def test_create_delegates_to_generated_operation():
             "network": {"vpcUuid": "5a4981aa-9653-4bd1-bef5-d6bff52042e4"},
         },
         "insights": {"logs": True},
+        "owning_user_id": "user-123",
     }
     assert endpoint.id == TEST_ENDPOINT_ID
     assert endpoint.name == "support-agent"
@@ -122,6 +124,25 @@ def test_create_defaults_policy_and_omits_unset_options():
     }
     assert endpoint.actor_id is None
     assert endpoint.head_version.actor_id is None
+
+
+def test_create_default_omits_name_and_preserves_explicit_options():
+    parent = _mock_parent()
+    parent.endpoints.create.return_value = endpoint_publish_response()
+
+    endpoint = _ops(parent).create(owning_user_id="user-123", is_default=True)
+
+    assert parent.endpoints.create.call_args.kwargs["body"] == {
+        "version": {"policy": {"defaultAction": "ask"}},
+        "owning_user_id": "user-123",
+        "is_default": True,
+    }
+    assert endpoint.id == TEST_ENDPOINT_ID
+
+
+def test_create_requires_name_or_default_option():
+    with pytest.raises(ValueError, match="name or is_default"):
+        _ops(_mock_parent()).create()
 
 
 def test_create_validates_arguments():
@@ -195,17 +216,30 @@ def test_get_without_live_version():
     assert endpoint.url == TEST_ENDPOINT_MCP_URL
 
 
-@pytest.mark.parametrize(
-    "payload, expected",
-    [({"is_default": True}, True), ({"is_default": False}, False), ({}, False)],
-)
-def test_get_reports_default_endpoint(payload, expected):
+def test_get_reports_default_and_ownership_fields():
     parent = _mock_parent()
-    parent.endpoints.get.return_value = {"endpoint": endpoint_payload(**payload)}
+    parent.endpoints.get.return_value = {
+        "endpoint": endpoint_payload(
+            owning_user_id="user-123", is_default=True, is_user_default=True
+        )
+    }
 
     endpoint = _ops(parent).get(TEST_ENDPOINT_ID)
 
-    assert endpoint.is_default is expected
+    assert endpoint.owning_user_id == "user-123"
+    assert endpoint.is_default is True
+    assert endpoint.is_user_default is True
+
+
+def test_default_and_ownership_fields_have_safe_defaults():
+    parent = _mock_parent()
+    parent.endpoints.get.return_value = {"endpoint": endpoint_payload()}
+
+    endpoint = _ops(parent).get(TEST_ENDPOINT_ID)
+
+    assert endpoint.owning_user_id is None
+    assert endpoint.is_default is False
+    assert endpoint.is_user_default is False
 
 
 def test_list_passes_only_supplied_filters():
@@ -215,9 +249,13 @@ def test_list_passes_only_supplied_filters():
         "next_page_token": "next",
     }
 
-    page = _ops(parent).list(actor_id="actor-123", page_size=5)
+    page = _ops(parent).list(
+        actor_id="actor-123", owning_user_id="user-123", page_size=5
+    )
 
-    parent.endpoints.list.assert_called_once_with(actor_id="actor-123", page_size=5)
+    parent.endpoints.list.assert_called_once_with(
+        actor_id="actor-123", owning_user_id="user-123", page_size=5
+    )
     assert page.next_page_token == "next"
     assert [endpoint.id for endpoint in page.endpoints] == [TEST_ENDPOINT_ID]
     assert page.endpoints[0].head_version.id == _VERSION_ID
@@ -233,10 +271,10 @@ def test_search_requires_query():
     with pytest.raises(ValueError, match="query"):
         ops.search("")
 
-    page = ops.search("support", page_token="t")
+    page = ops.search("support", owning_user_id="user-123", page_token="t")
 
     parent.endpoints.list_search.assert_called_once_with(
-        query="support", page_token="t"
+        query="support", owning_user_id="user-123", page_token="t"
     )
     assert page.endpoints == []
     assert page.next_page_token == ""

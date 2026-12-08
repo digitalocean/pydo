@@ -63,6 +63,7 @@ def test_create_delegates_to_generated_operation():
             actor_id="actor-123",
             config={"preloadTools": ["exa_web_search@1"]},
             insights={"traces": True},
+            owning_user_id="user-123",
         )
     )
 
@@ -75,9 +76,22 @@ def test_create_delegates_to_generated_operation():
             "config": {"preloadTools": ["exa_web_search@1"]},
         },
         "insights": {"traces": True},
+        "owning_user_id": "user-123",
     }
     assert endpoint.url == TEST_ENDPOINT_MCP_URL
     assert endpoint.version_mcp_url == TEST_VERSION_MCP_URL
+
+
+def test_create_default_omits_name():
+    parent = _mock_parent()
+    parent.endpoints.create = AsyncMock(return_value=endpoint_publish_response())
+
+    _run(_ops(parent).create(is_default=True))
+
+    assert parent.endpoints.create.await_args.kwargs["body"] == {
+        "version": {"policy": {"defaultAction": "ask"}},
+        "is_default": True,
+    }
 
 
 def test_endpoint_and_version_tools_use_their_mcp_urls():
@@ -184,19 +198,21 @@ def test_endpoint_lifecycle_delegates_to_generated_operations():
     ops = _ops(parent)
 
     async def scenario():
-        page = await ops.list(name="support-agent")
-        found = await ops.search("support", actor_id="actor-123")
+        page = await ops.list(name="support-agent", owning_user_id="user-123")
+        found = await ops.search("support", owning_user_id="user-123")
         renamed = await ops.update(TEST_ENDPOINT_ID, name="renamed")
         await ops.delete(TEST_ENDPOINT_ID)
         return page, found, renamed
 
     page, found, renamed = _run(scenario())
 
-    endpoints.list.assert_awaited_once_with(name="support-agent")
+    endpoints.list.assert_awaited_once_with(
+        name="support-agent", owning_user_id="user-123"
+    )
     assert page.next_page_token == "n"
     assert page.endpoints[0].head_version is None
     endpoints.list_search.assert_awaited_once_with(
-        query="support", actor_id="actor-123"
+        query="support", owning_user_id="user-123"
     )
     assert found.endpoints == []
     endpoints.patch.assert_awaited_once_with(TEST_ENDPOINT_ID, body={"name": "renamed"})
@@ -204,12 +220,17 @@ def test_endpoint_lifecycle_delegates_to_generated_operations():
     endpoints.delete.assert_awaited_once_with(TEST_ENDPOINT_ID)
 
 
-def test_list_reports_default_endpoint():
+def test_list_reports_default_and_ownership_fields():
     parent = _mock_parent()
     parent.endpoints.list = AsyncMock(
         return_value={
             "endpoints": [
-                endpoint_payload(name="default", is_default=True),
+                endpoint_payload(
+                    name="default",
+                    owning_user_id="user-123",
+                    is_default=True,
+                    is_user_default=True,
+                ),
                 endpoint_payload(),
             ],
             "next_page_token": "",
@@ -219,6 +240,11 @@ def test_list_reports_default_endpoint():
     page = _run(_ops(parent).list())
 
     assert [endpoint.is_default for endpoint in page.endpoints] == [True, False]
+    assert [endpoint.is_user_default for endpoint in page.endpoints] == [True, False]
+    assert [endpoint.owning_user_id for endpoint in page.endpoints] == [
+        "user-123",
+        None,
+    ]
 
 
 def test_missing_generated_operations_raise_clear_error():
