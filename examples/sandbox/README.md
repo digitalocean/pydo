@@ -69,6 +69,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`22_mounts.py`](22_mounts.py) | `mounts=[...]`: a Spaces or S3 bucket mounted with FUSE (needs a bucket and keys) |
 | [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
 | [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
+| [`25_preview_url.py`](25_preview_url.py) | `ingress_ports` and `sandbox.expose(port)`: open a web server in the sandbox through its HTTPS preview URL |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 

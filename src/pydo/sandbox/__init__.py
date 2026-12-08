@@ -31,6 +31,8 @@ from ._templates import ImageSource, TemplateBuildInfo, TemplateInfo, TemplateSt
 from .templates import Pages, Template
 from ._snapshots import SnapshotInfo, SnapshotState
 from .snapshots import Snapshot
+from ._ingress import DEFAULT_PREVIEW_PORTS, PreviewUrlInfo, PreviewUrlState
+from .ingress import PreviewUrl
 from ._workspaces import WorkspaceInfo, WorkspaceState
 from .workspaces import Workspace
 from .errors import (
@@ -59,6 +61,10 @@ from .types import (
 
 __all__ = [
     "DEFAULT_INSIGHTS_REGION",
+    "DEFAULT_PREVIEW_PORTS",
+    "PreviewUrl",
+    "PreviewUrlInfo",
+    "PreviewUrlState",
     "Metric",
     "AuthenticationError",
     "Command",

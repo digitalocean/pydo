@@ -828,6 +828,7 @@ from ...operations._operations import (
     build_sandboxes_get_files_download_request,
     build_sandboxes_get_files_exists_request,
     build_sandboxes_get_files_upload_request,
+    build_sandboxes_get_ingress_request,
     build_sandboxes_get_request,
     build_sandboxes_get_snapshot_request,
     build_sandboxes_get_template_build_request,
@@ -31054,7 +31055,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -31110,7 +31113,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -31140,12 +31145,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional.
@@ -31812,7 +31816,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -31868,7 +31874,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -31898,12 +31906,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional.
@@ -32473,7 +32480,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -32527,7 +32535,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -32555,11 +32565,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -32997,7 +33007,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -33051,7 +33062,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -33079,11 +33092,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -33541,7 +33554,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -33595,7 +33609,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -33623,11 +33639,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -34730,7 +34746,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -34784,7 +34801,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -34812,11 +34831,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -35151,12 +35170,40 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         Each request makes one of two kinds of update, and the two can't be combined:
 
 
-        * **Session preferences**\\ : set ``resume_on_topoff``. Applied immediately; returns ``200``.
+        * **Session preferences**\\ : set ``name``\\ , ``keep_warm``\\ , or ``resume_on_topoff``\\ , in
+        any combination.
+          Applied immediately; returns ``200``.
         * **Session settings**\\ : set ``manifest_yaml`` to a partial manifest that holds only the
         sections
           to change. Applied in the background; returns ``202``.
 
         An empty body (\\ ``{}``\\ ) returns ``400``.
+
+        Renaming a session
+        ^^^^^^^^^^^^^^^^^^
+
+        ``name`` renames the session. The name must be unique among your team's live sessions, and the
+        rename takes effect at once: ``GET /v2/harness-runtime/sessions?name=`` finds the session under
+        the new name only, and the old name is free for another session. Everything else keeps the name
+        the session was created with: the agent config, the billing records of the session, and the
+        ``X-Session-Name`` header the sandbox sends on outbound requests.
+
+        Keeping a session warm
+        ^^^^^^^^^^^^^^^^^^^^^^
+
+        ``keep_warm`` turns the session's exemption from idle auto-pause on or off, whatever the
+        manifest
+        or the agent set when the session was created. Setting it to ``false`` starts a full idle
+        timeout
+        from the time of the request, so the session pauses after that much inactivity. Setting it to
+        ``true`` stops the next auto-pause, but it doesn't resume a session that is already paused (use
+        ``POST /v2/harness-runtime/sessions/{session_id}/resume``\\ ) and doesn't stop a pause that is
+        already running. A session with ``idle_timeout_seconds`` set can't be made warm (\\ ``409``\\
+        ), the same
+        as at creation. A fork of the session inherits the current value.
+
+        Renaming a session and changing ``keep_warm`` must be enabled for your team (\\ ``403``
+        otherwise).
 
         Updatable session settings
         ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -35524,7 +35571,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         :param session_id: The session UUID. Required.
         :type session_id: str
-        :param body: Set either ``resume_on_topoff`` or ``manifest_yaml``\\ , not both. Required.
+        :param body: Set the session preferences (\\ ``name``\\ , ``keep_warm``\\ ,
+         ``resume_on_topoff``\\ ) or ``manifest_yaml``\\ , not both. Required.
         :type body: JSON
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
@@ -35538,6 +35586,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+                    "keep_warm": bool,  # Optional. Whether the session is exempt from idle
+                      auto-pause, replacing the value set when the session was created. Setting it to
+                      ``true`` doesn't resume a paused session and doesn't stop a pause that is already
+                      running; setting it to ``false`` starts a full idle timeout from the time of the
+                      request, and a running agent turn still defers the pause. Returns ``409`` when
+                      the session has ``idle_timeout_seconds`` set. A fork of the session inherits the
+                      current value. Changing ``keep_warm`` must be enabled for your team ("" ``403``
+                      otherwise). Can't be combined with ``manifest_yaml``.
                     "manifest_yaml": "str",  # Optional. A partial agent manifest, as a YAML
                       string, that holds only the sections to change. Can't be combined with
                       ``resume_on_topoff``. Requires session settings updates to be enabled for your
@@ -35678,6 +35734,16 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                       new-token-value        url: https://example.atlassian.net/rest/api/3    egress:
                       allow_hosts:        - api.github.com        - example.atlassian.net
                       allow_ips:        - 203.0.113.10.
+                    "name": "str",  # Optional. A new name for the session. Use 1 to 64 letters,
+                      digits, ``-``"" , ``.``"" , and ``_``"" , starting and ending with a letter or a
+                      digit, and not in the form of a UUID ("" ``400`` otherwise). The name must be
+                      unique among your team's live sessions ("" ``409`` otherwise), and it can't be
+                      emptied. You can rename a session in any state except destroyed, failed, or being
+                      destroyed. The new name takes effect at once, so ``GET
+                      /v2/harness-runtime/sessions?name=`` finds the session under the new name only.
+                      The agent config the session was created from keeps its own name. Renaming must
+                      be enabled for your team ("" ``403`` otherwise). Can't be combined with
+                      ``manifest_yaml``.
                     "resume_on_topoff": bool  # Optional. Whether this session resumes
                       automatically after it is paused for low balance and your team's prepaid balance
                       is topped up. Applies to this session only. Can't be combined with
@@ -35849,7 +35915,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -35903,7 +35970,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -35931,11 +36000,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -36165,12 +36234,40 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         Each request makes one of two kinds of update, and the two can't be combined:
 
 
-        * **Session preferences**\\ : set ``resume_on_topoff``. Applied immediately; returns ``200``.
+        * **Session preferences**\\ : set ``name``\\ , ``keep_warm``\\ , or ``resume_on_topoff``\\ , in
+        any combination.
+          Applied immediately; returns ``200``.
         * **Session settings**\\ : set ``manifest_yaml`` to a partial manifest that holds only the
         sections
           to change. Applied in the background; returns ``202``.
 
         An empty body (\\ ``{}``\\ ) returns ``400``.
+
+        Renaming a session
+        ^^^^^^^^^^^^^^^^^^
+
+        ``name`` renames the session. The name must be unique among your team's live sessions, and the
+        rename takes effect at once: ``GET /v2/harness-runtime/sessions?name=`` finds the session under
+        the new name only, and the old name is free for another session. Everything else keeps the name
+        the session was created with: the agent config, the billing records of the session, and the
+        ``X-Session-Name`` header the sandbox sends on outbound requests.
+
+        Keeping a session warm
+        ^^^^^^^^^^^^^^^^^^^^^^
+
+        ``keep_warm`` turns the session's exemption from idle auto-pause on or off, whatever the
+        manifest
+        or the agent set when the session was created. Setting it to ``false`` starts a full idle
+        timeout
+        from the time of the request, so the session pauses after that much inactivity. Setting it to
+        ``true`` stops the next auto-pause, but it doesn't resume a session that is already paused (use
+        ``POST /v2/harness-runtime/sessions/{session_id}/resume``\\ ) and doesn't stop a pause that is
+        already running. A session with ``idle_timeout_seconds`` set can't be made warm (\\ ``409``\\
+        ), the same
+        as at creation. A fork of the session inherits the current value.
+
+        Renaming a session and changing ``keep_warm`` must be enabled for your team (\\ ``403``
+        otherwise).
 
         Updatable session settings
         ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -36538,7 +36635,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         :param session_id: The session UUID. Required.
         :type session_id: str
-        :param body: Set either ``resume_on_topoff`` or ``manifest_yaml``\\ , not both. Required.
+        :param body: Set the session preferences (\\ ``name``\\ , ``keep_warm``\\ ,
+         ``resume_on_topoff``\\ ) or ``manifest_yaml``\\ , not both. Required.
         :type body: IO[bytes]
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
@@ -36715,7 +36813,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -36769,7 +36868,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -36797,11 +36898,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -37026,12 +37127,40 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         Each request makes one of two kinds of update, and the two can't be combined:
 
 
-        * **Session preferences**\\ : set ``resume_on_topoff``. Applied immediately; returns ``200``.
+        * **Session preferences**\\ : set ``name``\\ , ``keep_warm``\\ , or ``resume_on_topoff``\\ , in
+        any combination.
+          Applied immediately; returns ``200``.
         * **Session settings**\\ : set ``manifest_yaml`` to a partial manifest that holds only the
         sections
           to change. Applied in the background; returns ``202``.
 
         An empty body (\\ ``{}``\\ ) returns ``400``.
+
+        Renaming a session
+        ^^^^^^^^^^^^^^^^^^
+
+        ``name`` renames the session. The name must be unique among your team's live sessions, and the
+        rename takes effect at once: ``GET /v2/harness-runtime/sessions?name=`` finds the session under
+        the new name only, and the old name is free for another session. Everything else keeps the name
+        the session was created with: the agent config, the billing records of the session, and the
+        ``X-Session-Name`` header the sandbox sends on outbound requests.
+
+        Keeping a session warm
+        ^^^^^^^^^^^^^^^^^^^^^^
+
+        ``keep_warm`` turns the session's exemption from idle auto-pause on or off, whatever the
+        manifest
+        or the agent set when the session was created. Setting it to ``false`` starts a full idle
+        timeout
+        from the time of the request, so the session pauses after that much inactivity. Setting it to
+        ``true`` stops the next auto-pause, but it doesn't resume a session that is already paused (use
+        ``POST /v2/harness-runtime/sessions/{session_id}/resume``\\ ) and doesn't stop a pause that is
+        already running. A session with ``idle_timeout_seconds`` set can't be made warm (\\ ``409``\\
+        ), the same
+        as at creation. A fork of the session inherits the current value.
+
+        Renaming a session and changing ``keep_warm`` must be enabled for your team (\\ ``403``
+        otherwise).
 
         Updatable session settings
         ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -37399,8 +37528,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         :param session_id: The session UUID. Required.
         :type session_id: str
-        :param body: Set either ``resume_on_topoff`` or ``manifest_yaml``\\ , not both. Is either a
-         JSON type or a IO[bytes] type. Required.
+        :param body: Set the session preferences (\\ ``name``\\ , ``keep_warm``\\ ,
+         ``resume_on_topoff``\\ ) or ``manifest_yaml``\\ , not both. Is either a JSON type or a
+         IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
         :return: JSON object
         :rtype: JSON
@@ -37411,6 +37541,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+                    "keep_warm": bool,  # Optional. Whether the session is exempt from idle
+                      auto-pause, replacing the value set when the session was created. Setting it to
+                      ``true`` doesn't resume a paused session and doesn't stop a pause that is already
+                      running; setting it to ``false`` starts a full idle timeout from the time of the
+                      request, and a running agent turn still defers the pause. Returns ``409`` when
+                      the session has ``idle_timeout_seconds`` set. A fork of the session inherits the
+                      current value. Changing ``keep_warm`` must be enabled for your team ("" ``403``
+                      otherwise). Can't be combined with ``manifest_yaml``.
                     "manifest_yaml": "str",  # Optional. A partial agent manifest, as a YAML
                       string, that holds only the sections to change. Can't be combined with
                       ``resume_on_topoff``. Requires session settings updates to be enabled for your
@@ -37551,6 +37689,16 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                       new-token-value        url: https://example.atlassian.net/rest/api/3    egress:
                       allow_hosts:        - api.github.com        - example.atlassian.net
                       allow_ips:        - 203.0.113.10.
+                    "name": "str",  # Optional. A new name for the session. Use 1 to 64 letters,
+                      digits, ``-``"" , ``.``"" , and ``_``"" , starting and ending with a letter or a
+                      digit, and not in the form of a UUID ("" ``400`` otherwise). The name must be
+                      unique among your team's live sessions ("" ``409`` otherwise), and it can't be
+                      emptied. You can rename a session in any state except destroyed, failed, or being
+                      destroyed. The new name takes effect at once, so ``GET
+                      /v2/harness-runtime/sessions?name=`` finds the session under the new name only.
+                      The agent config the session was created from keeps its own name. Renaming must
+                      be enabled for your team ("" ``403`` otherwise). Can't be combined with
+                      ``manifest_yaml``.
                     "resume_on_topoff": bool  # Optional. Whether this session resumes
                       automatically after it is paused for low balance and your team's prepaid balance
                       is topped up. Applies to this session only. Can't be combined with
@@ -37722,7 +37870,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -37776,7 +37925,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -37804,11 +37955,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -39559,7 +39710,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -39613,7 +39765,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -39641,11 +39795,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -40222,7 +40376,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -40278,7 +40434,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -40308,12 +40466,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional. The created child sessions,
@@ -40736,7 +40893,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -40792,7 +40951,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -40822,12 +40983,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional. The created child sessions,
@@ -41255,7 +41415,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -41311,7 +41473,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -41341,12 +41505,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional. The created child sessions,
@@ -160489,6 +160652,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                     "status": "str",  # Optional. A string representing the current status of the
                       database cluster. Known values are: "creating", "online", "resizing",
                       "migrating", and "forking".
+                    "storage_autoscale": {
+                        "enabled": bool,  # Whether storage autoscaling is enabled for the
+                          cluster. Required.
+                        "increment_gib": 0,  # Optional. The amount of additional storage to
+                          add (in GiB) when autoscaling is triggered.
+                        "threshold_percent": 0  # Optional. The storage usage threshold
+                          percentage that triggers autoscaling. When storage usage exceeds this
+                          percentage, additional storage will be added automatically.
+                    },
                     "storage_size_mib": 0,  # Optional. Additional storage added to the cluster,
                       in MiB. If null, no additional storage is added to the cluster, beyond what is
                       provided as a base amount from the 'size' and any previously added additional
@@ -161542,6 +161714,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                     "status": "str",  # Optional. A string representing the current status of the
                       database cluster. Known values are: "creating", "online", "resizing",
                       "migrating", and "forking".
+                    "storage_autoscale": {
+                        "enabled": bool,  # Whether storage autoscaling is enabled for the
+                          cluster. Required.
+                        "increment_gib": 0,  # Optional. The amount of additional storage to
+                          add (in GiB) when autoscaling is triggered.
+                        "threshold_percent": 0  # Optional. The storage usage threshold
+                          percentage that triggers autoscaling. When storage usage exceeds this
+                          percentage, additional storage will be added automatically.
+                    },
                     "storage_size_mib": 0,  # Optional. Additional storage added to the cluster,
                       in MiB. If null, no additional storage is added to the cluster, beyond what is
                       provided as a base amount from the 'size' and any previously added additional
@@ -172069,16 +172250,14 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
                 # response body for status code(s): 200
                 response == {
-                    "autoscale": {
-                        "storage": {
-                            "enabled": bool,  # Whether storage autoscaling is enabled
-                              for the cluster. Required.
-                            "increment_gib": 0,  # Optional. The amount of additional
-                              storage to add (in GiB) when autoscaling is triggered.
-                            "threshold_percent": 0  # Optional. The storage usage
-                              threshold percentage that triggers autoscaling. When storage usage
-                              exceeds this percentage, additional storage will be added automatically.
-                        }
+                    "storage": {
+                        "enabled": bool,  # Whether storage autoscaling is enabled for the
+                          cluster. Required.
+                        "increment_gib": 0,  # Optional. The amount of additional storage to
+                          add (in GiB) when autoscaling is triggered.
+                        "threshold_percent": 0  # Optional. The storage usage threshold
+                          percentage that triggers autoscaling. When storage usage exceeds this
+                          percentage, additional storage will be added automatically.
                     }
                 }
                 # response body for status code(s): 404
@@ -226491,11 +226670,20 @@ class MicrovmsOperations:
                                   checkpoint to create the MicroVM from. The new MicroVM inherits the
                                   checkpoint's region, size, container image, and environment
                                   variables.
-                                "oci_ref": "str"  # Optional. A reference to a
+                                "oci_ref": "str",  # Optional. A reference to a
                                   ``linux/amd64`` container image in the form
                                   ``registry/repository:tag``. The image can be public, such as an
                                   image on Docker Hub, or private in your team's DigitalOcean Container
-                                  Registry.
+                                  Registry. A private image in any other registry needs
+                                  ``registry_credential``.
+                                "registry_credential": {
+                                    "password": "str",  # The registry password
+                                      or token. A short-lived token must be valid when the create runs.
+                                      For Amazon ECR, use the output of ``aws ecr get-login-password``.
+                                      Required.
+                                    "username": "str"  # The registry user name.
+                                      For Amazon ECR this is ``AWS``. Required.
+                                }
                             },
                             "state": "str",  # Optional. The MicroVM's current state.
                               Known values are: "creating", "running", "pausing", "paused", "resuming",
@@ -226601,7 +226789,9 @@ class MicrovmsOperations:
 
         ``name`` and ``source`` are required. Set ``source.oci_ref`` to create the MicroVM from a
         ``linux/amd64`` container image, or ``source.checkpoint_id`` to create it from a checkpoint.
-        With ``oci_ref``\\ , ``region`` and ``size`` are also required.
+        With ``oci_ref``\\ , ``region`` and ``size`` are also required. For a private image in a
+        registry other than DigitalOcean Container Registry, also set
+        ``source.registry_credential``.
 
         A MicroVM created from an image is returned with ``state`` set to ``creating``. Poll
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
@@ -226629,10 +226819,18 @@ class MicrovmsOperations:
                         "checkpoint_id": "str",  # Optional. The ID of a checkpoint to create
                           the MicroVM from. The new MicroVM inherits the checkpoint's region, size,
                           container image, and environment variables.
-                        "oci_ref": "str"  # Optional. A reference to a ``linux/amd64``
+                        "oci_ref": "str",  # Optional. A reference to a ``linux/amd64``
                           container image in the form ``registry/repository:tag``. The image can be
                           public, such as an image on Docker Hub, or private in your team's
-                          DigitalOcean Container Registry.
+                          DigitalOcean Container Registry. A private image in any other registry needs
+                          ``registry_credential``.
+                        "registry_credential": {
+                            "password": "str",  # The registry password or token. A
+                              short-lived token must be valid when the create runs. For Amazon ECR, use
+                              the output of ``aws ecr get-login-password``. Required.
+                            "username": "str"  # The registry user name. For Amazon ECR
+                              this is ``AWS``. Required.
+                        }
                     },
                     "auto_pause": {
                         "enabled": bool,  # Optional. Whether auto-pause is on. Always
@@ -226807,10 +227005,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -226856,7 +227062,9 @@ class MicrovmsOperations:
 
         ``name`` and ``source`` are required. Set ``source.oci_ref`` to create the MicroVM from a
         ``linux/amd64`` container image, or ``source.checkpoint_id`` to create it from a checkpoint.
-        With ``oci_ref``\\ , ``region`` and ``size`` are also required.
+        With ``oci_ref``\\ , ``region`` and ``size`` are also required. For a private image in a
+        registry other than DigitalOcean Container Registry, also set
+        ``source.registry_credential``.
 
         A MicroVM created from an image is returned with ``state`` set to ``creating``. Poll
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
@@ -226954,10 +227162,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -227001,7 +227217,9 @@ class MicrovmsOperations:
 
         ``name`` and ``source`` are required. Set ``source.oci_ref`` to create the MicroVM from a
         ``linux/amd64`` container image, or ``source.checkpoint_id`` to create it from a checkpoint.
-        With ``oci_ref``\\ , ``region`` and ``size`` are also required.
+        With ``oci_ref``\\ , ``region`` and ``size`` are also required. For a private image in a
+        registry other than DigitalOcean Container Registry, also set
+        ``source.registry_credential``.
 
         A MicroVM created from an image is returned with ``state`` set to ``creating``. Poll
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
@@ -227026,10 +227244,18 @@ class MicrovmsOperations:
                         "checkpoint_id": "str",  # Optional. The ID of a checkpoint to create
                           the MicroVM from. The new MicroVM inherits the checkpoint's region, size,
                           container image, and environment variables.
-                        "oci_ref": "str"  # Optional. A reference to a ``linux/amd64``
+                        "oci_ref": "str",  # Optional. A reference to a ``linux/amd64``
                           container image in the form ``registry/repository:tag``. The image can be
                           public, such as an image on Docker Hub, or private in your team's
-                          DigitalOcean Container Registry.
+                          DigitalOcean Container Registry. A private image in any other registry needs
+                          ``registry_credential``.
+                        "registry_credential": {
+                            "password": "str",  # The registry password or token. A
+                              short-lived token must be valid when the create runs. For Amazon ECR, use
+                              the output of ``aws ecr get-login-password``. Required.
+                            "username": "str"  # The registry user name. For Amazon ECR
+                              this is ``AWS``. Required.
+                        }
                     },
                     "auto_pause": {
                         "enabled": bool,  # Optional. Whether auto-pause is on. Always
@@ -227204,10 +227430,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -227571,10 +227805,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -227909,10 +228151,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228062,10 +228312,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228217,10 +228475,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228475,10 +228741,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228700,10 +228974,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -260633,6 +260915,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
                     },
+                    "ingress_ports": [
+                        0  # Optional. Optional. Guest ports the sandbox may publish as
+                          preview URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Empty or
+                          omitted takes the default preview ports (8642, 8080, 9090, 8000, 9000); a
+                          non-empty list replaces them. At most 5, each 1024"u201365535, no duplicates.
+                          Ports the platform uses inside the sandbox (4317, 4318, 8443, 9100, 9101,
+                          9119, 18000, 49983, 50051) are refused. Fixed for the life of the sandbox.
+                          The ``openhands`` template publishes none.
+                    ],
                     "mounts": [
                         {
                             "access_key": "str",  # Optional. Access key for the bucket.
@@ -260677,9 +260968,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     },
                     "restore_from_snapshot_id": "str",  # Optional. Start the sandbox from a
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
-                      sandbox resumes the captured memory and boot disk. ``size_slug`` must match the
-                      snapshot's source sandbox. ``env_vars`` must be empty: the snapshot keeps its
-                      environment. Cannot be combined with ``workspace_id`` or ``mounts``.
+                      sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
+                      must match the snapshot's source sandbox. ``env_vars`` must be empty: the
+                      snapshot keeps its environment. Cannot be combined with ``workspace_id`` or
+                      ``mounts``.
                     "workspace_id": "str"  # Optional. Attach a persistent workspace to the
                       sandbox. The workspace must belong to your team and be available, and a workspace
                       attaches to one sandbox at a time. Create one with ``POST
@@ -260820,6 +261112,15 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
                     },
+                    "ingress_ports": [
+                        0  # Optional. Optional. Guest ports the sandbox may publish as
+                          preview URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Empty or
+                          omitted takes the default preview ports (8642, 8080, 9090, 8000, 9000); a
+                          non-empty list replaces them. At most 5, each 1024"u201365535, no duplicates.
+                          Ports the platform uses inside the sandbox (4317, 4318, 8443, 9100, 9101,
+                          9119, 18000, 49983, 50051) are refused. Fixed for the life of the sandbox.
+                          The ``openhands`` template publishes none.
+                    ],
                     "mounts": [
                         {
                             "access_key": "str",  # Optional. Access key for the bucket.
@@ -260864,9 +261165,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     },
                     "restore_from_snapshot_id": "str",  # Optional. Start the sandbox from a
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
-                      sandbox resumes the captured memory and boot disk. ``size_slug`` must match the
-                      snapshot's source sandbox. ``env_vars`` must be empty: the snapshot keeps its
-                      environment. Cannot be combined with ``workspace_id`` or ``mounts``.
+                      sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
+                      must match the snapshot's source sandbox. ``env_vars`` must be empty: the
+                      snapshot keeps its environment. Cannot be combined with ``workspace_id`` or
+                      ``mounts``.
                     "workspace_id": "str"  # Optional. Attach a persistent workspace to the
                       sandbox. The workspace must belong to your team and be available, and a workspace
                       attaches to one sandbox at a time. Create one with ``POST
@@ -264041,6 +264343,191 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             return cls(pipeline_response, deserialized, response_headers)  # type: ignore
 
         return deserialized  # type: ignore
+
+    @distributed_trace_async
+    async def get_ingress(self, sandbox_id: str, *, port: int, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Sandbox Preview URL.
+
+        Retrieve the HTTPS preview URL for one port of a running sandbox, publishing
+        it on the first call. The port must be one of the sandbox's ``ingress_ports``\\ :
+        the ones the create request named, or the default preview ports (8642, 8080,
+        9090, 8000, or 9000) when it named none. Bind your service to that port on
+        ``0.0.0.0``. Every call for the same port returns the same URL. Poll until
+        ``state`` is ``INGRESS_URL_STATE_READY``\\ ; there is no failed state. Requests to
+        the URL must carry a DigitalOcean token with access to the sandbox as a
+        Bearer header; it is not an anonymous link. The app must listen on ``0.0.0.0``
+        and speak HTTP/1.1 (WebSocket upgrades work). Pausing the sandbox suspends
+        the URL: requests answer ``403`` and do not resume the sandbox. Resuming it
+        serves the same URL again.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :keyword port: The sandbox port to publish. Must be one of the sandbox's ``ingress_ports``.
+         Required.
+        :paramtype port: int
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "ingress_url": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the URL
+                          was created.
+                        "ingress_url_id": "str",  # Optional. The ID of the preview URL.
+                        "port": 0,  # Optional. The sandbox port the URL routes to.
+                        "sandbox_id": "str",  # Optional. The ID of the sandbox the URL
+                          routes to.
+                        "state": "INGRESS_URL_STATE_UNSPECIFIED",  # Optional. Default value
+                          is "INGRESS_URL_STATE_UNSPECIFIED". The publish state of a preview URL. There
+                          is no failed state: the platform retries until the URL is ready.   *
+                          ``INGRESS_URL_STATE_PENDING``"" : The URL is being published and does not
+                          serve   requests yet. * ``INGRESS_URL_STATE_READY``"" : The URL serves
+                          requests. Known values are: "INGRESS_URL_STATE_UNSPECIFIED",
+                          "INGRESS_URL_STATE_PENDING", and "INGRESS_URL_STATE_READY".
+                        "url": "str"  # Optional. The URL, for example
+                          ``https://0192f3a4-7b3c-7def-8234-567890abcdef.nyc3.sandbox.ondigitalocean.com``.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_ingress_request(
+            sandbox_id=sandbox_id,
+            port=port,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
     async def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:

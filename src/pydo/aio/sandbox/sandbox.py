@@ -33,6 +33,7 @@ from ._transport import call as _call
 from .commands import Commands
 from .exec import Exec
 from .files import Files
+from .ingress import PreviewUrl, expose as _expose
 from .snapshots import Snapshot, _create as _create_snapshot
 from pydo.sandbox.errors import NotFoundError, SandboxError, SandboxTimeoutError
 from pydo.sandbox.types import (
@@ -105,6 +106,7 @@ class Sandbox:
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
@@ -118,6 +120,7 @@ class Sandbox:
             network,
             mounts,
             workspace_id,
+            ingress_ports,
         )
         client = _make_client(token, api_url)
         try:
@@ -297,6 +300,27 @@ class Sandbox:
                     )
                 )
         return results
+
+    async def expose(
+        self,
+        port: int,
+        *,
+        wait: bool = True,
+        timeout: float = 120.0,
+        poll_interval: float = 1.0,
+    ) -> PreviewUrl:
+        """Returns the HTTPS preview URL of one of the sandbox's ingress ports.
+
+        See :meth:`pydo.sandbox.Sandbox.expose`.
+        """
+        return await _expose(
+            self._client,
+            self.sandbox_id,
+            port,
+            wait=wait,
+            timeout=timeout,
+            poll_interval=poll_interval,
+        )
 
     async def resume(self) -> SandboxInfo:
         """Resumes a paused sandbox."""
