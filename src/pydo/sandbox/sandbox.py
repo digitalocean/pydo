@@ -48,6 +48,7 @@ from .agent_sandbox import AgentSandbox
 from .commands import Commands
 from .exec import Exec, ExecStream
 from .files import Files
+from .ingress import PreviewUrl, expose as _expose
 from . import _snapshots as _snap
 from .errors import (
     NotFoundError,
@@ -173,6 +174,7 @@ class Sandbox:
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox": ...
@@ -208,6 +210,7 @@ class Sandbox:
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
         name: Optional[str] = None,
@@ -248,6 +251,10 @@ class Sandbox:
         :keyword workspace_id: Attach a persistent workspace (see
             :class:`~pydo.sandbox.Workspace`) at ``/workspace``. It must be available.
             Cannot be combined with ``restore_from_snapshot_id`` or ``mounts``. Not on an agent sandbox.
+        :keyword ingress_ports: Guest ports the sandbox may publish as preview URLs, for
+            :meth:`expose`. At most 5, each from 1024 to 65535, no duplicates. Leave it out for
+            the defaults (8642, 8080, 9090, 8000, 9000); a list replaces them. Fixed for the
+            life of the sandbox. The ``openhands`` template publishes none.
         :keyword agent: The agent to run: an :class:`~pydo.sandbox.Agent`.
         :keyword manifest: The whole agent spec, as YAML text or a mapping. Not with ``agent``.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``, then ``DIGITALOCEAN_TOKEN``.
@@ -261,10 +268,11 @@ class Sandbox:
                 or network is not None
                 or mounts is not None
                 or workspace_id is not None
+                or ingress_ports is not None
             ):
                 raise UnsupportedError(
                     "Sandbox.create: `restore_from_snapshot_id`, `network`, "
-                    "`mounts` and `workspace_id` are not supported on an agent sandbox"
+                    "`mounts`, `workspace_id` and `ingress_ports` are not supported on an agent sandbox"
                 )
             return cls._create_agent(
                 agent, manifest, name, template, size, allow_internet_access, env_vars,
@@ -300,6 +308,7 @@ class Sandbox:
             network,
             mounts,
             workspace_id,
+            ingress_ports,
         )
         client = _make_client(token, api_url)
         try:
@@ -641,6 +650,31 @@ class Sandbox:
                     )
                 )
         return results
+
+    def expose(
+        self,
+        port: int,
+        *,
+        wait: bool = True,
+        timeout: float = 120.0,
+        poll_interval: float = 1.0,
+    ) -> PreviewUrl:
+        """Returns the HTTPS preview URL of one of the sandbox's ingress ports.
+
+        Publishes it on the first call and, by default, waits until it serves
+        requests. The port must be one the sandbox published (see ``ingress_ports``
+        on :meth:`create`). Your service must listen on ``0.0.0.0``. Requests to the
+        URL carry a DigitalOcean token as a Bearer header. Pausing the sandbox
+        suspends the URL.
+        """
+        return _expose(
+            self._client,
+            self.sandbox_id,
+            port,
+            wait=wait,
+            timeout=timeout,
+            poll_interval=poll_interval,
+        )
 
     def resume(self) -> SandboxInfo:
         """Resumes a paused sandbox."""

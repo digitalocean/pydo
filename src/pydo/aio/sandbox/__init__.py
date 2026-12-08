@@ -57,7 +57,9 @@ from pydo.sandbox._snapshots import SnapshotInfo, SnapshotState
 from .snapshots import Snapshot
 from .spec import Image
 from .trigger import Trigger
+from pydo.sandbox._ingress import DEFAULT_PREVIEW_PORTS, PreviewUrlInfo, PreviewUrlState
 from pydo.sandbox._workspaces import WorkspaceInfo, WorkspaceState
+from .ingress import PreviewUrl
 from .workspaces import Workspace
 from .templates import Pages, Template
 from .sandbox import Sandbox, SandboxPaginator
@@ -85,6 +87,10 @@ __all__ = [
     "UnsupportedError",
     "WebhookSetup",
     "WebhookTrigger",
+    "DEFAULT_PREVIEW_PORTS",
+    "PreviewUrl",
+    "PreviewUrlInfo",
+    "PreviewUrlState",
     "Command",
     "CommandEvent",
     "CommandInfo",

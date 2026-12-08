@@ -106,7 +106,16 @@ def assemble(results: Mapping[str, Any]) -> List[Metric]:
 
     cpu: Dict[int, Dict[str, float]] = {}
     for metric, ts, value in _samples(results.get("cpu_util")):
-        acc = cpu.setdefault(ts, {"idle_sum": 0.0, "idle_n": 0.0, "all_sum": 0.0, "all_n": 0.0, "has_state": 0.0})
+        acc = cpu.setdefault(
+            ts,
+            {
+                "idle_sum": 0.0,
+                "idle_n": 0.0,
+                "all_sum": 0.0,
+                "all_n": 0.0,
+                "has_state": 0.0,
+            },
+        )
         state = _label(metric, "system_state", "state")
         if state:
             acc["has_state"] = 1.0
@@ -124,7 +133,9 @@ def assemble(results: Mapping[str, Any]) -> List[Metric]:
 
     mem: Dict[int, Dict[str, float]] = {}
     for metric, ts, value in _samples(results.get("mem_usage")):
-        acc = mem.setdefault(ts, {"used": 0.0, "cached": 0.0, "total": 0.0, "has_state": 0.0, "any": 0.0})
+        acc = mem.setdefault(
+            ts, {"used": 0.0, "cached": 0.0, "total": 0.0, "has_state": 0.0, "any": 0.0}
+        )
         state = _label(metric, "system_state", "state")
         if state:
             acc["has_state"] = 1.0

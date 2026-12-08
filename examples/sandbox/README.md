@@ -56,6 +56,20 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`09_errors.py`](09_errors.py) | Catches `NotFoundError`, `InvalidRequestError`, `AuthenticationError` and the base `SandboxError` |
 | [`10_parallel.py`](10_parallel.py) | Runs three sandboxes at the same time with threads |
 | [`11_cleanup.py`](11_cleanup.py) | Lists your sandboxes older than `MAX_AGE_HOURS`; deletes them with `DELETE=1` |
+| [`12_commands.py`](12_commands.py) | Background commands: start, list, attach by pid, signal, wait |
+| [`13_pty.py`](13_pty.py) | An interactive terminal: write a command line, read output, resize |
+| [`14_archive.py`](14_archive.py) | Uploads a tar into a directory and downloads a directory as a tar |
+| [`15_network.py`](15_network.py) | No-internet sandbox vs default, and secrets through `env_vars` |
+| [`16_client.py`](16_client.py) | `SandboxClient` with an explicit token and API address |
+| [`17_shell.py`](17_shell.py) | An interactive shell on your terminal with `sbx.shell()` |
+| [`18_restore.py`](18_restore.py) | `restore_from_snapshot_id`: start a new sandbox from a snapshot |
+| [`19_egress.py`](19_egress.py) | `network={"allow_hosts": ...}`: a sandbox that reaches only the hosts you name |
+| [`20_rollback.py`](20_rollback.py) | `sbx.rollback(snapshot_id)`: put a sandbox back to a snapshot, same id |
+| [`21_fork.py`](21_fork.py) | `sbx.fork(count)`: start copies of a sandbox from its current state |
+| [`22_mounts.py`](22_mounts.py) | `mounts=[...]`: a Spaces or S3 bucket mounted with FUSE (needs a bucket and keys) |
+| [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
+| [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
+| [`25_preview_url.py`](25_preview_url.py) | `ingress_ports` and `sandbox.expose(port)`: open a web server in the sandbox through its HTTPS preview URL |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
