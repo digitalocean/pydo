@@ -57,7 +57,14 @@ from .errors import (
     UnsupportedError,
 )
 from .sandbox import Sandbox, SandboxPaginator
-from .types import DEFAULT_SIZE, DEFAULT_TEMPLATE, SandboxInfo, SandboxState
+from .types import (
+    DEFAULT_SIZE,
+    DEFAULT_TEMPLATE,
+    ForkError,
+    ForkResult,
+    SandboxInfo,
+    SandboxState,
+)
 
 __all__ = [
     "Agent",
@@ -91,6 +98,8 @@ __all__ = [
     "ExecEvent",
     "ExecResult",
     "ExecSession",
+    "ForkError",
+    "ForkResult",
     "FileEntry",
     "FileType",
     "Files",

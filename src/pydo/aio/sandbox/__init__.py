@@ -29,7 +29,14 @@ from pydo.sandbox.errors import (
     UnsupportedError,
 )
 from pydo.sandbox._commands import CommandEvent, CommandInfo, CommandResult
-from pydo.sandbox.types import DEFAULT_SIZE, DEFAULT_TEMPLATE, SandboxInfo, SandboxState
+from pydo.sandbox.types import (
+    DEFAULT_SIZE,
+    DEFAULT_TEMPLATE,
+    ForkError,
+    ForkResult,
+    SandboxInfo,
+    SandboxState,
+)
 
 from .agent_sandbox import AgentHandle, AgentSandbox
 from .client import SandboxClient
@@ -108,6 +115,8 @@ __all__ = [
     "Sandbox",
     "SandboxClient",
     "SandboxError",
+    "ForkError",
+    "ForkResult",
     "SandboxInfo",
     "SandboxPaginator",
     "SandboxState",

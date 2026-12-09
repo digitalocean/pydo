@@ -18,7 +18,16 @@ Hand-written; preserved across ``make generate``. The async twin of
 
 import asyncio
 import time
-from typing import Any, AsyncIterator, List, Mapping, Optional, Union, overload
+from typing import (
+    Any,
+    AsyncIterator,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Union,
+    overload,
+)
 
 from pydo.agents.custom_models import SessionStatus
 from pydo.aio.agents.session import AsyncAgentSession
@@ -44,6 +53,8 @@ from pydo.sandbox.errors import (
     UnsupportedError,
 )
 from pydo.sandbox.types import (
+    ForkError,
+    ForkResult,
     SandboxInfo,
     SandboxState,
     create_body,
@@ -68,7 +79,10 @@ def _make_client(token: Optional[str], api_url: Optional[str]) -> Any:
 
     resolved, url = resolve(token, api_url)
     # The Hosted Agents API is on the same origin; agent sessions use it.
-    return Client(resolved, endpoint=url, agents_endpoint=url)
+    client = Client(resolved, endpoint=url, agents_endpoint=url)
+    # Kept so a fork can open its own connection: it must outlive this one.
+    client._sandbox_conn = (resolved, url)  # pylint: disable=protected-access
+    return client
 
 
 def _check_kind(kind: Any, where: str) -> None:
@@ -154,6 +168,7 @@ class Sandbox:
         secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
+        mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox": ...
@@ -187,6 +202,7 @@ class Sandbox:
         secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
+        mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
         name: Optional[str] = None,
@@ -202,10 +218,14 @@ class Sandbox:
         """
         refuse_unknown(unsupported, "Sandbox.create")
         if agent is not None or manifest is not None:
-            if restore_from_snapshot_id is not None or network is not None:
+            if (
+                restore_from_snapshot_id is not None
+                or network is not None
+                or mounts is not None
+            ):
                 raise UnsupportedError(
-                    "Sandbox.create: `restore_from_snapshot_id` and `network` are "
-                    "not supported on an agent sandbox"
+                    "Sandbox.create: `restore_from_snapshot_id`, `network` and "
+                    "`mounts` are not supported on an agent sandbox"
                 )
             return await cls._create_agent(
                 agent, manifest, name, template, size, allow_internet_access, env_vars,
@@ -239,6 +259,7 @@ class Sandbox:
             env_vars,
             restore_from_snapshot_id,
             network,
+            mounts,
         )
         client = _make_client(token, api_url)
         try:
@@ -460,6 +481,74 @@ class Sandbox:
     async def is_running(self) -> bool:
         """True when the sandbox is running right now. Reads the API."""
         return (await self.get_info()).state == _t.RUNNING
+
+    async def rollback(self, snapshot_id: str) -> SandboxInfo:
+        """Restores this sandbox to one of its own ``COMPLETE`` snapshots.
+
+        It keeps its id and is running when this returns. Running commands end
+        and in-flight file transfers are cancelled. A sandbox with a workspace
+        cannot be rolled back.
+        """
+        if not snapshot_id or not str(snapshot_id).strip():
+            raise SandboxError("Sandbox.rollback: `snapshot_id` is required")
+        self.info = to_info(
+            await _call(
+                self._client.sandboxes.post_rollback,
+                self.sandbox_id,
+                {"snapshot_id": snapshot_id},
+            )
+        )
+        return self.info
+
+    async def fork(self, count: int = 1) -> List[ForkResult]:
+        """Starts ``count`` (1 to 4, default 1) new sandboxes from the current state of this one.
+
+        The source must be running or paused. The results come back in order:
+        check each ``error``, because one fork can fail while the others start.
+        Every fork starts from one snapshot that you own: delete it when you no
+        longer need it, it counts against your snapshot quota. A retry creates
+        new forks. Each started fork has its own connection, so it outlives this
+        sandbox's.
+        """
+        if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 4:
+            raise SandboxError(
+                "Sandbox.fork: `count` must be a whole number from 1 to 4"
+            )
+        body = await _call(
+            self._client.sandboxes.post_fork, self.sandbox_id, {"count": count}
+        )
+        conn = getattr(self._client, "_sandbox_conn", None)
+        results: List[ForkResult] = []
+        for entry in (body or {}).get("forks") or []:
+            raw = entry.get("sandbox")
+            if raw and raw.get("sandbox_id"):
+                info = to_info(
+                    {
+                        "sandbox": {
+                            **raw,
+                            "template": self.info.template,
+                            "restored_from_snapshot_id": raw.get("snapshot_id"),
+                        }
+                    }
+                )
+                client = _make_client(*conn) if conn else self._client
+                results.append(
+                    ForkResult(
+                        sandbox=Sandbox(client, info),
+                        snapshot_id=raw.get("snapshot_id"),
+                    )
+                )
+            else:
+                err = entry.get("error") or {}
+                results.append(
+                    ForkResult(
+                        error=ForkError(
+                            err.get("id") or "unknown",
+                            err.get("message") or "the fork did not start",
+                        )
+                    )
+                )
+        return results
 
     async def resume(self) -> SandboxInfo:
         """Resumes a paused sandbox."""

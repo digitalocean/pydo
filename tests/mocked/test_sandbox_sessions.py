@@ -223,7 +223,6 @@ def test_create_without_an_agent_is_the_sandbox_api(rsps):
         "workspace",
         "profile",
         "signals",
-        "mounts",
         "gpu",
         "managed",
     ],
@@ -232,6 +231,12 @@ def test_options_no_api_honors_raise_before_any_request(rsps, option):
     for extra in ({}, {"agent": AGENT}):
         with pytest.raises(UnsupportedError, match=option):
             Sandbox.create(**{option: 1}, **extra, **CONN)
+    assert not rsps.calls
+
+
+def test_mounts_are_for_a_bare_sandbox_only(rsps):
+    with pytest.raises(UnsupportedError, match="mounts"):
+        Sandbox.create(mounts=[{"path": "/workspace/d"}], agent=AGENT, **CONN)
     assert not rsps.calls
 
 
