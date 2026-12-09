@@ -16,6 +16,7 @@ from ._serialization import Deserializer, Serializer
 from .operations import (
     AccountOperations,
     ActionsOperations,
+    ActorLimitsOperations,
     AddonsOperations,
     AgentInferenceOperations,
     AppsOperations,
@@ -26,26 +27,45 @@ from .operations import (
     ByoipPrefixesOperations,
     CdnOperations,
     CertificatesOperations,
+    ConnectionsOperations,
     DatabasesOperations,
     DedicatedInferencesOperations,
     DomainsOperations,
     DropletActionsOperations,
     DropletsOperations,
+    EndpointVersionsOperations,
+    EndpointsOperations,
     FirewallsOperations,
     FunctionsAccessKeyOperations,
     FunctionsOperations,
+    GatewayApprovalsOperations,
+    GatewayCodeOperations,
+    GatewaySessionApprovalsOperations,
+    GatewayToolsOperations,
     GenaiOperations,
+    HarnessOperations,
     ImageActionsOperations,
     ImagesOperations,
     InferenceOperations,
+    InsightsOperations,
     InvoicesOperations,
     KubernetesOperations,
     LoadBalancersOperations,
+    McpServersOperations,
+    MicrovmAccessTokensOperations,
+    MicrovmCheckpointsOperations,
+    MicrovmURLsOperations,
+    MicrovmsOperations,
     MonitoringOperations,
     NfsOperations,
     OneClicksOperations,
+    OrganizationsOperations,
+    OutputViewsOperations,
     PartnerAttachmentsOperations,
+    PrepaymentConfigOperations,
+    PrepaymentStatusOperations,
     ProjectsOperations,
+    ProviderCredentialsOperations,
     RegionsOperations,
     RegistriesOperations,
     RegistryOperations,
@@ -53,18 +73,27 @@ from .operations import (
     ReservedIPsOperations,
     ReservedIPv6ActionsOperations,
     ReservedIPv6Operations,
+    SandboxesOperations,
     SecurityOperations,
+    SessionsOperations,
+    SignalsOperations,
     SizesOperations,
     SnapshotsOperations,
     SpacesKeyOperations,
     SshKeysOperations,
     TagsOperations,
+    ToolbeltsOperations,
+    ToolsOperations,
     UptimeOperations,
+    UsersOperations,
     VectorDatabasesOperations,
     VolumeActionsOperations,
     VolumeSnapshotsOperations,
     VolumesOperations,
     VpcPeeringsOperations,
+    VpcRoutesOperations,
+    VpcSubnetRoutesOperations,
+    VpcSubnetsOperations,
     VpcnatgatewaysOperations,
     VpcsOperations,
 )
@@ -77,6 +106,36 @@ if TYPE_CHECKING:
 class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too-many-instance-attributes
     """GeneratedClient.
 
+    :ivar actor_limits: ActorLimitsOperations operations
+    :vartype actor_limits: pydo.operations.ActorLimitsOperations
+    :ivar provider_credentials: ProviderCredentialsOperations operations
+    :vartype provider_credentials: pydo.operations.ProviderCredentialsOperations
+    :ivar connections: ConnectionsOperations operations
+    :vartype connections: pydo.operations.ConnectionsOperations
+    :ivar mcp_servers: McpServersOperations operations
+    :vartype mcp_servers: pydo.operations.McpServersOperations
+    :ivar output_views: OutputViewsOperations operations
+    :vartype output_views: pydo.operations.OutputViewsOperations
+    :ivar endpoints: EndpointsOperations operations
+    :vartype endpoints: pydo.operations.EndpointsOperations
+    :ivar endpoint_versions: EndpointVersionsOperations operations
+    :vartype endpoint_versions: pydo.operations.EndpointVersionsOperations
+    :ivar sessions: SessionsOperations operations
+    :vartype sessions: pydo.operations.SessionsOperations
+    :ivar toolbelts: ToolbeltsOperations operations
+    :vartype toolbelts: pydo.operations.ToolbeltsOperations
+    :ivar tools: ToolsOperations operations
+    :vartype tools: pydo.operations.ToolsOperations
+    :ivar users: UsersOperations operations
+    :vartype users: pydo.operations.UsersOperations
+    :ivar gateway_tools: GatewayToolsOperations operations
+    :vartype gateway_tools: pydo.operations.GatewayToolsOperations
+    :ivar gateway_code: GatewayCodeOperations operations
+    :vartype gateway_code: pydo.operations.GatewayCodeOperations
+    :ivar gateway_session_approvals: GatewaySessionApprovalsOperations operations
+    :vartype gateway_session_approvals: pydo.operations.GatewaySessionApprovalsOperations
+    :ivar gateway_approvals: GatewayApprovalsOperations operations
+    :vartype gateway_approvals: pydo.operations.GatewayApprovalsOperations
     :ivar one_clicks: OneClicksOperations operations
     :vartype one_clicks: pydo.operations.OneClicksOperations
     :ivar account: AccountOperations operations
@@ -87,6 +146,8 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype actions: pydo.operations.ActionsOperations
     :ivar addons: AddonsOperations operations
     :vartype addons: pydo.operations.AddonsOperations
+    :ivar harness: HarnessOperations operations
+    :vartype harness: pydo.operations.HarnessOperations
     :ivar apps: AppsOperations operations
     :vartype apps: pydo.operations.AppsOperations
     :ivar cdn: CdnOperations operations
@@ -95,6 +156,10 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype certificates: pydo.operations.CertificatesOperations
     :ivar balance: BalanceOperations operations
     :vartype balance: pydo.operations.BalanceOperations
+    :ivar prepayment_config: PrepaymentConfigOperations operations
+    :vartype prepayment_config: pydo.operations.PrepaymentConfigOperations
+    :ivar prepayment_status: PrepaymentStatusOperations operations
+    :vartype prepayment_status: pydo.operations.PrepaymentStatusOperations
     :ivar billing_history: BillingHistoryOperations operations
     :vartype billing_history: pydo.operations.BillingHistoryOperations
     :ivar invoices: InvoicesOperations operations
@@ -123,14 +188,28 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype images: pydo.operations.ImagesOperations
     :ivar image_actions: ImageActionsOperations operations
     :vartype image_actions: pydo.operations.ImageActionsOperations
+    :ivar insights: InsightsOperations operations
+    :vartype insights: pydo.operations.InsightsOperations
+    :ivar signals: SignalsOperations operations
+    :vartype signals: pydo.operations.SignalsOperations
     :ivar kubernetes: KubernetesOperations operations
     :vartype kubernetes: pydo.operations.KubernetesOperations
     :ivar load_balancers: LoadBalancersOperations operations
     :vartype load_balancers: pydo.operations.LoadBalancersOperations
+    :ivar microvms: MicrovmsOperations operations
+    :vartype microvms: pydo.operations.MicrovmsOperations
+    :ivar microvm_checkpoints: MicrovmCheckpointsOperations operations
+    :vartype microvm_checkpoints: pydo.operations.MicrovmCheckpointsOperations
+    :ivar microvm_urls: MicrovmURLsOperations operations
+    :vartype microvm_urls: pydo.operations.MicrovmURLsOperations
+    :ivar microvm_access_tokens: MicrovmAccessTokensOperations operations
+    :vartype microvm_access_tokens: pydo.operations.MicrovmAccessTokensOperations
     :ivar monitoring: MonitoringOperations operations
     :vartype monitoring: pydo.operations.MonitoringOperations
     :ivar nfs: NfsOperations operations
     :vartype nfs: pydo.operations.NfsOperations
+    :ivar organizations: OrganizationsOperations operations
+    :vartype organizations: pydo.operations.OrganizationsOperations
     :ivar partner_attachments: PartnerAttachmentsOperations operations
     :vartype partner_attachments: pydo.operations.PartnerAttachmentsOperations
     :ivar projects: ProjectsOperations operations
@@ -151,6 +230,8 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype reserved_ipv6_actions: pydo.operations.ReservedIPv6ActionsOperations
     :ivar byoip_prefixes: ByoipPrefixesOperations operations
     :vartype byoip_prefixes: pydo.operations.ByoipPrefixesOperations
+    :ivar sandboxes: SandboxesOperations operations
+    :vartype sandboxes: pydo.operations.SandboxesOperations
     :ivar security: SecurityOperations operations
     :vartype security: pydo.operations.SecurityOperations
     :ivar sizes: SizesOperations operations
@@ -171,6 +252,12 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype volume_snapshots: pydo.operations.VolumeSnapshotsOperations
     :ivar vpcs: VpcsOperations operations
     :vartype vpcs: pydo.operations.VpcsOperations
+    :ivar vpc_routes: VpcRoutesOperations operations
+    :vartype vpc_routes: pydo.operations.VpcRoutesOperations
+    :ivar vpc_subnets: VpcSubnetsOperations operations
+    :vartype vpc_subnets: pydo.operations.VpcSubnetsOperations
+    :ivar vpc_subnet_routes: VpcSubnetRoutesOperations operations
+    :vartype vpc_subnet_routes: pydo.operations.VpcSubnetRoutesOperations
     :ivar vpc_peerings: VpcPeeringsOperations operations
     :vartype vpc_peerings: pydo.operations.VpcPeeringsOperations
     :ivar vpcnatgateways: VpcnatgatewaysOperations operations
@@ -225,6 +312,51 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
         self._serialize = Serializer()
         self._deserialize = Deserializer()
         self._serialize.client_side_validation = False
+        self.actor_limits = ActorLimitsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.provider_credentials = ProviderCredentialsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.connections = ConnectionsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.mcp_servers = McpServersOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.output_views = OutputViewsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.endpoints = EndpointsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.endpoint_versions = EndpointVersionsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.sessions = SessionsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.toolbelts = ToolbeltsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.tools = ToolsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.users = UsersOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.gateway_tools = GatewayToolsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.gateway_code = GatewayCodeOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.gateway_session_approvals = GatewaySessionApprovalsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.gateway_approvals = GatewayApprovalsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
         self.one_clicks = OneClicksOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
@@ -240,6 +372,9 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
         self.addons = AddonsOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
+        self.harness = HarnessOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
         self.apps = AppsOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
@@ -250,6 +385,12 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
             self._client, self._config, self._serialize, self._deserialize
         )
         self.balance = BalanceOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.prepayment_config = PrepaymentConfigOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.prepayment_status = PrepaymentStatusOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.billing_history = BillingHistoryOperations(
@@ -294,16 +435,37 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
         self.image_actions = ImageActionsOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
+        self.insights = InsightsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.signals = SignalsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
         self.kubernetes = KubernetesOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.load_balancers = LoadBalancersOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
+        self.microvms = MicrovmsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.microvm_checkpoints = MicrovmCheckpointsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.microvm_urls = MicrovmURLsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.microvm_access_tokens = MicrovmAccessTokensOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
         self.monitoring = MonitoringOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.nfs = NfsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.organizations = OrganizationsOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.partner_attachments = PartnerAttachmentsOperations(
@@ -336,6 +498,9 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
         self.byoip_prefixes = ByoipPrefixesOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
+        self.sandboxes = SandboxesOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
         self.security = SecurityOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
@@ -364,6 +529,15 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
             self._client, self._config, self._serialize, self._deserialize
         )
         self.vpcs = VpcsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.vpc_routes = VpcRoutesOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.vpc_subnets = VpcSubnetsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.vpc_subnet_routes = VpcSubnetRoutesOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.vpc_peerings = VpcPeeringsOperations(

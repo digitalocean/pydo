@@ -99,6 +99,50 @@ if _HAS_AGENT_INFERENCE:
 
 
 # ---------------------------------------------------------------------------
+# Insights PromQL form posts (async)
+# ---------------------------------------------------------------------------
+
+try:
+    from ._operations import InsightsOperations as _GeneratedInsightsOperations
+
+    _HAS_INSIGHTS = True
+except ImportError:
+    _HAS_INSIGHTS = False
+
+if _HAS_INSIGHTS:
+    from pydo.custom_insights_prom import AsyncPromFormMixin
+
+    class InsightsOperations(  # pylint: disable=too-few-public-methods
+        AsyncPromFormMixin, _GeneratedInsightsOperations
+    ):
+        """Async Insights operations, including form-urlencoded PromQL posts."""
+
+
+# ---------------------------------------------------------------------------
+# Signals path id alias
+# ---------------------------------------------------------------------------
+
+try:
+    from ._operations import SignalsOperations as _GeneratedSignalsOperations
+
+    _HAS_SIGNALS = True
+except ImportError:
+    _HAS_SIGNALS = False
+
+if _HAS_SIGNALS:
+    from pydo.custom_signals import with_agent_id_alias
+
+    class SignalsOperations(_GeneratedSignalsOperations):
+        """Async Signals operations. ``agent_id`` aliases ``environment_id``."""
+
+        get_consent = with_agent_id_alias(_GeneratedSignalsOperations.get_consent)
+        update_consent = with_agent_id_alias(_GeneratedSignalsOperations.update_consent)
+        list_agent_sessions = with_agent_id_alias(
+            _GeneratedSignalsOperations.list_agent_sessions
+        )
+
+
+# ---------------------------------------------------------------------------
 # Exports
 # ---------------------------------------------------------------------------
 
@@ -107,6 +151,10 @@ if _HAS_INFERENCE:
     __all__.append("InferenceOperations")
 if _HAS_AGENT_INFERENCE:
     __all__.append("AgentInferenceOperations")
+if _HAS_INSIGHTS:
+    __all__.append("InsightsOperations")
+if _HAS_SIGNALS:
+    __all__.append("SignalsOperations")
 
 
 def patch_sdk():
