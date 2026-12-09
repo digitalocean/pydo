@@ -818,33 +818,46 @@ from ...operations._operations import (
     build_sandboxes_create_request,
     build_sandboxes_create_snapshot_request,
     build_sandboxes_create_template_request,
+    build_sandboxes_create_workspace_request,
     build_sandboxes_delete_request,
     build_sandboxes_delete_snapshot_request,
     build_sandboxes_delete_template_request,
+    build_sandboxes_delete_workspace_request,
     build_sandboxes_get_commands_stream_request,
     build_sandboxes_get_file_info_request,
     build_sandboxes_get_files_download_request,
     build_sandboxes_get_files_exists_request,
+    build_sandboxes_get_files_upload_request,
+    build_sandboxes_get_ingress_request,
     build_sandboxes_get_request,
     build_sandboxes_get_snapshot_request,
     build_sandboxes_get_template_build_request,
     build_sandboxes_get_template_request,
+    build_sandboxes_get_workspace_request,
     build_sandboxes_list_commands_request,
     build_sandboxes_list_files_request,
     build_sandboxes_list_request,
     build_sandboxes_list_snapshots_request,
     build_sandboxes_list_template_builds_request,
     build_sandboxes_list_templates_request,
+    build_sandboxes_list_workspaces_request,
     build_sandboxes_post_commands_signal_request,
     build_sandboxes_post_commands_stdin_request,
     build_sandboxes_post_exec_resize_request,
     build_sandboxes_post_exec_stdin_request,
+    build_sandboxes_post_files_download_cancel_request,
+    build_sandboxes_post_files_download_request,
     build_sandboxes_post_files_make_directory_request,
     build_sandboxes_post_files_move_request,
     build_sandboxes_post_files_remove_request,
+    build_sandboxes_post_files_upload_cancel_request,
+    build_sandboxes_post_files_upload_commit_request,
+    build_sandboxes_post_files_upload_part_upload_urls_request,
     build_sandboxes_post_files_upload_request,
+    build_sandboxes_post_fork_request,
     build_sandboxes_post_pause_request,
     build_sandboxes_post_resume_request,
+    build_sandboxes_post_rollback_request,
     build_sandboxes_update_template_request,
     build_security_create_scan_request,
     build_security_create_scan_rule_request,
@@ -31042,7 +31055,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -31098,7 +31113,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -31128,12 +31145,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional.
@@ -31800,7 +31816,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -31856,7 +31874,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -31886,12 +31906,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional.
@@ -32461,7 +32480,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -32515,7 +32535,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -32543,11 +32565,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -32985,7 +33007,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -33039,7 +33062,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -33067,11 +33092,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -33529,7 +33554,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -33583,7 +33609,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -33611,11 +33639,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -34718,7 +34746,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -34772,7 +34801,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -34800,11 +34831,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -35139,12 +35170,40 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         Each request makes one of two kinds of update, and the two can't be combined:
 
 
-        * **Session preferences**\\ : set ``resume_on_topoff``. Applied immediately; returns ``200``.
+        * **Session preferences**\\ : set ``name``\\ , ``keep_warm``\\ , or ``resume_on_topoff``\\ , in
+        any combination.
+          Applied immediately; returns ``200``.
         * **Session settings**\\ : set ``manifest_yaml`` to a partial manifest that holds only the
         sections
           to change. Applied in the background; returns ``202``.
 
         An empty body (\\ ``{}``\\ ) returns ``400``.
+
+        Renaming a session
+        ^^^^^^^^^^^^^^^^^^
+
+        ``name`` renames the session. The name must be unique among your team's live sessions, and the
+        rename takes effect at once: ``GET /v2/harness-runtime/sessions?name=`` finds the session under
+        the new name only, and the old name is free for another session. Everything else keeps the name
+        the session was created with: the agent config, the billing records of the session, and the
+        ``X-Session-Name`` header the sandbox sends on outbound requests.
+
+        Keeping a session warm
+        ^^^^^^^^^^^^^^^^^^^^^^
+
+        ``keep_warm`` turns the session's exemption from idle auto-pause on or off, whatever the
+        manifest
+        or the agent set when the session was created. Setting it to ``false`` starts a full idle
+        timeout
+        from the time of the request, so the session pauses after that much inactivity. Setting it to
+        ``true`` stops the next auto-pause, but it doesn't resume a session that is already paused (use
+        ``POST /v2/harness-runtime/sessions/{session_id}/resume``\\ ) and doesn't stop a pause that is
+        already running. A session with ``idle_timeout_seconds`` set can't be made warm (\\ ``409``\\
+        ), the same
+        as at creation. A fork of the session inherits the current value.
+
+        Renaming a session and changing ``keep_warm`` must be enabled for your team (\\ ``403``
+        otherwise).
 
         Updatable session settings
         ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -35512,7 +35571,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         :param session_id: The session UUID. Required.
         :type session_id: str
-        :param body: Set either ``resume_on_topoff`` or ``manifest_yaml``\\ , not both. Required.
+        :param body: Set the session preferences (\\ ``name``\\ , ``keep_warm``\\ ,
+         ``resume_on_topoff``\\ ) or ``manifest_yaml``\\ , not both. Required.
         :type body: JSON
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
@@ -35526,6 +35586,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+                    "keep_warm": bool,  # Optional. Whether the session is exempt from idle
+                      auto-pause, replacing the value set when the session was created. Setting it to
+                      ``true`` doesn't resume a paused session and doesn't stop a pause that is already
+                      running; setting it to ``false`` starts a full idle timeout from the time of the
+                      request, and a running agent turn still defers the pause. Returns ``409`` when
+                      the session has ``idle_timeout_seconds`` set. A fork of the session inherits the
+                      current value. Changing ``keep_warm`` must be enabled for your team ("" ``403``
+                      otherwise). Can't be combined with ``manifest_yaml``.
                     "manifest_yaml": "str",  # Optional. A partial agent manifest, as a YAML
                       string, that holds only the sections to change. Can't be combined with
                       ``resume_on_topoff``. Requires session settings updates to be enabled for your
@@ -35666,6 +35734,16 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                       new-token-value        url: https://example.atlassian.net/rest/api/3    egress:
                       allow_hosts:        - api.github.com        - example.atlassian.net
                       allow_ips:        - 203.0.113.10.
+                    "name": "str",  # Optional. A new name for the session. Use 1 to 64 letters,
+                      digits, ``-``"" , ``.``"" , and ``_``"" , starting and ending with a letter or a
+                      digit, and not in the form of a UUID ("" ``400`` otherwise). The name must be
+                      unique among your team's live sessions ("" ``409`` otherwise), and it can't be
+                      emptied. You can rename a session in any state except destroyed, failed, or being
+                      destroyed. The new name takes effect at once, so ``GET
+                      /v2/harness-runtime/sessions?name=`` finds the session under the new name only.
+                      The agent config the session was created from keeps its own name. Renaming must
+                      be enabled for your team ("" ``403`` otherwise). Can't be combined with
+                      ``manifest_yaml``.
                     "resume_on_topoff": bool  # Optional. Whether this session resumes
                       automatically after it is paused for low balance and your team's prepaid balance
                       is topped up. Applies to this session only. Can't be combined with
@@ -35837,7 +35915,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -35891,7 +35970,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -35919,11 +36000,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -36153,12 +36234,40 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         Each request makes one of two kinds of update, and the two can't be combined:
 
 
-        * **Session preferences**\\ : set ``resume_on_topoff``. Applied immediately; returns ``200``.
+        * **Session preferences**\\ : set ``name``\\ , ``keep_warm``\\ , or ``resume_on_topoff``\\ , in
+        any combination.
+          Applied immediately; returns ``200``.
         * **Session settings**\\ : set ``manifest_yaml`` to a partial manifest that holds only the
         sections
           to change. Applied in the background; returns ``202``.
 
         An empty body (\\ ``{}``\\ ) returns ``400``.
+
+        Renaming a session
+        ^^^^^^^^^^^^^^^^^^
+
+        ``name`` renames the session. The name must be unique among your team's live sessions, and the
+        rename takes effect at once: ``GET /v2/harness-runtime/sessions?name=`` finds the session under
+        the new name only, and the old name is free for another session. Everything else keeps the name
+        the session was created with: the agent config, the billing records of the session, and the
+        ``X-Session-Name`` header the sandbox sends on outbound requests.
+
+        Keeping a session warm
+        ^^^^^^^^^^^^^^^^^^^^^^
+
+        ``keep_warm`` turns the session's exemption from idle auto-pause on or off, whatever the
+        manifest
+        or the agent set when the session was created. Setting it to ``false`` starts a full idle
+        timeout
+        from the time of the request, so the session pauses after that much inactivity. Setting it to
+        ``true`` stops the next auto-pause, but it doesn't resume a session that is already paused (use
+        ``POST /v2/harness-runtime/sessions/{session_id}/resume``\\ ) and doesn't stop a pause that is
+        already running. A session with ``idle_timeout_seconds`` set can't be made warm (\\ ``409``\\
+        ), the same
+        as at creation. A fork of the session inherits the current value.
+
+        Renaming a session and changing ``keep_warm`` must be enabled for your team (\\ ``403``
+        otherwise).
 
         Updatable session settings
         ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -36526,7 +36635,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         :param session_id: The session UUID. Required.
         :type session_id: str
-        :param body: Set either ``resume_on_topoff`` or ``manifest_yaml``\\ , not both. Required.
+        :param body: Set the session preferences (\\ ``name``\\ , ``keep_warm``\\ ,
+         ``resume_on_topoff``\\ ) or ``manifest_yaml``\\ , not both. Required.
         :type body: IO[bytes]
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
@@ -36703,7 +36813,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -36757,7 +36868,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -36785,11 +36898,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -37014,12 +37127,40 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         Each request makes one of two kinds of update, and the two can't be combined:
 
 
-        * **Session preferences**\\ : set ``resume_on_topoff``. Applied immediately; returns ``200``.
+        * **Session preferences**\\ : set ``name``\\ , ``keep_warm``\\ , or ``resume_on_topoff``\\ , in
+        any combination.
+          Applied immediately; returns ``200``.
         * **Session settings**\\ : set ``manifest_yaml`` to a partial manifest that holds only the
         sections
           to change. Applied in the background; returns ``202``.
 
         An empty body (\\ ``{}``\\ ) returns ``400``.
+
+        Renaming a session
+        ^^^^^^^^^^^^^^^^^^
+
+        ``name`` renames the session. The name must be unique among your team's live sessions, and the
+        rename takes effect at once: ``GET /v2/harness-runtime/sessions?name=`` finds the session under
+        the new name only, and the old name is free for another session. Everything else keeps the name
+        the session was created with: the agent config, the billing records of the session, and the
+        ``X-Session-Name`` header the sandbox sends on outbound requests.
+
+        Keeping a session warm
+        ^^^^^^^^^^^^^^^^^^^^^^
+
+        ``keep_warm`` turns the session's exemption from idle auto-pause on or off, whatever the
+        manifest
+        or the agent set when the session was created. Setting it to ``false`` starts a full idle
+        timeout
+        from the time of the request, so the session pauses after that much inactivity. Setting it to
+        ``true`` stops the next auto-pause, but it doesn't resume a session that is already paused (use
+        ``POST /v2/harness-runtime/sessions/{session_id}/resume``\\ ) and doesn't stop a pause that is
+        already running. A session with ``idle_timeout_seconds`` set can't be made warm (\\ ``409``\\
+        ), the same
+        as at creation. A fork of the session inherits the current value.
+
+        Renaming a session and changing ``keep_warm`` must be enabled for your team (\\ ``403``
+        otherwise).
 
         Updatable session settings
         ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -37387,8 +37528,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
         :param session_id: The session UUID. Required.
         :type session_id: str
-        :param body: Set either ``resume_on_topoff`` or ``manifest_yaml``\\ , not both. Is either a
-         JSON type or a IO[bytes] type. Required.
+        :param body: Set the session preferences (\\ ``name``\\ , ``keep_warm``\\ ,
+         ``resume_on_topoff``\\ ) or ``manifest_yaml``\\ , not both. Is either a JSON type or a
+         IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
         :return: JSON object
         :rtype: JSON
@@ -37399,6 +37541,14 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+                    "keep_warm": bool,  # Optional. Whether the session is exempt from idle
+                      auto-pause, replacing the value set when the session was created. Setting it to
+                      ``true`` doesn't resume a paused session and doesn't stop a pause that is already
+                      running; setting it to ``false`` starts a full idle timeout from the time of the
+                      request, and a running agent turn still defers the pause. Returns ``409`` when
+                      the session has ``idle_timeout_seconds`` set. A fork of the session inherits the
+                      current value. Changing ``keep_warm`` must be enabled for your team ("" ``403``
+                      otherwise). Can't be combined with ``manifest_yaml``.
                     "manifest_yaml": "str",  # Optional. A partial agent manifest, as a YAML
                       string, that holds only the sections to change. Can't be combined with
                       ``resume_on_topoff``. Requires session settings updates to be enabled for your
@@ -37539,6 +37689,16 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                       new-token-value        url: https://example.atlassian.net/rest/api/3    egress:
                       allow_hosts:        - api.github.com        - example.atlassian.net
                       allow_ips:        - 203.0.113.10.
+                    "name": "str",  # Optional. A new name for the session. Use 1 to 64 letters,
+                      digits, ``-``"" , ``.``"" , and ``_``"" , starting and ending with a letter or a
+                      digit, and not in the form of a UUID ("" ``400`` otherwise). The name must be
+                      unique among your team's live sessions ("" ``409`` otherwise), and it can't be
+                      emptied. You can rename a session in any state except destroyed, failed, or being
+                      destroyed. The new name takes effect at once, so ``GET
+                      /v2/harness-runtime/sessions?name=`` finds the session under the new name only.
+                      The agent config the session was created from keeps its own name. Renaming must
+                      be enabled for your team ("" ``403`` otherwise). Can't be combined with
+                      ``manifest_yaml``.
                     "resume_on_topoff": bool  # Optional. Whether this session resumes
                       automatically after it is paused for low balance and your team's prepaid balance
                       is topped up. Applies to this session only. Can't be combined with
@@ -37710,7 +37870,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -37764,7 +37925,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -37792,11 +37955,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -39547,7 +39710,8 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           deployment-wide default.
                         "keep_warm": bool,  # Optional. Session is exempt from idle
                           auto-pause (manifest keep_warm, or the agent-kind default: hermes sessions
-                          keep warm). It still accepts a manual pause. Omitted when false.
+                          keep warm). It still accepts a manual pause. Can be turned on or off later
+                          with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted when false.
                         "last_event_at": "2020-02-20 00:00:00",  # Optional. Timestamp of the
                           most recent event in this session's canonical stream. Drives the inactivity
                           policy that pauses idle sessions.
@@ -39601,7 +39765,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                           (doctl / Console resolve it to the id via the ListSessions ?name= filter; the
                           {session_id} path stays UUID-only). Supplied via the environment-spec
                           metadata.name, or auto-generated
-                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                          ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                          changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                          which the old name no longer resolves.
                         "openai_environment_id": "str",  # Optional. OpenAI Agents API
                           environment id (env_"u2026), captured from the resolved CODEX_ENVIRONMENT_ID
                           guest env value. Populated only for AGENT_KIND_OPENAI_CODEX sessions.
@@ -39629,11 +39795,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                         "resume_on_topoff": bool,  # Optional. Session consents to being
                           resumed automatically when the team's prepayment balance is restored after a
                           low-balance pause. Defaults to false at create time; may be toggled later via
-                          PATCH /v2/harness-runtime/sessions/{session_id} (resume_on_topoff only). Only
-                          a session paused with reason low_balance whose latest run did not complete is
-                          ever resumed automatically - a session the customer paused themselves, or one
-                          that idled out, stays paused regardless. Not an environment-spec field, and
-                          forks do not inherit it. Omitted when false.
+                          PATCH /v2/harness-runtime/sessions/{session_id}. Only a session paused with
+                          reason low_balance whose latest run did not complete is ever resumed
+                          automatically - a session the customer paused themselves, or one that idled
+                          out, stays paused regardless. Not an environment-spec field, and forks do not
+                          inherit it. Omitted when false.
                         "sandbox_id": "str",  # Optional. Sandbox identity for support /
                           debugging. Informational; omitted until a sandbox is allocated.
                         "session_id": "str",  # Optional. Session is the user-facing record
@@ -40210,7 +40376,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -40266,7 +40434,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -40296,12 +40466,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional. The created child sessions,
@@ -40724,7 +40893,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -40780,7 +40951,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -40810,12 +40983,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional. The created child sessions,
@@ -41243,7 +41415,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               the deployment-wide default.
                             "keep_warm": bool,  # Optional. Session is exempt from idle
                               auto-pause (manifest keep_warm, or the agent-kind default: hermes
-                              sessions keep warm). It still accepts a manual pause. Omitted when false.
+                              sessions keep warm). It still accepts a manual pause. Can be turned on or
+                              off later with PATCH /v2/harness-runtime/sessions/{session_id}. Omitted
+                              when false.
                             "last_event_at": "2020-02-20 00:00:00",  # Optional.
                               Timestamp of the most recent event in this session's canonical stream.
                               Drives the inactivity policy that pauses idle sessions.
@@ -41299,7 +41473,9 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                               session_id by clients (doctl / Console resolve it to the id via the
                               ListSessions ?name= filter; the {session_id} path stays UUID-only).
                               Supplied via the environment-spec metadata.name, or auto-generated
-                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted.
+                              ("session-:code:`<agent-type>`-:code:`<date-time>`") when omitted. Can be
+                              changed later with PATCH /v2/harness-runtime/sessions/{session_id}, after
+                              which the old name no longer resolves.
                             "openai_environment_id": "str",  # Optional. OpenAI Agents
                               API environment id (env_"u2026), captured from the resolved
                               CODEX_ENVIRONMENT_ID guest env value. Populated only for
@@ -41329,12 +41505,11 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                             "resume_on_topoff": bool,  # Optional. Session consents to
                               being resumed automatically when the team's prepayment balance is
                               restored after a low-balance pause. Defaults to false at create time; may
-                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}
-                              (resume_on_topoff only). Only a session paused with reason low_balance
-                              whose latest run did not complete is ever resumed automatically - a
-                              session the customer paused themselves, or one that idled out, stays
-                              paused regardless. Not an environment-spec field, and forks do not
-                              inherit it. Omitted when false.
+                              be toggled later via PATCH /v2/harness-runtime/sessions/{session_id}.
+                              Only a session paused with reason low_balance whose latest run did not
+                              complete is ever resumed automatically - a session the customer paused
+                              themselves, or one that idled out, stays paused regardless. Not an
+                              environment-spec field, and forks do not inherit it. Omitted when false.
                             "sandbox_id": "str",  # Optional. Sandbox identity for
                               support / debugging. Informational; omitted until a sandbox is allocated.
                             "session_id": "str",  # Optional. The created child sessions,
@@ -50999,6 +51174,20 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         * custom: ``X-DigitalOcean-Signature: t=<unix>,v1=<hex>`` (HMAC-SHA256 of ``{unix}.{raw
         body}``\\ ;
           ``do-signature`` is also accepted as a transitional alias)
+
+        A custom delivery signed more than 3 minutes before it arrives is refused with 401, so sign
+        each
+        request when you send it and keep the sender's clock in sync. A custom sender sends no delivery
+        id, so
+        the platform identifies a delivery by its body: a delivery with the same body as an earlier
+        delivery to
+        the trigger returns the original execution_id and does not run again, for as long as the
+        earlier
+        delivery is retained. This covers a replay within the 3-minute window and a retry that is
+        signed again.
+        It also applies when the first run failed: resending the same body does not retry it. To make
+        two
+        deliveries with the same content each run, include a unique ID in the payload.
 
         On success (including a provider retry that dedupes to an existing firing) it returns 202 with
         the
@@ -160477,6 +160666,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                     "status": "str",  # Optional. A string representing the current status of the
                       database cluster. Known values are: "creating", "online", "resizing",
                       "migrating", and "forking".
+                    "storage_autoscale": {
+                        "enabled": bool,  # Whether storage autoscaling is enabled for the
+                          cluster. Required.
+                        "increment_gib": 0,  # Optional. The amount of additional storage to
+                          add (in GiB) when autoscaling is triggered.
+                        "threshold_percent": 0  # Optional. The storage usage threshold
+                          percentage that triggers autoscaling. When storage usage exceeds this
+                          percentage, additional storage will be added automatically.
+                    },
                     "storage_size_mib": 0,  # Optional. Additional storage added to the cluster,
                       in MiB. If null, no additional storage is added to the cluster, beyond what is
                       provided as a base amount from the 'size' and any previously added additional
@@ -161530,6 +161728,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                     "status": "str",  # Optional. A string representing the current status of the
                       database cluster. Known values are: "creating", "online", "resizing",
                       "migrating", and "forking".
+                    "storage_autoscale": {
+                        "enabled": bool,  # Whether storage autoscaling is enabled for the
+                          cluster. Required.
+                        "increment_gib": 0,  # Optional. The amount of additional storage to
+                          add (in GiB) when autoscaling is triggered.
+                        "threshold_percent": 0  # Optional. The storage usage threshold
+                          percentage that triggers autoscaling. When storage usage exceeds this
+                          percentage, additional storage will be added automatically.
+                    },
                     "storage_size_mib": 0,  # Optional. Additional storage added to the cluster,
                       in MiB. If null, no additional storage is added to the cluster, beyond what is
                       provided as a base amount from the 'size' and any previously added additional
@@ -172057,16 +172264,14 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
                 # response body for status code(s): 200
                 response == {
-                    "autoscale": {
-                        "storage": {
-                            "enabled": bool,  # Whether storage autoscaling is enabled
-                              for the cluster. Required.
-                            "increment_gib": 0,  # Optional. The amount of additional
-                              storage to add (in GiB) when autoscaling is triggered.
-                            "threshold_percent": 0  # Optional. The storage usage
-                              threshold percentage that triggers autoscaling. When storage usage
-                              exceeds this percentage, additional storage will be added automatically.
-                        }
+                    "storage": {
+                        "enabled": bool,  # Whether storage autoscaling is enabled for the
+                          cluster. Required.
+                        "increment_gib": 0,  # Optional. The amount of additional storage to
+                          add (in GiB) when autoscaling is triggered.
+                        "threshold_percent": 0  # Optional. The storage usage threshold
+                          percentage that triggers autoscaling. When storage usage exceeds this
+                          percentage, additional storage will be added automatically.
                     }
                 }
                 # response body for status code(s): 404
@@ -214629,6 +214834,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                     "size": "str",  # Optional. The slug
                                       identifier for the type of Droplet used as workers in the node
                                       pool.
+                                    "spot_reclaimed_at": "2020-02-20 00:00:00",
+                                      # Optional. A time value given in ISO8601 combined date and time
+                                      format that indicates the earliest time the spot node pool may be
+                                      reclaimed. The pool is guaranteed not to be reclaimed before this
+                                      time; reclaim may occur at or after it. Included only when the
+                                      node pool is being reclaimed.
                                     "tags": [
                                         "str"  # Optional. An array
                                           containing the tags applied to the node pool. All node pools
@@ -214759,6 +214970,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                   UTC of the maintenance window policy in 24-hour clock format / HH:MM
                                   notation (e.g., ``15:00``"" ).
                             },
+                            "max_pods_per_node": 110,  # Optional. Default value is 110.
+                              The maximum number of pods that can run on each worker node in the
+                              cluster. When omitted on create, the default value is 110. This can only
+                              be set at creation time. Supported on Kubernetes 1.34.12-do.3 and later,
+                              1.35.9-do.3 and later, 1.36.5-do.3 and later, and 1.37.0-do.3 and later.
+                              Known values are: 110, 220, and 450.
                             "nfs_csi_plugin": {
                                 "enabled": bool  # Optional. Indicates whether the
                                   NFS CSI plugin is enabled.
@@ -214987,6 +215204,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                             ],
                             "size": "str",  # Optional. The slug identifier for the type
                               of Droplet used as workers in the node pool.
+                            "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A
+                              time value given in ISO8601 combined date and time format that indicates
+                              the earliest time the spot node pool may be reclaimed. The pool is
+                              guaranteed not to be reclaimed before this time; reclaim may occur at or
+                              after it. Included only when the node pool is being reclaimed.
                             "tags": [
                                 "str"  # Optional. An array containing the tags
                                   applied to the node pool. All node pools are automatically tagged
@@ -215112,6 +215334,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                           maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                           ``15:00``"" ).
                     },
+                    "max_pods_per_node": 110,  # Optional. Default value is 110. The maximum
+                      number of pods that can run on each worker node in the cluster. When omitted on
+                      create, the default value is 110. This can only be set at creation time.
+                      Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                      1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220, and
+                      450.
                     "nfs_csi_plugin": {
                         "enabled": bool  # Optional. Indicates whether the NFS CSI plugin is
                           enabled.
@@ -215241,6 +215469,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -215372,6 +215606,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -215534,6 +215774,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -215665,6 +215911,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -215818,6 +216070,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                             ],
                             "size": "str",  # Optional. The slug identifier for the type
                               of Droplet used as workers in the node pool.
+                            "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A
+                              time value given in ISO8601 combined date and time format that indicates
+                              the earliest time the spot node pool may be reclaimed. The pool is
+                              guaranteed not to be reclaimed before this time; reclaim may occur at or
+                              after it. Included only when the node pool is being reclaimed.
                             "tags": [
                                 "str"  # Optional. An array containing the tags
                                   applied to the node pool. All node pools are automatically tagged
@@ -215943,6 +216200,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                           maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                           ``15:00``"" ).
                     },
+                    "max_pods_per_node": 110,  # Optional. Default value is 110. The maximum
+                      number of pods that can run on each worker node in the cluster. When omitted on
+                      create, the default value is 110. This can only be set at creation time.
+                      Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                      1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220, and
+                      450.
                     "nfs_csi_plugin": {
                         "enabled": bool  # Optional. Indicates whether the NFS CSI plugin is
                           enabled.
@@ -216072,6 +216335,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -216203,6 +216472,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -216426,6 +216701,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -216552,6 +216833,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -216923,6 +217210,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -217054,6 +217347,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -217228,6 +217527,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -217359,6 +217664,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -217644,6 +217955,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -217775,6 +218092,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -219287,6 +219610,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                             ],
                             "size": "str",  # Optional. The slug identifier for the type
                               of Droplet used as workers in the node pool.
+                            "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A
+                              time value given in ISO8601 combined date and time format that indicates
+                              the earliest time the spot node pool may be reclaimed. The pool is
+                              guaranteed not to be reclaimed before this time; reclaim may occur at or
+                              after it. Included only when the node pool is being reclaimed.
                             "tags": [
                                 "str"  # Optional. An array containing the tags
                                   applied to the node pool. All node pools are automatically tagged
@@ -219481,6 +219809,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                     ],
                     "size": "str",  # Optional. The slug identifier for the type of Droplet used
                       as workers in the node pool.
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -219555,6 +219888,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -219672,6 +220010,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -219779,6 +220122,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                     ],
                     "size": "str",  # Optional. The slug identifier for the type of Droplet used
                       as workers in the node pool.
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -219853,6 +220201,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -220053,6 +220406,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -220244,6 +220602,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               node was last updated.
                         }
                     ],
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -220318,6 +220681,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -220440,6 +220808,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -220548,6 +220921,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               node was last updated.
                         }
                     ],
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -220622,6 +221000,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -226479,11 +226862,20 @@ class MicrovmsOperations:
                                   checkpoint to create the MicroVM from. The new MicroVM inherits the
                                   checkpoint's region, size, container image, and environment
                                   variables.
-                                "oci_ref": "str"  # Optional. A reference to a
+                                "oci_ref": "str",  # Optional. A reference to a
                                   ``linux/amd64`` container image in the form
                                   ``registry/repository:tag``. The image can be public, such as an
                                   image on Docker Hub, or private in your team's DigitalOcean Container
-                                  Registry.
+                                  Registry. A private image in any other registry needs
+                                  ``registry_credential``.
+                                "registry_credential": {
+                                    "password": "str",  # The registry password
+                                      or token. A short-lived token must be valid when the create runs.
+                                      For Amazon ECR, use the output of ``aws ecr get-login-password``.
+                                      Required.
+                                    "username": "str"  # The registry user name.
+                                      For Amazon ECR this is ``AWS``. Required.
+                                }
                             },
                             "state": "str",  # Optional. The MicroVM's current state.
                               Known values are: "creating", "running", "pausing", "paused", "resuming",
@@ -226589,7 +226981,9 @@ class MicrovmsOperations:
 
         ``name`` and ``source`` are required. Set ``source.oci_ref`` to create the MicroVM from a
         ``linux/amd64`` container image, or ``source.checkpoint_id`` to create it from a checkpoint.
-        With ``oci_ref``\\ , ``region`` and ``size`` are also required.
+        With ``oci_ref``\\ , ``region`` and ``size`` are also required. For a private image in a
+        registry other than DigitalOcean Container Registry, also set
+        ``source.registry_credential``.
 
         A MicroVM created from an image is returned with ``state`` set to ``creating``. Poll
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
@@ -226617,10 +227011,18 @@ class MicrovmsOperations:
                         "checkpoint_id": "str",  # Optional. The ID of a checkpoint to create
                           the MicroVM from. The new MicroVM inherits the checkpoint's region, size,
                           container image, and environment variables.
-                        "oci_ref": "str"  # Optional. A reference to a ``linux/amd64``
+                        "oci_ref": "str",  # Optional. A reference to a ``linux/amd64``
                           container image in the form ``registry/repository:tag``. The image can be
                           public, such as an image on Docker Hub, or private in your team's
-                          DigitalOcean Container Registry.
+                          DigitalOcean Container Registry. A private image in any other registry needs
+                          ``registry_credential``.
+                        "registry_credential": {
+                            "password": "str",  # The registry password or token. A
+                              short-lived token must be valid when the create runs. For Amazon ECR, use
+                              the output of ``aws ecr get-login-password``. Required.
+                            "username": "str"  # The registry user name. For Amazon ECR
+                              this is ``AWS``. Required.
+                        }
                     },
                     "auto_pause": {
                         "enabled": bool,  # Optional. Whether auto-pause is on. Always
@@ -226633,6 +227035,11 @@ class MicrovmsOperations:
                     "auto_resume": True,  # Optional. Default value is True. Whether an HTTP
                       request, command, or console session resumes the MicroVM when it is paused. Set
                       to ``false`` to require a manual resume.
+                    "command": [
+                        "str"  # Optional. Replaces the container image's ``CMD``"" , the
+                          arguments passed to the entrypoint. Set it alone to keep the image's
+                          ``ENTRYPOINT``. Follows the same rules and limits as ``entrypoint``.
+                    ],
                     "egress_policy": {
                         "credentials": [
                             {
@@ -226663,6 +227070,15 @@ class MicrovmsOperations:
                             }
                         ]
                     },
+                    "entrypoint": [
+                        "str"  # Optional. Replaces the container image's ``ENTRYPOINT``.
+                          Only valid with ``source.oci_ref`` and fixed at create. Rejected with
+                          ``source.checkpoint_id``"" , because a restored MicroVM keeps its origin's
+                          entrypoint. Setting ``entrypoint`` without ``command`` also drops the image's
+                          ``CMD``"" , as with ``docker run --entrypoint``. Up to 128 non-empty
+                          elements, each up to 4096 bytes and 64 KiB in total. Not returned in
+                          responses. Do not put secrets here; use ``environment`` instead.
+                    ],
                     "environment": {
                         "str": "str"  # Optional. Environment variables passed into the
                           MicroVM at boot, as key and value pairs. Not returned in responses.
@@ -226781,10 +227197,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -226830,7 +227254,9 @@ class MicrovmsOperations:
 
         ``name`` and ``source`` are required. Set ``source.oci_ref`` to create the MicroVM from a
         ``linux/amd64`` container image, or ``source.checkpoint_id`` to create it from a checkpoint.
-        With ``oci_ref``\\ , ``region`` and ``size`` are also required.
+        With ``oci_ref``\\ , ``region`` and ``size`` are also required. For a private image in a
+        registry other than DigitalOcean Container Registry, also set
+        ``source.registry_credential``.
 
         A MicroVM created from an image is returned with ``state`` set to ``creating``. Poll
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
@@ -226928,10 +227354,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -226975,7 +227409,9 @@ class MicrovmsOperations:
 
         ``name`` and ``source`` are required. Set ``source.oci_ref`` to create the MicroVM from a
         ``linux/amd64`` container image, or ``source.checkpoint_id`` to create it from a checkpoint.
-        With ``oci_ref``\\ , ``region`` and ``size`` are also required.
+        With ``oci_ref``\\ , ``region`` and ``size`` are also required. For a private image in a
+        registry other than DigitalOcean Container Registry, also set
+        ``source.registry_credential``.
 
         A MicroVM created from an image is returned with ``state`` set to ``creating``. Poll
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
@@ -227000,10 +227436,18 @@ class MicrovmsOperations:
                         "checkpoint_id": "str",  # Optional. The ID of a checkpoint to create
                           the MicroVM from. The new MicroVM inherits the checkpoint's region, size,
                           container image, and environment variables.
-                        "oci_ref": "str"  # Optional. A reference to a ``linux/amd64``
+                        "oci_ref": "str",  # Optional. A reference to a ``linux/amd64``
                           container image in the form ``registry/repository:tag``. The image can be
                           public, such as an image on Docker Hub, or private in your team's
-                          DigitalOcean Container Registry.
+                          DigitalOcean Container Registry. A private image in any other registry needs
+                          ``registry_credential``.
+                        "registry_credential": {
+                            "password": "str",  # The registry password or token. A
+                              short-lived token must be valid when the create runs. For Amazon ECR, use
+                              the output of ``aws ecr get-login-password``. Required.
+                            "username": "str"  # The registry user name. For Amazon ECR
+                              this is ``AWS``. Required.
+                        }
                     },
                     "auto_pause": {
                         "enabled": bool,  # Optional. Whether auto-pause is on. Always
@@ -227016,6 +227460,11 @@ class MicrovmsOperations:
                     "auto_resume": True,  # Optional. Default value is True. Whether an HTTP
                       request, command, or console session resumes the MicroVM when it is paused. Set
                       to ``false`` to require a manual resume.
+                    "command": [
+                        "str"  # Optional. Replaces the container image's ``CMD``"" , the
+                          arguments passed to the entrypoint. Set it alone to keep the image's
+                          ``ENTRYPOINT``. Follows the same rules and limits as ``entrypoint``.
+                    ],
                     "egress_policy": {
                         "credentials": [
                             {
@@ -227046,6 +227495,15 @@ class MicrovmsOperations:
                             }
                         ]
                     },
+                    "entrypoint": [
+                        "str"  # Optional. Replaces the container image's ``ENTRYPOINT``.
+                          Only valid with ``source.oci_ref`` and fixed at create. Rejected with
+                          ``source.checkpoint_id``"" , because a restored MicroVM keeps its origin's
+                          entrypoint. Setting ``entrypoint`` without ``command`` also drops the image's
+                          ``CMD``"" , as with ``docker run --entrypoint``. Up to 128 non-empty
+                          elements, each up to 4096 bytes and 64 KiB in total. Not returned in
+                          responses. Do not put secrets here; use ``environment`` instead.
+                    ],
                     "environment": {
                         "str": "str"  # Optional. Environment variables passed into the
                           MicroVM at boot, as key and value pairs. Not returned in responses.
@@ -227164,10 +227622,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -227531,10 +227997,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -227869,10 +228343,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228022,10 +228504,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228177,10 +228667,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228435,10 +228933,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -228660,10 +229166,18 @@ class MicrovmsOperations:
                             "checkpoint_id": "str",  # Optional. The ID of a checkpoint
                               to create the MicroVM from. The new MicroVM inherits the checkpoint's
                               region, size, container image, and environment variables.
-                            "oci_ref": "str"  # Optional. A reference to a
+                            "oci_ref": "str",  # Optional. A reference to a
                               ``linux/amd64`` container image in the form ``registry/repository:tag``.
                               The image can be public, such as an image on Docker Hub, or private in
-                              your team's DigitalOcean Container Registry.
+                              your team's DigitalOcean Container Registry. A private image in any other
+                              registry needs ``registry_credential``.
+                            "registry_credential": {
+                                "password": "str",  # The registry password or token.
+                                  A short-lived token must be valid when the create runs. For Amazon
+                                  ECR, use the output of ``aws ecr get-login-password``. Required.
+                                "username": "str"  # The registry user name. For
+                                  Amazon ECR this is ``AWS``. Required.
+                            }
                         },
                         "state": "str",  # Optional. The MicroVM's current state. Known
                           values are: "creating", "running", "pausing", "paused", "resuming",
@@ -241944,28 +242458,21 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                 response == {
                     "sinks": [
                         {
+                            "id": "str",  # A unique identifier for a sink. Required.
                             "destination": {
                                 "config": {
-                                    "endpoint": "str",  # host of the OpenSearch
-                                      cluster. Required.
                                     "cluster_name": "str",  # Optional. Name of a
                                       managed OpenSearch cluster.
                                     "cluster_uuid": "str",  # Optional. A unique
                                       identifier for a managed OpenSearch cluster.
-                                    "credentials": {
-                                        "password": "str",  # Optional.
-                                          Credentials for an OpenSearch cluster user. Optional if
-                                          ``cluster_uuid`` is passed.
-                                        "username": "str"  # Optional.
-                                          Credentials for an OpenSearch cluster user. Optional if
-                                          ``cluster_uuid`` is passed.
-                                    },
+                                    "endpoint": "str",  # Optional. host of the
+                                      OpenSearch cluster.
                                     "id": "str",  # Optional. A unique identifier
                                       for a configuration.
                                     "index_name": "str",  # Optional. OpenSearch
                                       index to send logs to.
-                                    "retention_days": 0  # Optional. Number of
-                                      days to retain logs in OpenSearch (default: 14).
+                                    "retention_days": 14  # Optional. Default
+                                      value is 14. Number of days to retain logs in OpenSearch.
                                 },
                                 "id": "str",  # Optional. A unique identifier for a
                                   destination.
@@ -241986,7 +242493,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                         }
                     ]
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -242032,7 +242539,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 404]:
+        if response.status_code not in [200, 403, 404]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -242040,6 +242547,22 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response_headers = {}
         if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -242096,28 +242619,21 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                 # response body for status code(s): 200
                 response == {
                     "sink": {
+                        "id": "str",  # A unique identifier for a sink. Required.
                         "destination": {
                             "config": {
-                                "endpoint": "str",  # host of the OpenSearch cluster.
-                                  Required.
                                 "cluster_name": "str",  # Optional. Name of a managed
                                   OpenSearch cluster.
                                 "cluster_uuid": "str",  # Optional. A unique
                                   identifier for a managed OpenSearch cluster.
-                                "credentials": {
-                                    "password": "str",  # Optional. Credentials
-                                      for an OpenSearch cluster user. Optional if ``cluster_uuid`` is
-                                      passed.
-                                    "username": "str"  # Optional. Credentials
-                                      for an OpenSearch cluster user. Optional if ``cluster_uuid`` is
-                                      passed.
-                                },
+                                "endpoint": "str",  # Optional. host of the
+                                  OpenSearch cluster.
                                 "id": "str",  # Optional. A unique identifier for a
                                   configuration.
                                 "index_name": "str",  # Optional. OpenSearch index to
                                   send logs to.
-                                "retention_days": 0  # Optional. Number of days to
-                                  retain logs in OpenSearch (default: 14).
+                                "retention_days": 14  # Optional. Default value is
+                                  14. Number of days to retain logs in OpenSearch.
                             },
                             "id": "str",  # Optional. A unique identifier for a
                               destination.
@@ -242136,7 +242652,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                         ]
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -242182,7 +242698,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 404]:
+        if response.status_code not in [200, 403, 404]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -242190,6 +242706,22 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response_headers = {}
         if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -260549,7 +261081,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @overload
     async def create(
-        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+        self,
+        body: JSON,
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
     ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Sandbox.
@@ -260557,8 +261094,18 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the sandbox the first request created,
+        with the same ``201``. If that sandbox was deleted or failed, the retry creates
+        a new one.
+
         :param body: Required.
         :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -260576,13 +261123,52 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "template": "str",  # The name of the template to create the sandbox from.
                       Required.
                     "allow_internet_access": bool,  # Optional. Let the sandbox reach the
-                      internet. When unset or true, egress is unrestricted. When false, the sandbox can
-                      reach only the platform file-transfer host. Allow-lists of hosts and IPs are not
-                      part of this contract yet.
+                      internet. When unset or true and ``network`` is omitted, egress is unrestricted.
+                      When false and ``network`` is omitted, the sandbox can reach only the platform
+                      file-transfer host. It cannot be false when ``network.allow_hosts``"" ,
+                      ``network.allow_ips``"" , or ``network.vpc_uuid`` is set.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
-                    }
+                    },
+                    "ingress_ports": [
+                        0  # Optional. Optional. Guest ports the sandbox may publish as
+                          preview URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Empty or
+                          omitted takes the default preview ports (8642, 8080, 9090, 8000, 9000); a
+                          non-empty list replaces them. At most 5, each 1024"u201365535, no duplicates.
+                          Ports the platform uses inside the sandbox (4317, 4318, 8443, 9100, 9101,
+                          9119, 18000, 49983, 50051) are refused. Fixed for the life of the sandbox.
+                          The ``openhands`` template publishes none.
+                    ],
+                    "network": {
+                        "allow_hosts": [
+                            "str"  # Optional. Domains allowed through the forward proxy,
+                              for example ``api.github.com``"" , or ``*.example.com`` with a two-label
+                              base. Hostnames are lowercased. Do not use IP literals, URLs, or
+                              ``host:port``"" ; put IPs in ``allow_ips``. A non-empty ``allow_hosts``
+                              or ``allow_ips`` turns on a default-deny proxy. The platform
+                              file-transfer host stays allowed when the proxy is on.
+                        ],
+                        "allow_ips": [
+                            "str"  # Optional. Exact IPv4 or IPv6 addresses only. CIDRs
+                              and hostnames are not accepted.
+                        ],
+                        "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                          ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                          without ``vpc_uuid``.
+                        "vpc_uuid": "str"  # Optional. The ID of a customer VPC to route the
+                          sandbox's egress through. When empty, egress uses shared public NAT. The VPC
+                          must belong to your team and be in the sandbox's region. Set at create time
+                          only.
+                    },
+                    "restore_from_snapshot_id": "str",  # Optional. Start the sandbox from a
+                      ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
+                      sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
+                      must match the snapshot's source sandbox. ``env_vars`` must be empty: the
+                      snapshot keeps its environment.
+                    "workspace_id": "str"  # Optional. The ID of a persistent workspace to attach
+                      to the sandbox. The workspace must be ``WORKSPACE_STATE_AVAILABLE``. Create one
+                      with ``POST /v2/sandboxes/workspaces``.
                 }
 
                 # response body for status code(s): 201
@@ -260618,7 +261204,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @overload
     async def create(
-        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+        self,
+        body: IO[bytes],
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
     ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Sandbox.
@@ -260626,8 +261217,18 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the sandbox the first request created,
+        with the same ``201``. If that sandbox was deleted or failed, the retry creates
+        a new one.
+
         :param body: Required.
         :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -260670,15 +261271,31 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         """
 
     @distributed_trace_async
-    async def create(self, body: Union[JSON, IO[bytes]], **kwargs: Any) -> JSON:
+    async def create(
+        self,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Sandbox.
 
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the sandbox the first request created,
+        with the same ``201``. If that sandbox was deleted or failed, the retry creates
+        a new one.
+
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :return: JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -260693,13 +261310,52 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "template": "str",  # The name of the template to create the sandbox from.
                       Required.
                     "allow_internet_access": bool,  # Optional. Let the sandbox reach the
-                      internet. When unset or true, egress is unrestricted. When false, the sandbox can
-                      reach only the platform file-transfer host. Allow-lists of hosts and IPs are not
-                      part of this contract yet.
+                      internet. When unset or true and ``network`` is omitted, egress is unrestricted.
+                      When false and ``network`` is omitted, the sandbox can reach only the platform
+                      file-transfer host. It cannot be false when ``network.allow_hosts``"" ,
+                      ``network.allow_ips``"" , or ``network.vpc_uuid`` is set.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the sandbox. The
                           values are secrets.
-                    }
+                    },
+                    "ingress_ports": [
+                        0  # Optional. Optional. Guest ports the sandbox may publish as
+                          preview URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Empty or
+                          omitted takes the default preview ports (8642, 8080, 9090, 8000, 9000); a
+                          non-empty list replaces them. At most 5, each 1024"u201365535, no duplicates.
+                          Ports the platform uses inside the sandbox (4317, 4318, 8443, 9100, 9101,
+                          9119, 18000, 49983, 50051) are refused. Fixed for the life of the sandbox.
+                          The ``openhands`` template publishes none.
+                    ],
+                    "network": {
+                        "allow_hosts": [
+                            "str"  # Optional. Domains allowed through the forward proxy,
+                              for example ``api.github.com``"" , or ``*.example.com`` with a two-label
+                              base. Hostnames are lowercased. Do not use IP literals, URLs, or
+                              ``host:port``"" ; put IPs in ``allow_ips``. A non-empty ``allow_hosts``
+                              or ``allow_ips`` turns on a default-deny proxy. The platform
+                              file-transfer host stays allowed when the proxy is on.
+                        ],
+                        "allow_ips": [
+                            "str"  # Optional. Exact IPv4 or IPv6 addresses only. CIDRs
+                              and hostnames are not accepted.
+                        ],
+                        "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                          ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                          without ``vpc_uuid``.
+                        "vpc_uuid": "str"  # Optional. The ID of a customer VPC to route the
+                          sandbox's egress through. When empty, egress uses shared public NAT. The VPC
+                          must belong to your team and be in the sandbox's region. Set at create time
+                          only.
+                    },
+                    "restore_from_snapshot_id": "str",  # Optional. Start the sandbox from a
+                      ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
+                      sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
+                      must match the snapshot's source sandbox. ``env_vars`` must be empty: the
+                      snapshot keeps its environment.
+                    "workspace_id": "str"  # Optional. The ID of a persistent workspace to attach
+                      to the sandbox. The workspace must be ``WORKSPACE_STATE_AVAILABLE``. Create one
+                      with ``POST /v2/sandboxes/workspaces``.
                 }
 
                 # response body for status code(s): 201
@@ -260761,6 +261417,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             _json = body
 
         _request = build_sandboxes_create_request(
+            idempotency_key=idempotency_key,
             content_type=content_type,
             json=_json,
             content=_content,
@@ -260885,6 +261542,831 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 429:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def list_workspaces(
+        self,
+        *,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+        state: str = "WORKSPACE_STATE_UNSPECIFIED",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Workspaces.
+
+        List your team's persistent workspaces, optionally filtered by state.
+
+        :keyword page_size: The maximum number of sandboxes to return. Default value is None.
+        :paramtype page_size: int
+        :keyword page_token: The ``next_page_token`` of the previous page. Empty starts from the
+         beginning. Default value is None.
+        :paramtype page_token: str
+        :keyword state: Return only workspaces in this state. When unset, return workspaces in any
+         state. Known values are: "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+         "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING", "WORKSPACE_STATE_ATTACHED",
+         "WORKSPACE_STATE_RELEASING", "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED". Default
+         value is "WORKSPACE_STATE_UNSPECIFIED".
+        :paramtype state: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "next_page_token": "str",  # Optional. The token for the next page. Empty on
+                      the last page.
+                    "workspaces": [
+                        {
+                            "created_at": "2020-02-20 00:00:00",  # The time the
+                              workspace was created, in ISO 8601 format. Required.
+                            "size_limit_gib": 0,  # The size limit of the workspace, in
+                              GiB. Required.
+                            "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                              "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                              `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                              `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a
+                              sandbox. - ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with
+                              the workspace   attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is
+                              attached to a sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is
+                              being saved after its sandbox   went away. * `WORKSPACE_STATE_DELETING`:
+                              The workspace is being deleted. - `WORKSPACE_STATE_FAILED`: The workspace
+                              failed. Known values are: "WORKSPACE_STATE_UNSPECIFIED",
+                              "WORKSPACE_STATE_CREATING", "WORKSPACE_STATE_AVAILABLE",
+                              "WORKSPACE_STATE_ATTACHING", "WORKSPACE_STATE_ATTACHED",
+                              "WORKSPACE_STATE_RELEASING", "WORKSPACE_STATE_DELETING", and
+                              "WORKSPACE_STATE_FAILED".
+                            "workspace_id": "str",  # The unique ID of the workspace.
+                              Required.
+                            "attached_sandbox_id": "str",  # Optional. The ID of the
+                              sandbox the workspace is attached to. Empty when it is not attached.
+                            "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last
+                              time the workspace data was saved, in ISO 8601 format.
+                            "name": "str"  # Optional. The name of the workspace. Empty
+                              when none was given.
+                        }
+                    ]
+                }
+                # response body for status code(s): 403
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_list_workspaces_request(
+            page_size=page_size,
+            page_token=page_token,
+            state=state,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create_workspace(
+        self,
+        body: JSON,
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Workspace.
+
+        Create a persistent workspace of the given size. A workspace is a durable
+        disk that outlives any one sandbox. A successful create responds
+        ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
+        sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the workspace the first request created,
+        with the same ``201``. If that workspace was deleted, the retry creates a new
+        one.
+
+        :param body: Required.
+        :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "size_limit_gib": 0,  # The size limit of the workspace, in GiB. At most 100.
+                      Required.
+                    "name": "str"  # Optional. An optional label for the workspace.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 400, 403, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def create_workspace(
+        self,
+        body: IO[bytes],
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Workspace.
+
+        Create a persistent workspace of the given size. A workspace is a durable
+        disk that outlives any one sandbox. A successful create responds
+        ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
+        sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the workspace the first request created,
+        with the same ``201``. If that workspace was deleted, the retry creates a new
+        one.
+
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 201
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 400, 403, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def create_workspace(
+        self,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Workspace.
+
+        Create a persistent workspace of the given size. A workspace is a durable
+        disk that outlives any one sandbox. A successful create responds
+        ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
+        sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the workspace the first request created,
+        with the same ``201``. If that workspace was deleted, the retry creates a new
+        one.
+
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "size_limit_gib": 0,  # The size limit of the workspace, in GiB. At most 100.
+                      Required.
+                    "name": "str"  # Optional. An optional label for the workspace.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 400, 403, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_create_workspace_request(
+            idempotency_key=idempotency_key,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [201, 400, 403, 409, 422]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 201:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+            response_headers["Location"] = self._deserialize(
+                "str", response.headers.get("Location")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_workspace(self, workspace_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Workspace.
+
+        Retrieve a workspace by ID. The workspace must belong to your team.
+
+        :param workspace_id: The unique ID of the workspace. Required.
+        :type workspace_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "workspace": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the workspace was
+                          created, in ISO 8601 format. Required.
+                        "size_limit_gib": 0,  # The size limit of the workspace, in GiB.
+                          Required.
+                        "state": "WORKSPACE_STATE_UNSPECIFIED",  # Default value is
+                          "WORKSPACE_STATE_UNSPECIFIED". The state of a workspace.   *
+                          `WORKSPACE_STATE_CREATING`: The workspace is being created. -
+                          `WORKSPACE_STATE_AVAILABLE`: The workspace is ready to attach to a sandbox. -
+                          ``WORKSPACE_STATE_ATTACHING``"" : A sandbox is starting with the workspace
+                          attached. * `WORKSPACE_STATE_ATTACHED`: The workspace is attached to a
+                          sandbox. - `WORKSPACE_STATE_RELEASING`: The workspace is being saved after
+                          its sandbox   went away. * `WORKSPACE_STATE_DELETING`: The workspace is being
+                          deleted. - `WORKSPACE_STATE_FAILED`: The workspace failed. Known values are:
+                          "WORKSPACE_STATE_UNSPECIFIED", "WORKSPACE_STATE_CREATING",
+                          "WORKSPACE_STATE_AVAILABLE", "WORKSPACE_STATE_ATTACHING",
+                          "WORKSPACE_STATE_ATTACHED", "WORKSPACE_STATE_RELEASING",
+                          "WORKSPACE_STATE_DELETING", and "WORKSPACE_STATE_FAILED".
+                        "workspace_id": "str",  # The unique ID of the workspace. Required.
+                        "attached_sandbox_id": "str",  # Optional. The ID of the sandbox the
+                          workspace is attached to. Empty when it is not attached.
+                        "last_saved_at": "2020-02-20 00:00:00",  # Optional. The last time
+                          the workspace data was saved, in ISO 8601 format.
+                        "name": "str"  # Optional. The name of the workspace. Empty when none
+                          was given.
+                    }
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_workspace_request(
+            workspace_id=workspace_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete_workspace(self, workspace_id: str, **kwargs: Any) -> JSON:
+        """Delete a Workspace.
+
+        Delete a workspace and its data. Only a workspace that is not attached to a
+        sandbox can be deleted.
+
+        :param workspace_id: The unique ID of the workspace. Required.
+        :type workspace_id: str
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_delete_workspace_request(
+            workspace_id=workspace_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -263098,6 +264580,191 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
+    async def get_ingress(self, sandbox_id: str, *, port: int, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Sandbox Preview URL.
+
+        Retrieve the HTTPS preview URL for one port of a running sandbox, publishing
+        it on the first call. The port must be one of the sandbox's ``ingress_ports``\\ :
+        the ones the create request named, or the default preview ports (8642, 8080,
+        9090, 8000, or 9000) when it named none. Bind your service to that port on
+        ``0.0.0.0``. Every call for the same port returns the same URL. Poll until
+        ``state`` is ``INGRESS_URL_STATE_READY``\\ ; there is no failed state. Requests to
+        the URL must carry a DigitalOcean token with access to the sandbox as a
+        Bearer header; it is not an anonymous link. The app must listen on ``0.0.0.0``
+        and speak HTTP/1.1 (WebSocket upgrades work). Pausing the sandbox suspends
+        the URL: requests answer ``403`` and do not resume the sandbox. Resuming it
+        serves the same URL again.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :keyword port: The sandbox port to publish. Must be one of the sandbox's ``ingress_ports``.
+         Required.
+        :paramtype port: int
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "ingress_url": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. The time the URL
+                          was created.
+                        "ingress_url_id": "str",  # Optional. The ID of the preview URL.
+                        "port": 0,  # Optional. The sandbox port the URL routes to.
+                        "sandbox_id": "str",  # Optional. The ID of the sandbox the URL
+                          routes to.
+                        "state": "INGRESS_URL_STATE_UNSPECIFIED",  # Optional. Default value
+                          is "INGRESS_URL_STATE_UNSPECIFIED". The publish state of a preview URL. There
+                          is no failed state: the platform retries until the URL is ready.   *
+                          ``INGRESS_URL_STATE_PENDING``"" : The URL is being published and does not
+                          serve   requests yet. * ``INGRESS_URL_STATE_READY``"" : The URL serves
+                          requests. Known values are: "INGRESS_URL_STATE_UNSPECIFIED",
+                          "INGRESS_URL_STATE_PENDING", and "INGRESS_URL_STATE_READY".
+                        "url": "str"  # Optional. The URL, for example
+                          ``https://0192f3a4-7b3c-7def-8234-567890abcdef.nyc3.sandbox.ondigitalocean.com``.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_ingress_request(
+            sandbox_id=sandbox_id,
+            port=port,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
     async def post_pause(self, sandbox_id: str, **kwargs: Any) -> JSON:
         # pylint: disable=line-too-long
         """Pause a Sandbox.
@@ -263390,6 +265057,873 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_fork(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Fork a Sandbox.
+
+        Start ``count`` new sandboxes from the current state of a ready or paused
+        sandbox. Each fork starts from a snapshot, named by ``snapshot_id`` on every
+        fork. The snapshot is yours: it counts against your snapshot quota until you
+        delete it like any snapshot, and deleting it does not affect the forks. A
+        fork request that starts no sandbox leaves no snapshot.
+
+        Without an ``Idempotency-Key``\\ , a retry creates new forks. With one, a retry
+        within 24 hours with the same key and body returns the forks the first
+        request started, with the same ``201``\\ ; a fork deleted since then is an
+        ``error`` entry in its position. If every fork was deleted, the retry forks
+        again. ``count`` is 1 to 4.
+        The response is ``201`` when at least one fork started; a fork that failed to
+        start is an ``error`` entry in its position in ``forks``.
+
+        The source sandbox must be ready or paused, must not be locked, must not
+        have a workspace, and must have a network that can be copied to the forks. A sandbox that was
+        not created through this API is
+        reported as not found.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "count": 0  # How many forks to start, 1 to 4. Required.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "forks": [
+                        {
+                            "error": {
+                                "id": "str",  # Optional. A short, stable ID for the
+                                  error: ``too_many_requests``"" , ``not_found``"" , ``conflict``"" ,
+                                  ``timeout`` or ``internal``.
+                                "message": "str"  # Optional. A message that explains
+                                  the error.
+                            },
+                            "sandbox": {
+                                "sandbox_id": "str",  # The ID of the new sandbox.
+                                  Required.
+                                "snapshot_id": "str",  # The snapshot every fork of
+                                  this request started from. You own it: it counts against your
+                                  snapshot quota until you delete it like any snapshot, and deleting it
+                                  does not affect the forks. Required.
+                                "state": "SANDBOX_STATE_UNSPECIFIED",  # Default
+                                  value is "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox.
+                                  Destroying, destroyed, and failed sandboxes are not returned.   *
+                                  `SANDBOX_STATE_RUNNING`: The sandbox is ready to use. -
+                                  `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                                  ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and
+                                  cannot be   used yet. CreateSandbox answers only after the sandbox is
+                                  running, so only   a concurrent get or list sees this state. Known
+                                  values are: "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING",
+                                  "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
+                                "created_at": "2020-02-20 00:00:00",  # Optional. The
+                                  time the new sandbox was created, in ISO 8601 format.
+                                "size_slug": "str"  # Optional. The size of the new
+                                  sandbox, as a size slug.
+                            }
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422, 429
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_fork(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Fork a Sandbox.
+
+        Start ``count`` new sandboxes from the current state of a ready or paused
+        sandbox. Each fork starts from a snapshot, named by ``snapshot_id`` on every
+        fork. The snapshot is yours: it counts against your snapshot quota until you
+        delete it like any snapshot, and deleting it does not affect the forks. A
+        fork request that starts no sandbox leaves no snapshot.
+
+        Without an ``Idempotency-Key``\\ , a retry creates new forks. With one, a retry
+        within 24 hours with the same key and body returns the forks the first
+        request started, with the same ``201``\\ ; a fork deleted since then is an
+        ``error`` entry in its position. If every fork was deleted, the retry forks
+        again. ``count`` is 1 to 4.
+        The response is ``201`` when at least one fork started; a fork that failed to
+        start is an ``error`` entry in its position in ``forks``.
+
+        The source sandbox must be ready or paused, must not be locked, must not
+        have a workspace, and must have a network that can be copied to the forks. A sandbox that was
+        not created through this API is
+        reported as not found.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 201
+                response == {
+                    "forks": [
+                        {
+                            "error": {
+                                "id": "str",  # Optional. A short, stable ID for the
+                                  error: ``too_many_requests``"" , ``not_found``"" , ``conflict``"" ,
+                                  ``timeout`` or ``internal``.
+                                "message": "str"  # Optional. A message that explains
+                                  the error.
+                            },
+                            "sandbox": {
+                                "sandbox_id": "str",  # The ID of the new sandbox.
+                                  Required.
+                                "snapshot_id": "str",  # The snapshot every fork of
+                                  this request started from. You own it: it counts against your
+                                  snapshot quota until you delete it like any snapshot, and deleting it
+                                  does not affect the forks. Required.
+                                "state": "SANDBOX_STATE_UNSPECIFIED",  # Default
+                                  value is "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox.
+                                  Destroying, destroyed, and failed sandboxes are not returned.   *
+                                  `SANDBOX_STATE_RUNNING`: The sandbox is ready to use. -
+                                  `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                                  ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and
+                                  cannot be   used yet. CreateSandbox answers only after the sandbox is
+                                  running, so only   a concurrent get or list sees this state. Known
+                                  values are: "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING",
+                                  "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
+                                "created_at": "2020-02-20 00:00:00",  # Optional. The
+                                  time the new sandbox was created, in ISO 8601 format.
+                                "size_slug": "str"  # Optional. The size of the new
+                                  sandbox, as a size slug.
+                            }
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422, 429
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_fork(
+        self,
+        sandbox_id: str,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Fork a Sandbox.
+
+        Start ``count`` new sandboxes from the current state of a ready or paused
+        sandbox. Each fork starts from a snapshot, named by ``snapshot_id`` on every
+        fork. The snapshot is yours: it counts against your snapshot quota until you
+        delete it like any snapshot, and deleting it does not affect the forks. A
+        fork request that starts no sandbox leaves no snapshot.
+
+        Without an ``Idempotency-Key``\\ , a retry creates new forks. With one, a retry
+        within 24 hours with the same key and body returns the forks the first
+        request started, with the same ``201``\\ ; a fork deleted since then is an
+        ``error`` entry in its position. If every fork was deleted, the retry forks
+        again. ``count`` is 1 to 4.
+        The response is ``201`` when at least one fork started; a fork that failed to
+        start is an ``error`` entry in its position in ``forks``.
+
+        The source sandbox must be ready or paused, must not be locked, must not
+        have a workspace, and must have a network that can be copied to the forks. A sandbox that was
+        not created through this API is
+        reported as not found.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "count": 0  # How many forks to start, 1 to 4. Required.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "forks": [
+                        {
+                            "error": {
+                                "id": "str",  # Optional. A short, stable ID for the
+                                  error: ``too_many_requests``"" , ``not_found``"" , ``conflict``"" ,
+                                  ``timeout`` or ``internal``.
+                                "message": "str"  # Optional. A message that explains
+                                  the error.
+                            },
+                            "sandbox": {
+                                "sandbox_id": "str",  # The ID of the new sandbox.
+                                  Required.
+                                "snapshot_id": "str",  # The snapshot every fork of
+                                  this request started from. You own it: it counts against your
+                                  snapshot quota until you delete it like any snapshot, and deleting it
+                                  does not affect the forks. Required.
+                                "state": "SANDBOX_STATE_UNSPECIFIED",  # Default
+                                  value is "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox.
+                                  Destroying, destroyed, and failed sandboxes are not returned.   *
+                                  `SANDBOX_STATE_RUNNING`: The sandbox is ready to use. -
+                                  `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                                  ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and
+                                  cannot be   used yet. CreateSandbox answers only after the sandbox is
+                                  running, so only   a concurrent get or list sees this state. Known
+                                  values are: "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING",
+                                  "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
+                                "created_at": "2020-02-20 00:00:00",  # Optional. The
+                                  time the new sandbox was created, in ISO 8601 format.
+                                "size_slug": "str"  # Optional. The size of the new
+                                  sandbox, as a size slug.
+                            }
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422, 429
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_fork_request(
+            sandbox_id=sandbox_id,
+            idempotency_key=idempotency_key,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [201, 400, 403, 404, 409, 422, 429]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 201:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 429:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_rollback(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Roll Back a Sandbox.
+
+        Restore a ready or paused sandbox to one of its own ``COMPLETE`` snapshots.
+        The sandbox keeps its ID and is running when the call returns. The boot disk
+        and memory come from the snapshot; environment variables are the sandbox's
+        current ones. Running commands end and in-flight file transfers are
+        cancelled. A sandbox with a workspace cannot be rolled back.
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the rolled-back sandbox instead of
+        rolling it back again.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "snapshot_id": "str"  # The ID of a ``COMPLETE`` snapshot taken from this
+                      sandbox. Required.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                          slug.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_rollback(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Roll Back a Sandbox.
+
+        Restore a ready or paused sandbox to one of its own ``COMPLETE`` snapshots.
+        The sandbox keeps its ID and is running when the call returns. The boot disk
+        and memory come from the snapshot; environment variables are the sandbox's
+        current ones. Running commands end and in-flight file transfers are
+        cancelled. A sandbox with a workspace cannot be rolled back.
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the rolled-back sandbox instead of
+        rolling it back again.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                          slug.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_rollback(
+        self,
+        sandbox_id: str,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Roll Back a Sandbox.
+
+        Restore a ready or paused sandbox to one of its own ``COMPLETE`` snapshots.
+        The sandbox keeps its ID and is running when the call returns. The boot disk
+        and memory come from the snapshot; environment variables are the sandbox's
+        current ones. Running commands end and in-flight file transfers are
+        cancelled. A sandbox with a workspace cannot be rolled back.
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the rolled-back sandbox instead of
+        rolling it back again.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "snapshot_id": "str"  # The ID of a ``COMPLETE`` snapshot taken from this
+                      sandbox. Required.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "size_slug": "str"  # Optional. The size of the sandbox, as a size
+                          slug.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_rollback_request(
+            sandbox_id=sandbox_id,
+            idempotency_key=idempotency_key,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409, 422, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -265819,41 +268353,358 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
-    @distributed_trace_async
-    async def get_files_download(
+    @overload
+    async def post_files_download(
         self,
         sandbox_id: str,
+        body: JSON,
         *,
-        path: str,
-        as_archive: Optional[bool] = None,
+        content_type: str = "application/json",
         **kwargs: Any
-    ) -> Union[AsyncIterator[bytes], JSON]:
-        """Download a File.
+    ) -> JSON:
+        """Start a File Download.
 
-        Stream a file from the sandbox, or a directory as a tar archive when
-        ``as_archive`` is set, up to 50 MiB. The ``path`` query parameter is required.
+        Start a staged download of a file, or of a directory as a tar archive when
+        ``as_archive`` is set, up to 50 GiB. The response is 202 and the file is
+        exported out of the sandbox in the background.
 
-        The body is the payload followed by a 73-byte integrity footer: ``DOWSSHA1``
-        (8 bytes), the 64-character lowercase hex SHA-256 of the payload, and a
-        newline. Strip the footer before you save the payload. Concurrent direct
-        transfers are limited; over the limit the request answers ``503``.
+        Poll Retrieve a File Download until ``status`` is ``completed``\\ ; the response
+        then carries ``download_url`` for fetching the bytes directly. A paused sandbox
+        resumes when the export starts. A sandbox runs a limited number of transfers
+        at once; over the limit the request answers 429.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :keyword path: A file or directory path inside the sandbox workspace. Relative paths are
-         resolved from the workspace root. Required.
-        :paramtype path: str
-        :keyword as_archive: When true, send the path as a tar archive. Required to download a
-         directory. Default value is None.
-        :paramtype as_archive: bool
-        :return: AsyncIterator[bytes] or JSON object
-        :rtype: AsyncIterator[bytes] or JSON
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
 
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # The file or directory in the sandbox to download. Required.
+                    "as_archive": bool  # Optional. Export ``path`` as a tar archive. Required to
+                      download a directory.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the download, used to poll or
+                      cancel.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_download(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Start a File Download.
+
+        Start a staged download of a file, or of a directory as a tar archive when
+        ``as_archive`` is set, up to 50 GiB. The response is 202 and the file is
+        exported out of the sandbox in the background.
+
+        Poll Retrieve a File Download until ``status`` is ``completed``\\ ; the response
+        then carries ``download_url`` for fetching the bytes directly. A paused sandbox
+        resumes when the export starts. A sandbox runs a limited number of transfers
+        at once; over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 202
+                response == {
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the download, used to poll or
+                      cancel.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_download(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        """Start a File Download.
+
+        Start a staged download of a file, or of a directory as a tar archive when
+        ``as_archive`` is set, up to 50 GiB. The response is 202 and the file is
+        exported out of the sandbox in the background.
+
+        Poll Retrieve a File Download until ``status`` is ``completed``\\ ; the response
+        then carries ``download_url`` for fetching the bytes directly. A paused sandbox
+        resumes when the export starts. A sandbox runs a limited number of transfers
+        at once; over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # The file or directory in the sandbox to download. Required.
+                    "as_archive": bool  # Optional. Export ``path`` as a tar archive. Required to
+                      download a directory.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the download, used to poll or
+                      cancel.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_files_download_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [202, 400, 403, 404, 409, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_files_download(
+        self, sandbox_id: str, transfer_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a File Download.
+
+        Return the state of a staged file download. While ``status`` is ``pending`` or
+        ``in_progress`` the export is still running. When ``status`` is ``completed``\\ ,
+        ``download_url`` is a presigned ``GET`` URL valid until ``expires_at``\\ ; retrieve the
+        download again to mint a fresh URL. A failed download carries
+        ``error_message``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "bytes_written": "str",  # Optional. The size of the exported file or archive
+                      in bytes, once known. Encoded as a string per protobuf JSON.
+                    "download_url": "str",  # Optional. Set on a completed download only. Fetch
+                      the bytes here with an HTTP ``GET``.
+                    "error_message": "str",  # Optional. Why a failed or canceled download ended.
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When ``download_url``
+                      expires.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the exported
+                      payload, once known.
+                    "status": "str",  # Optional. ``pending``"" , ``in_progress``"" ,
+                      ``completed``"" , ``failed`` or ``aborted``.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -265878,18 +268729,17 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _headers = kwargs.pop("headers", {}) or {}
         _params = kwargs.pop("params", {}) or {}
 
-        cls: ClsType[Union[AsyncIterator[bytes], JSON]] = kwargs.pop("cls", None)
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
 
         _request = build_sandboxes_get_files_download_request(
             sandbox_id=sandbox_id,
-            path=path,
-            as_archive=as_archive,
+            transfer_id=transfer_id,
             headers=_headers,
             params=_params,
         )
         _request.url = self._client.format_url(_request.url)
 
-        _stream = True
+        _stream = False
         pipeline_response: PipelineResponse = (
             await self._client._pipeline.run(  # pylint: disable=protected-access
                 _request, stream=_stream, **kwargs
@@ -265898,7 +268748,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 400, 403, 404, 409, 413, 503]:
+        if response.status_code not in [200, 403, 404]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -265915,27 +268765,11 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
-            response_headers["X-Workspace-Is-Archive"] = self._deserialize(
-                "str", response.headers.get("X-Workspace-Is-Archive")
-            )
-            response_headers["X-Workspace-Size-Bytes"] = self._deserialize(
-                "str", response.headers.get("X-Workspace-Size-Bytes")
-            )
 
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 400:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
 
         if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
@@ -265948,7 +268782,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 "int", response.headers.get("ratelimit-reset")
             )
 
-            deserialized = response.iter_bytes()
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
 
         if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
@@ -265961,51 +268798,300 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 "int", response.headers.get("ratelimit-reset")
             )
 
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 409:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 413:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
-
-        if response.status_code == 503:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            deserialized = response.iter_bytes()
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
 
         if cls:
-            return cls(pipeline_response, cast(Union[AsyncIterator[bytes], JSON], deserialized), response_headers)  # type: ignore
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
 
-        return cast(Union[AsyncIterator[bytes], JSON], deserialized)  # type: ignore
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_download_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Download.
+
+        Stop a download that is pending or in progress and discard what was staged. A
+        download that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the download had already
+                      finished, so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the download after the call.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_download_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Download.
+
+        Stop a download that is pending or in progress and discard what was staged. A
+        download that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the download had already
+                      finished, so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the download after the call.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_download_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Download.
+
+        Stop a download that is pending or in progress and discard what was staged. A
+        download that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the download had already
+                      finished, so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the download after the call.
+                    "transfer_id": "str"  # Optional. The ID of the download.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_post_files_download_cancel_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
     async def get_files_exists(
@@ -267468,43 +270554,40 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
-    @distributed_trace_async
+    @overload
     async def post_files_upload(
         self,
         sandbox_id: str,
-        data: IO[bytes],
+        body: JSON,
         *,
-        path: str,
-        is_archive: Optional[bool] = None,
-        x_content_sha256: Optional[str] = None,
+        content_type: str = "application/json",
         **kwargs: Any
     ) -> JSON:
-        """Upload a File.
+        # pylint: disable=line-too-long
+        """Start a File Upload.
 
-        Write the raw request body (\\ ``Content-Type: application/octet-stream``\\ ) to a
-        path in the sandbox, up to 50 MiB.
+        Start a staged upload of a file, or of a tar archive when ``is_archive`` is
+        set, up to 50 GiB. File bytes never pass through this API: send each part to
+        its presigned URL with an HTTP ``PUT``\\ , then call Commit a File Upload.
 
-        Query parameters: ``path`` (required) is where to write the file; with
-        ``is_archive``\\ , the directory to extract into. ``is_archive`` means the body is
-        a tar archive to extract at ``path``.
+        The response is 201 with ``transfer_id`` and the ``part_size`` to use. Every part
+        except the last must be exactly ``part_size`` bytes. When ``size_bytes`` needs at
+        most 1000 parts (up to 16 GiB at the default 16 MiB part size, or part 1 when
+        ``size_bytes`` is 0 or omitted), ``part_urls`` is filled in so no separate Create
+        Upload Part URLs call is needed. For larger files, or to refresh URLs after
+        ``expires_at``\\ , call Create Upload Part URLs.
 
-        The optional ``X-Content-Sha256`` request header carries the lowercase hex
-        SHA-256 of the body; the sandbox checks it after the write. Concurrent
-        direct transfers are limited; over the limit the request answers ``503``.
+        When ``size_bytes`` or ``sha256`` is given, the commit and the copy into the
+        sandbox check them. A sandbox runs a limited number of transfers at once;
+        over the limit the request answers 429.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param data: The raw file content, or a tar archive when ``is_archive`` is true. Required.
-        :type data: IO[bytes]
-        :keyword path: A file or directory path inside the sandbox workspace. Relative paths are
-         resolved from the workspace root. Required.
-        :paramtype path: str
-        :keyword is_archive: When true, the request body is a tar archive to extract at ``path``.
-         Default value is None.
-        :paramtype is_archive: bool
-        :keyword x_content_sha256: Lowercase hex SHA-256 of the upload body. The sandbox checks it
-         after the write. Default value is None.
-        :paramtype x_content_sha256: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
         :return: JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -267512,11 +270595,179 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 200
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # Where to write the file in the sandbox. With
+                      ``is_archive``"" , the directory to extract the tar archive into. Required.
+                    "is_archive": bool,  # Optional. The uploaded bytes are an uncompressed tar
+                      archive to extract at ``path``.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the whole file.
+                      The sandbox checks it after the copy.
+                    "size_bytes": 0  # Optional. The size of the file in bytes, from 0 to 50 GiB.
+                      When given, the commit checks the uploaded size against it, and ``part_urls`` is
+                      filled in the response when the file needs at most 1000 parts.
+                }
+
+                # response body for status code(s): 201
                 response == {
-                    "bytes_written": "str",  # Optional. The number of bytes written. Encoded as
-                      a string per protobuf JSON.
-                    "path": "str"  # Optional. The absolute path the file was written to.
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When the URLs in
+                      ``part_urls`` expire.
+                    "part_size": "str",  # Optional. Send every part except the last with this
+                      many bytes. Encoded as a string per protobuf JSON.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the upload, used in later upload
+                      calls.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_upload(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start a File Upload.
+
+        Start a staged upload of a file, or of a tar archive when ``is_archive`` is
+        set, up to 50 GiB. File bytes never pass through this API: send each part to
+        its presigned URL with an HTTP ``PUT``\\ , then call Commit a File Upload.
+
+        The response is 201 with ``transfer_id`` and the ``part_size`` to use. Every part
+        except the last must be exactly ``part_size`` bytes. When ``size_bytes`` needs at
+        most 1000 parts (up to 16 GiB at the default 16 MiB part size, or part 1 when
+        ``size_bytes`` is 0 or omitted), ``part_urls`` is filled in so no separate Create
+        Upload Part URLs call is needed. For larger files, or to refresh URLs after
+        ``expires_at``\\ , call Create Upload Part URLs.
+
+        When ``size_bytes`` or ``sha256`` is given, the commit and the copy into the
+        sandbox check them. A sandbox runs a limited number of transfers at once;
+        over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 201
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When the URLs in
+                      ``part_urls`` expire.
+                    "part_size": "str",  # Optional. Send every part except the last with this
+                      many bytes. Encoded as a string per protobuf JSON.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the upload, used in later upload
+                      calls.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start a File Upload.
+
+        Start a staged upload of a file, or of a tar archive when ``is_archive`` is
+        set, up to 50 GiB. File bytes never pass through this API: send each part to
+        its presigned URL with an HTTP ``PUT``\\ , then call Commit a File Upload.
+
+        The response is 201 with ``transfer_id`` and the ``part_size`` to use. Every part
+        except the last must be exactly ``part_size`` bytes. When ``size_bytes`` needs at
+        most 1000 parts (up to 16 GiB at the default 16 MiB part size, or part 1 when
+        ``size_bytes`` is 0 or omitted), ``part_urls`` is filled in so no separate Create
+        Upload Part URLs call is needed. For larger files, or to refresh URLs after
+        ``expires_at``\\ , call Create Upload Part URLs.
+
+        When ``size_bytes`` or ``sha256`` is given, the commit and the copy into the
+        sandbox check them. A sandbox runs a limited number of transfers at once;
+        over the limit the request answers 429.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "path": "str",  # Where to write the file in the sandbox. With
+                      ``is_archive``"" , the directory to extract the tar archive into. Required.
+                    "is_archive": bool,  # Optional. The uploaded bytes are an uncompressed tar
+                      archive to extract at ``path``.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the whole file.
+                      The sandbox checks it after the copy.
+                    "size_bytes": 0  # Optional. The size of the file in bytes, from 0 to 50 GiB.
+                      When given, the commit checks the uploaded size against it, and ``part_urls`` is
+                      filled in the response when the file needs at most 1000 parts.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When the URLs in
+                      ``part_urls`` expire.
+                    "part_size": "str",  # Optional. Send every part except the last with this
+                      many bytes. Encoded as a string per protobuf JSON.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "status": "str",  # Optional. Always ``pending`` at creation.
+                    "transfer_id": "str"  # Optional. The ID of the upload, used in later upload
+                      calls.
                 }
                 # response body for status code(s): 400, 403, 404, 409, 413, 503
                 response == {
@@ -267543,19 +270794,23 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
         _params = kwargs.pop("params", {}) or {}
 
-        content_type: str = kwargs.pop(
-            "content_type", _headers.pop("Content-Type", "application/octet-stream")
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
         )
         cls: ClsType[JSON] = kwargs.pop("cls", None)
 
-        _content = data
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
 
         _request = build_sandboxes_post_files_upload_request(
             sandbox_id=sandbox_id,
-            path=path,
-            is_archive=is_archive,
-            x_content_sha256=x_content_sha256,
             content_type=content_type,
+            json=_json,
             content=_content,
             headers=_headers,
             params=_params,
@@ -267571,14 +270826,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 400, 403, 404, 409, 413, 503]:
+        if response.status_code not in [201, 400, 403, 404, 409, 413, 503]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
         response_headers = {}
-        if response.status_code == 200:
+        if response.status_code == 201:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -267659,6 +270914,1123 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 413:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_files_upload(
+        self, sandbox_id: str, transfer_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a File Upload.
+
+        Return the state of a staged file upload. While ``status`` is ``pending`` or
+        ``in_progress`` the upload is still running. A completed upload reports
+        ``bytes_written`` and ``sha256``\\ ; a failed upload carries ``error_message``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "bytes_written": "str",  # Optional. The size of the file in bytes, once
+                      known. Encoded as a string per protobuf JSON.
+                    "error_message": "str",  # Optional. Why a failed or canceled upload ended.
+                    "sha256": "str",  # Optional. The lowercase hex SHA-256 of the file, once
+                      known.
+                    "status": "str",  # Optional. ``pending``"" , ``in_progress``"" ,
+                      ``completed``"" , ``failed`` or ``aborted``.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_files_upload_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_upload_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Upload.
+
+        Stop an upload that is pending or in progress and discard what was staged. An
+        upload that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the upload had already finished,
+                      so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the upload after the call.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_upload_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Upload.
+
+        Stop an upload that is pending or in progress and discard what was staged. An
+        upload that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the upload had already finished,
+                      so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the upload after the call.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload_cancel(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        """Cancel a File Upload.
+
+        Stop an upload that is pending or in progress and discard what was staged. An
+        upload that already completed, failed or was canceled is left as it is:
+        ``aborted`` is false and ``status`` is its current state, so canceling twice is
+        safe. The body is optional.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "reason": "str"  # Optional. The reason the transfer was canceled.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "aborted": bool,  # Optional. ``false`` when the upload had already finished,
+                      so there was nothing to cancel.
+                    "status": "str",  # Optional. The state of the upload after the call.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_post_files_upload_cancel_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_upload_commit(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Commit a File Upload.
+
+        Finish an upload after every part has been sent to storage. The parts are
+        joined, then copied into the sandbox in the background: the response is 202.
+        Poll Retrieve a File Upload until ``status`` is ``completed`` or ``failed``.
+
+        The optional ``sha256`` is the lowercase hex SHA-256 of the whole file. If it
+        was also given when the upload was started, the two must match. Retrying an
+        accepted commit is safe.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "sha256": "str"  # Optional. The lowercase hex SHA-256 of the whole file.
+                      Checked after the copy. When the upload was started with a ``sha256``"" , the two
+                      must match.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "size_bytes": "str",  # Optional. The size of the joined file in bytes.
+                      Encoded as a string per protobuf JSON.
+                    "status": "str",  # Optional. ``in_progress`` while the file is copied into
+                      the sandbox.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_upload_commit(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Commit a File Upload.
+
+        Finish an upload after every part has been sent to storage. The parts are
+        joined, then copied into the sandbox in the background: the response is 202.
+        Poll Retrieve a File Upload until ``status`` is ``completed`` or ``failed``.
+
+        The optional ``sha256`` is the lowercase hex SHA-256 of the whole file. If it
+        was also given when the upload was started, the two must match. Retrying an
+        accepted commit is safe.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 202
+                response == {
+                    "size_bytes": "str",  # Optional. The size of the joined file in bytes.
+                      Encoded as a string per protobuf JSON.
+                    "status": "str",  # Optional. ``in_progress`` while the file is copied into
+                      the sandbox.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload_commit(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Commit a File Upload.
+
+        Finish an upload after every part has been sent to storage. The parts are
+        joined, then copied into the sandbox in the background: the response is 202.
+        Poll Retrieve a File Upload until ``status`` is ``completed`` or ``failed``.
+
+        The optional ``sha256`` is the lowercase hex SHA-256 of the whole file. If it
+        was also given when the upload was started, the two must match. Retrying an
+        accepted commit is safe.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "sha256": "str"  # Optional. The lowercase hex SHA-256 of the whole file.
+                      Checked after the copy. When the upload was started with a ``sha256``"" , the two
+                      must match.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "size_bytes": "str",  # Optional. The size of the joined file in bytes.
+                      Encoded as a string per protobuf JSON.
+                    "status": "str",  # Optional. ``in_progress`` while the file is copied into
+                      the sandbox.
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 413, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_post_files_upload_commit_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [202, 400, 403, 404, 409, 413, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 413:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_files_upload_part_upload_urls(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create Upload Part URLs.
+
+        Mint presigned ``PUT`` URLs for the parts of a pending upload. Request up to
+        1000 part numbers at once; part numbers start at 1 and go up to 10000. All
+        URLs in one response share ``expires_at``\\ ; request fresh URLs for unsent parts
+        if it expires.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "part_numbers": [
+                        0  # The parts to mint URLs for. Part numbers start at 1 and go up to
+                          10000; request at most 1000 at a time. Required.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When every URL in this
+                      response expires.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_files_upload_part_upload_urls(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        """Create Upload Part URLs.
+
+        Mint presigned ``PUT`` URLs for the parts of a pending upload. Request up to
+        1000 part numbers at once; part numbers start at 1 and go up to 10000. All
+        URLs in one response share ``expires_at``\\ ; request fresh URLs for unsent parts
+        if it expires.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When every URL in this
+                      response expires.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_files_upload_part_upload_urls(
+        self,
+        sandbox_id: str,
+        transfer_id: str,
+        body: Union[JSON, IO[bytes]],
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create Upload Part URLs.
+
+        Mint presigned ``PUT`` URLs for the parts of a pending upload. Request up to
+        1000 part numbers at once; part numbers start at 1 and go up to 10000. All
+        URLs in one response share ``expires_at``\\ ; request fresh URLs for unsent parts
+        if it expires.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param transfer_id: The ID of the file upload or download, from the call that started it.
+         Required.
+        :type transfer_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "part_numbers": [
+                        0  # The parts to mint URLs for. Part numbers start at 1 and go up to
+                          10000; request at most 1000 at a time. Required.
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "expires_at": "2020-02-20 00:00:00",  # Optional. When every URL in this
+                      response expires.
+                    "part_urls": [
+                        {
+                            "part_number": 0,  # Optional. The part number, starting at
+                              1.
+                            "upload_url": "str"  # Optional. Send the part's bytes here
+                              with an HTTP ``PUT``.
+                        }
+                    ],
+                    "transfer_id": "str"  # Optional. The ID of the upload.
+                }
+                # response body for status code(s): 400, 403, 404, 409, 503
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_files_upload_part_upload_urls_request(
+            sandbox_id=sandbox_id,
+            transfer_id=transfer_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
