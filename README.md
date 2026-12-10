@@ -323,9 +323,16 @@ with sandbox.exec.start(["cat"]) as session:          # stdin stays open; sessio
 
 with sandbox.exec.start(pty={"rows": 24, "cols": 80}) as shell:  # PTY: no command means the default shell
     shell.resize(40, 120)
+
+# keep_alive (requires pty): close the stream without ending the PTY; list / attach / kill by exec_id
+live = sandbox.exec.start(pty=True, keep_alive=True)
+live.close()                                         # detaches; the PTY keeps running (up to 4 h)
+sandbox.exec.list()                                  # keep_alive PTYs still running
+again = sandbox.exec.attach(live.exec_id)            # stream from now on (no scrollback)
+sandbox.exec.kill(live.exec_id)
 ```
 
-`env` is an alias of `env_vars`, and `timeout` of `timeout_seconds`: it takes seconds or a string such as `"90s"`, `"10m"` or `"2h"`. Passing both an option and its alias raises `SandboxError`. `CommandError` is a `SandboxError`; its `result` is the `ExecResult`. `session.wait()` returns the `ExecResult`. A stream that ends before the process exits raises `SandboxError`, because the outcome is unknown. An error before the stream starts (such as a template that does not support stdin or a PTY) raises `InvalidRequestError`. The async version has the same names: `await sandbox.exec(...)`, `await sandbox.exec.run(...)` and `async for event in session`.
+`env` is an alias of `env_vars`, and `timeout` of `timeout_seconds`: it takes seconds or a string such as `"90s"`, `"10m"` or `"2h"`. Passing both an option and its alias raises `SandboxError`. `CommandError` is a `SandboxError`; its `result` is the `ExecResult`. `session.wait()` returns the `ExecResult`. A stream that ends before the process exits raises `SandboxError`, because the outcome is unknown (except `keep_alive` start/attach, where detach or a newer attach can end the stream without `exit`). An error before the stream starts (such as a template that does not support stdin or a PTY) raises `InvalidRequestError`. Guests without keep_alive support return 409 (`ConflictError`). The async version has the same names: `await sandbox.exec(...)`, `await sandbox.exec.run(...)` and `async for event in session`.
 
 ## **AI & Inference**
 

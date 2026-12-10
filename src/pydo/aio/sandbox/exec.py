@@ -25,12 +25,12 @@ prefer :meth:`Exec.run` over ``commands.run`` for short commands.
 import asyncio
 import codecs
 from collections import deque
-from typing import Any, AsyncIterator, Callable, Deque, Mapping, Optional, Union
+from typing import Any, AsyncIterator, Callable, Deque, List, Mapping, Optional, Union
 
 from azure.core.exceptions import ServiceResponseTimeoutError
 
 from pydo.sandbox import _exec as _e
-from pydo.sandbox._exec import Command, ExecEvent, ExecResult
+from pydo.sandbox._exec import Command, ExecEvent, ExecInfo, ExecResult
 from pydo.sandbox.errors import (
     TRANSPORT_ERRORS,
     SandboxError,
@@ -38,7 +38,13 @@ from pydo.sandbox.errors import (
     transport_error,
 )
 
-from ._transport import call as _call, open_exec
+from ._transport import (
+    call as _call,
+    kill_exec,
+    list_execs,
+    open_exec,
+    open_exec_attach,
+)
 
 
 class Exec:
@@ -117,6 +123,7 @@ class Exec:
         stdin: Any = None,
         keep_stdin_open: bool = True,
         pty: Any = None,
+        keep_alive: bool = False,
     ) -> "ExecSession":
         """Starts a process for interactive use and returns its session.
 
@@ -124,9 +131,21 @@ class Exec:
         """
         argv = _e.argv_for(command, pty=bool(pty) or pty == {})
         body = _e.exec_body(
-            argv, cwd, env_vars, timeout_seconds, keep_stdin_open, pty, stdin
+            argv,
+            cwd,
+            env_vars,
+            timeout_seconds,
+            keep_stdin_open,
+            pty,
+            stdin,
+            keep_alive=keep_alive,
         )
-        session = ExecSession(self._client, self._sandbox_id, await _open(self, body))
+        session = ExecSession(
+            self._client,
+            self._sandbox_id,
+            await _open(self, body),
+            tolerate_stream_end=bool(body.get("keep_alive")),
+        )
         if body.get("keep_stdin_open") or "pty" in body:
             try:
                 await session._read_started()  # pylint: disable=protected-access
@@ -134,6 +153,47 @@ class Exec:
                 await session.close()
                 raise
         return session
+
+    async def list(self) -> List[ExecInfo]:
+        """Lists keep_alive PTY execs that are still running."""
+        # pylint: disable=protected-access
+        res = await list_execs(self._client, self._sandbox_id) or {}
+        return [_e.to_exec_info(item) for item in res.get("execs") or []]
+
+    async def attach(self, exec_id: str) -> "ExecSession":
+        """Reattaches to a keep_alive PTY and streams its output from now on."""
+        exec_id = _e.require_exec_id(exec_id)
+        # pylint: disable=protected-access
+        response = await open_exec_attach(self._client, self._sandbox_id, exec_id)
+        if response.status_code >= 400:
+            try:
+                await response.read()
+                try:
+                    parsed = response.json()
+                except Exception:  # pylint: disable=broad-except
+                    parsed = None
+                raise build_error(response.status_code, parsed, None, response.headers)
+            finally:
+                await response.close()
+        session = ExecSession(
+            self._client,
+            self._sandbox_id,
+            response,
+            tolerate_stream_end=True,
+        )
+        session.exec_id = exec_id
+        try:
+            await session._read_started()  # pylint: disable=protected-access
+        except BaseException:
+            await session.close()
+            raise
+        return session
+
+    async def kill(self, exec_id: str) -> None:
+        """Sends SIGKILL to a keep_alive PTY and frees its slot."""
+        exec_id = _e.require_exec_id(exec_id)
+        # pylint: disable=protected-access
+        await kill_exec(self._client, self._sandbox_id, exec_id)
 
 
 async def _open(exec_: Exec, body: Any) -> Any:
@@ -160,11 +220,20 @@ class ExecSession:
     the process may keep running.
     """
 
-    def __init__(self, client: Any, sandbox_id: str, response: Any) -> None:
+    def __init__(
+        self,
+        client: Any,
+        sandbox_id: str,
+        response: Any,
+        *,
+        tolerate_stream_end: bool = False,
+    ) -> None:
         self._client = client
         self._sandbox_id = sandbox_id
         self._response = response
         self._closed = False
+        # keep_alive detach ends the stream without an exit event.
+        self._tolerate_stream_end = tolerate_stream_end
         self._buffer: Deque[ExecEvent] = deque()
         self._source = self._read()
         self._offset = 0
@@ -284,7 +353,7 @@ class ExecSession:
                     if event.type == "exit":
                         exited = True
                         return
-            if not exited and not self._closed:
+            if not exited and not self._closed and not self._tolerate_stream_end:
                 raise SandboxError(_e.STREAM_ENDED)
         except ServiceResponseTimeoutError as err:
             raise _e.stalled_error() from err

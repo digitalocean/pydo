@@ -75,15 +75,20 @@ class FakeStreamResponse:
 
 
 class FakeClient:
-    def __init__(self, routes, stream):
+    def __init__(self, routes, stream, pipeline_handlers=None):
         self.sandboxes = FakeOperations(routes)
         self.stream = stream
+        self.pipeline_handlers = pipeline_handlers or {}
         self.requested = []
         self.bodies = []
 
         async def run(request, stream=False, **_options):
             self.requested.append((request.url, stream))
-            self.bodies.append(json.loads(request.content) if request.content else None)
+            content = getattr(request, "content", None)
+            self.bodies.append(json.loads(content) if content else None)
+            for key, response in self.pipeline_handlers.items():
+                if key in request.url:
+                    return SimpleNamespace(http_response=response)
             return SimpleNamespace(http_response=self.stream)
 
         self._client = SimpleNamespace(
@@ -97,8 +102,12 @@ class FakeClient:
 
 @pytest.fixture
 def install(monkeypatch):
-    def make(stream=None, **routes):
-        client = FakeClient({"get": (200, {"sandbox": RAW}), **routes}, stream)
+    def make(stream=None, pipeline_handlers=None, **routes):
+        client = FakeClient(
+            {"get": (200, {"sandbox": RAW}), **routes},
+            stream,
+            pipeline_handlers=pipeline_handlers,
+        )
         monkeypatch.setattr(
             sandbox_module, "_make_client", lambda token, api_url, region=None: client
         )
@@ -226,8 +235,153 @@ async def test_plain_start_has_no_id_and_validation(install):
 async def test_exports():
     import pydo.aio.sandbox as mod
 
-    for name in ("Exec", "ExecSession", "ExecResult", "ExecEvent"):
+    for name in ("Exec", "ExecSession", "ExecResult", "ExecEvent", "ExecInfo"):
         assert name in mod.__all__
+
+
+async def test_keep_alive_with_pty_is_sent_on_start(install):
+    client = install(
+        stream=FakeStreamResponse(
+            200, [line({"started": {"exec_id": "ex-ka"}}) + line({"exit": {}})]
+        )
+    )
+    sb = await Sandbox.get(ID)
+    session = await sb.exec.start(pty=True, keep_alive=True)
+    assert session.exec_id == "ex-ka"
+    assert client.bodies == [
+        {"argv": [], "keep_stdin_open": True, "pty": {}, "keep_alive": True}
+    ]
+    await session.close()
+
+
+async def test_keep_alive_without_pty_is_refused_before_any_request(install):
+    client = install(stream=FakeStreamResponse(200, [line({"exit": {}})]))
+    sb = await Sandbox.get(ID)
+    with pytest.raises(SandboxError, match="keep_alive.*pty"):
+        await sb.exec.start(["bash"], keep_alive=True)
+    assert client.requested == []
+
+
+async def test_keep_alive_start_tolerates_a_stream_that_ends_without_exit(install):
+    install(
+        stream=FakeStreamResponse(
+            200,
+            [line({"started": {"exec_id": "ex-ka-2"}}) + line({"stdout": b64("tick\n")})],
+        )
+    )
+    sb = await Sandbox.get(ID)
+    session = await sb.exec.start(pty=True, keep_alive=True)
+    assert session.exec_id == "ex-ka-2"
+    types = []
+    stdout = ""
+    async for event in session:
+        types.append(event.type)
+        if event.type == "stdout":
+            stdout += event.text
+    assert types == ["started", "stdout"]
+    assert stdout == "tick\n"
+
+
+async def test_list_returns_keep_alive_execs(install):
+    client = install(
+        stream=FakeStreamResponse(200, []),
+        pipeline_handlers={
+            "/v2/sandboxes/sb-1/exec": FakeStreamResponse(
+                200,
+                body={
+                    "execs": [
+                        {
+                            "exec_id": "ex-1",
+                            "started_at": "2026-03-04T05:06:07Z",
+                            "argv": ["bash"],
+                            "workdir": "/w",
+                        }
+                    ]
+                },
+            )
+        },
+    )
+    sb = await Sandbox.get(ID)
+    listed = await sb.exec.list()
+    assert len(listed) == 1
+    assert listed[0].exec_id == "ex-1"
+    assert listed[0].argv == ["bash"]
+    assert listed[0].workdir == "/w"
+    assert listed[0].started_at is not None
+    assert any(
+        url.endswith("/v2/sandboxes/sb-1/exec") and not stream
+        for url, stream in client.requested
+    )
+
+
+async def test_attach_streams_and_sets_exec_id(install):
+    attach = FakeStreamResponse(
+        200,
+        [
+            line({"started": {"exec_id": "ex-1"}})
+            + line({"stdout": b64("reattach\n")})
+            + line({"exit": {"exit_code": 0, "duration_ms": "2"}})
+        ],
+    )
+    install(
+        stream=FakeStreamResponse(200, []),
+        pipeline_handlers={"/exec/ex-1/stream": attach},
+    )
+    sb = await Sandbox.get(ID)
+    session = await sb.exec.attach("ex-1")
+    assert session.exec_id == "ex-1"
+    result = await session.wait()
+    assert (result.exit_code, result.stdout, result.duration_ms) == (0, "reattach\n", 2)
+    assert attach.closed
+
+
+async def test_attach_tolerates_a_stream_that_ends_without_exit(install):
+    install(
+        stream=FakeStreamResponse(200, []),
+        pipeline_handlers={
+            "/exec/ex-1/stream": FakeStreamResponse(
+                200,
+                [
+                    line({"started": {"exec_id": "ex-1"}})
+                    + line({"stdout": b64("partial\n")})
+                ],
+            )
+        },
+    )
+    sb = await Sandbox.get(ID)
+    session = await sb.exec.attach("ex-1")
+    types = []
+    stdout = ""
+    async for event in session:
+        types.append(event.type)
+        if event.type == "stdout":
+            stdout += event.text
+    assert types == ["started", "stdout"]
+    assert stdout == "partial\n"
+
+
+async def test_attach_and_kill_validate_exec_id(install):
+    client = install(stream=FakeStreamResponse(200, []))
+    sb = await Sandbox.get(ID)
+    with pytest.raises(SandboxError, match="exec_id"):
+        await sb.exec.attach("")
+    with pytest.raises(SandboxError, match="exec_id"):
+        await sb.exec.kill("  ")
+    assert client.requested == []
+
+
+async def test_kill_posts_to_the_exec_kill_route(install):
+    kill = FakeStreamResponse(200, body={})
+    client = install(
+        stream=FakeStreamResponse(200, []),
+        pipeline_handlers={"/exec/ex-1/kill": kill},
+    )
+    sb = await Sandbox.get(ID)
+    await sb.exec.kill("ex-1")
+    assert any(
+        url.endswith("/v2/sandboxes/sb-1/exec/ex-1/kill") and not stream
+        for url, stream in client.requested
+    )
 
 
 def _exit_stream(code):
