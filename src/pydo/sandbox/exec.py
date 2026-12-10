@@ -39,7 +39,13 @@ from ._transport import (
     open_exec,
     open_exec_attach,
 )
-from .errors import TRANSPORT_ERRORS, SandboxError, build_error, transport_error
+from .errors import (
+    TRANSPORT_ERRORS,
+    NotFoundError,
+    SandboxError,
+    build_error,
+    transport_error,
+)
 
 
 class Exec:
@@ -214,7 +220,18 @@ def _open_attach(exec_: Exec, exec_id: str) -> Any:
                 parsed = response.json()
             except Exception:  # pylint: disable=broad-except
                 parsed = None
-            raise build_error(response.status_code, parsed, None, response.headers)
+            err = build_error(
+                response.status_code, parsed, None, response.headers
+            )
+            if isinstance(err, NotFoundError):
+                raise NotFoundError(
+                    "exec %s not found or already exited: output can only be "
+                    "read while a keep_alive PTY runs" % exec_id,
+                    status=err.status,
+                    code=err.code,
+                    request_id=err.request_id,
+                )
+            raise err
         finally:
             response.close()
     return response

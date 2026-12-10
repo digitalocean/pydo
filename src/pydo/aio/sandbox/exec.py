@@ -33,6 +33,7 @@ from pydo.sandbox import _exec as _e
 from pydo.sandbox._exec import Command, ExecEvent, ExecInfo, ExecResult
 from pydo.sandbox.errors import (
     TRANSPORT_ERRORS,
+    NotFoundError,
     SandboxError,
     build_error,
     transport_error,
@@ -210,7 +211,18 @@ async def _open_attach(exec_: Exec, exec_id: str) -> Any:
                 parsed = response.json()
             except Exception:  # pylint: disable=broad-except
                 parsed = None
-            raise build_error(response.status_code, parsed, None, response.headers)
+            err = build_error(
+                response.status_code, parsed, None, response.headers
+            )
+            if isinstance(err, NotFoundError):
+                raise NotFoundError(
+                    "exec %s not found or already exited: output can only be "
+                    "read while a keep_alive PTY runs" % exec_id,
+                    status=err.status,
+                    code=err.code,
+                    request_id=err.request_id,
+                )
+            raise err
         finally:
             await response.close()
     return response
