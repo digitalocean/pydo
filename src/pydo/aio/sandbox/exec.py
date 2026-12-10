@@ -163,22 +163,10 @@ class Exec:
     async def attach(self, exec_id: str) -> "ExecSession":
         """Reattaches to a keep_alive PTY and streams its output from now on."""
         exec_id = _e.require_exec_id(exec_id)
-        # pylint: disable=protected-access
-        response = await open_exec_attach(self._client, self._sandbox_id, exec_id)
-        if response.status_code >= 400:
-            try:
-                await response.read()
-                try:
-                    parsed = response.json()
-                except Exception:  # pylint: disable=broad-except
-                    parsed = None
-                raise build_error(response.status_code, parsed, None, response.headers)
-            finally:
-                await response.close()
         session = ExecSession(
             self._client,
             self._sandbox_id,
-            response,
+            await _open_attach(self, exec_id),
             tolerate_stream_end=True,
         )
         session.exec_id = exec_id
@@ -199,6 +187,22 @@ class Exec:
 async def _open(exec_: Exec, body: Any) -> Any:
     # pylint: disable=protected-access
     response = await open_exec(exec_._client, exec_._sandbox_id, body)
+    if response.status_code >= 400:
+        try:
+            await response.read()
+            try:
+                parsed = response.json()
+            except Exception:  # pylint: disable=broad-except
+                parsed = None
+            raise build_error(response.status_code, parsed, None, response.headers)
+        finally:
+            await response.close()
+    return response
+
+
+async def _open_attach(exec_: Exec, exec_id: str) -> Any:
+    # pylint: disable=protected-access
+    response = await open_exec_attach(exec_._client, exec_._sandbox_id, exec_id)
     if response.status_code >= 400:
         try:
             await response.read()
