@@ -987,3 +987,134 @@ def test_mapped_exec_on_a_refused_host_is_a_sandbox_error(box, monkeypatch):
     with pytest.raises(SandboxError) as err:
         box.exec("true", timeout=5)
     assert "may still be running" not in str(err.value)
+
+
+# -- the trigger handle ---------------------------------------------------
+
+WEBHOOK_CREATED = {
+    "trigger": {
+        "trigger_id": "t-2",
+        "name": "pr-reviewer",
+        "kind": "webhook",
+        "status": "active",
+        "webhook": {"webhook_url": API + "/v2/agents/triggers/t-2/webhook"},
+    },
+    "webhook_secret": "whsec_once",
+}
+
+
+def webhook_handle(rsps):
+    rsps.add(responses.POST, TRIGGERS, json=WEBHOOK_CREATED, status=201)
+    rsps.add(
+        responses.GET, API + "/v2/agents/webhook-providers", json={"providers": []}
+    )
+    return Trigger.create(
+        name="pr-reviewer", prompt="p", webhook="github", agent=AGENT, **CONN
+    )
+
+
+def test_trigger_create_returns_a_handle_with_the_url_and_secret(rsps):
+    t = webhook_handle(rsps)
+    assert (t.id, t.name, t.kind) == ("t-2", "pr-reviewer", "webhook")
+    assert t.url == API + "/v2/agents/triggers/t-2/webhook"
+    assert t.secret == "whsec_once"
+    assert t["name"] == "pr-reviewer" and t.get("kind") == "webhook"
+
+
+def test_a_cron_trigger_handle_has_no_url_or_secret(rsps):
+    rsps.add(responses.POST, TRIGGERS, json=CREATED, status=201)
+    cron = Trigger.create(name="a", prompt="p", cron="* * * * *", agent=AGENT, **CONN)
+    assert cron.url is None and cron.secret is None
+
+
+def test_trigger_pause_resume_update_delete(rsps):
+    rsps.add(responses.POST, TRIGGERS, json=CREATED, status=201)
+    t = Trigger.create(name="a", prompt="p", cron="* * * * *", agent=AGENT, **CONN)
+    one = TRIGGERS + "/t-1"
+    rsps.add(
+        responses.PATCH,
+        one,
+        json={"trigger": {"trigger_id": "t-1", "status": "paused"}},
+    )
+    assert t.pause().status == "paused"
+    assert json.loads(rsps.calls[-1].request.body) == {"status": "paused"}
+    rsps.add(
+        responses.PATCH,
+        one,
+        json={"trigger": {"trigger_id": "t-1", "status": "active"}},
+    )
+    assert t.resume().status == "active"
+    assert json.loads(rsps.calls[-1].request.body) == {"status": "active"}
+    rsps.add(responses.PATCH, one, json={"trigger": {"trigger_id": "t-1", "name": "b"}})
+    assert t.update(name="b", prompt="q").name == "b"
+    assert json.loads(rsps.calls[-1].request.body) == {
+        "name": "b",
+        "prompt_template": "q",
+    }
+    with pytest.raises(SandboxError, match="name"):
+        t.update()
+    rsps.add(responses.DELETE, one, status=204)
+    t.delete()
+    assert rsps.calls[-1].request.method == "DELETE"
+    t.close()
+
+
+def test_trigger_rotate_secret_keeps_the_new_secret(rsps):
+    t = webhook_handle(rsps)
+    rsps.add(
+        responses.POST,
+        TRIGGERS + "/t-2/rotate-secret",
+        json={"webhook_secret": "whsec_new", "previous_secret_revoked": True},
+    )
+    assert t.rotate_secret(grace_period_seconds=0) == "whsec_new"
+    assert t.secret == "whsec_new"
+    assert "grace_period_seconds=0" in rsps.calls[-1].request.url
+
+
+def test_trigger_executions_list_get_cancel(rsps):
+    rsps.add(responses.POST, TRIGGERS, json=CREATED, status=201)
+    t = Trigger.create(name="a", prompt="p", cron="* * * * *", agent=AGENT, **CONN)
+    runs = TRIGGERS + "/t-1/executions"
+    rsps.add(
+        responses.GET,
+        runs,
+        json={"executions": [{"execution_id": "e1"}], "next_page_token": "n"},
+    )
+    rsps.add(responses.GET, runs, json={"executions": [{"execution_id": "e2"}]})
+    assert [e["execution_id"] for e in t.executions.list()] == ["e1", "e2"]
+    assert "page_token=n" in rsps.calls[-1].request.url
+    rsps.add(
+        responses.GET, runs + "/e1", json={"execution_id": "e1", "status": "succeeded"}
+    )
+    assert t.executions.get("e1")["status"] == "succeeded"
+    rsps.add(responses.POST, runs + "/e1/cancel", json={"execution_id": "e1"})
+    t.executions.cancel("e1", force=True)
+    assert "force=true" in rsps.calls[-1].request.url
+
+
+def test_trigger_for_sandbox_finds_the_bound_trigger(box, rsps):
+    rsps.add(
+        responses.GET,
+        TRIGGERS + "/by-session/ses-1",
+        json={"trigger": {"trigger_id": "t-9"}},
+    )
+    assert Trigger.for_sandbox(box).id == "t-9"
+    rsps.replace(
+        responses.GET,
+        TRIGGERS + "/by-session/ses-1",
+        json={"id": "not_found", "message": "x"},
+        status=404,
+    )
+    assert Trigger.for_sandbox(box) is None
+    with pytest.raises(UnsupportedError, match="agent session"):
+        Trigger.for_sandbox(SimpleNamespace(kind="sandbox"))
+
+
+def test_trigger_get_by_id_reads_the_record(rsps):
+    rsps.add(
+        responses.GET,
+        TRIGGERS + "/t-5",
+        json={"trigger": {"trigger_id": "t-5", "name": "n"}},
+    )
+    with Trigger.get_by_id("t-5", **CONN) as t:
+        assert t.name == "n"

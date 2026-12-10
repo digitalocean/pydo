@@ -146,9 +146,20 @@ class FakeAgents:
         self.started = started if started is not None else []
         self.config_failures = []
         self.deleted_configs = []
+        self.trigger_calls = []
         self.triggers = SimpleNamespace(
-            create=self._create, list_webhook_providers=self._providers
+            create=self._create,
+            list_webhook_providers=self._providers,
+            get=self._trigger_op("get"),
+            update=self._trigger_op("update"),
+            delete=self._trigger_op("delete"),
+            rotate_secret=self._trigger_op("rotate_secret"),
+            list_executions=self._trigger_op("list_executions"),
+            get_execution=self._trigger_op("get_execution"),
+            cancel_execution=self._trigger_op("cancel_execution"),
+            get_by_session=self._trigger_op("get_by_session"),
         )
+        self.trigger_answers = {}
         self.configs = SimpleNamespace(delete=self._delete_config)
         self.created = []
         self.created_trigger = {"trigger": {"trigger_id": "t-1"}}
@@ -168,6 +179,18 @@ class FakeAgents:
 
     async def _providers(self):
         return {"providers": []}
+
+    def _trigger_op(self, name):
+        async def run(*args, **kwargs):
+            self.trigger_calls.append((name, args, kwargs))
+            answer = self.trigger_answers.get(name)
+            if isinstance(answer, list):
+                answer = answer.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        return run
 
 
 class FakeOperations:
@@ -777,3 +800,76 @@ async def test_harness_refused_host_is_a_sandbox_error(install):
     with pytest.raises(SandboxError, match="connection refused") as err:
         await created.exec("true", timeout=5)
     assert "may still be running" not in str(err.value)
+
+
+# -- the trigger handle ---------------------------------------------------
+
+
+async def test_trigger_handle_manages_the_trigger(install):
+    client = install()
+    client.agents.created_trigger = {
+        "trigger": {
+            "trigger_id": "t-2",
+            "name": "pr",
+            "kind": "webhook",
+            "webhook": {"webhook_url": "https://x.test/hook"},
+        },
+        "webhook_secret": "whsec_once",
+    }
+    t = await Trigger.create(name="pr", prompt="p", webhook="github", agent=AGENT)
+    assert (t.id, t.url, t.secret) == ("t-2", "https://x.test/hook", "whsec_once")
+    answers = client.agents.trigger_answers
+    answers["update"] = [
+        {"trigger": {"trigger_id": "t-2", "status": "paused"}},
+        {"trigger": {"trigger_id": "t-2", "status": "active"}},
+        {"trigger": {"trigger_id": "t-2", "name": "b"}},
+    ]
+    assert (await t.pause()).status == "paused"
+    assert (await t.resume()).status == "active"
+    assert (await t.update(name="b")).name == "b"
+    assert [c[1][1] for c in client.agents.trigger_calls if c[0] == "update"] == [
+        {"status": "paused"},
+        {"status": "active"},
+        {"name": "b"},
+    ]
+    with pytest.raises(SandboxError, match="name"):
+        await t.update()
+    answers["rotate_secret"] = {"webhook_secret": "whsec_new"}
+    assert await t.rotate_secret(grace_period_seconds=0) == "whsec_new"
+    assert t.secret == "whsec_new"
+    await t.delete()
+    assert ("delete", ("t-2",), {}) in client.agents.trigger_calls
+    await t.close()
+    assert client.closed
+
+
+async def test_trigger_executions_and_lookups(install, box):
+    client = install()
+    t = await Trigger.create(name="a", prompt="p", cron="* * * * *", agent=AGENT)
+    answers = client.agents.trigger_answers
+    answers["list_executions"] = [
+        {"executions": [{"execution_id": "e1"}], "next_page_token": "n"},
+        {"executions": [{"execution_id": "e2"}]},
+    ]
+    assert [e["execution_id"] async for e in t.executions.list()] == ["e1", "e2"]
+    answers["get_execution"] = {"execution_id": "e1", "status": "succeeded"}
+    assert (await t.executions.get("e1"))["status"] == "succeeded"
+    answers["cancel_execution"] = {"execution_id": "e1"}
+    await t.executions.cancel("e1", force=True)
+    assert (
+        "cancel_execution",
+        ("t-1", "e1"),
+        {"force": True},
+    ) in client.agents.trigger_calls
+    bound = box._client.agents
+    bound.trigger_answers["get_by_session"] = {"trigger": {"trigger_id": "t-9"}}
+    assert (await Trigger.for_sandbox(box)).id == "t-9"
+    bound.trigger_answers["get_by_session"] = NotFoundError("gone")
+    assert await Trigger.for_sandbox(box) is None
+    with pytest.raises(UnsupportedError, match="agent session"):
+        await Trigger.for_sandbox(SimpleNamespace(kind="sandbox"))
+    client.agents.trigger_answers["get"] = {
+        "trigger": {"trigger_id": "t-5", "name": "n"}
+    }
+    async with await Trigger.get_by_id("t-5") as got:
+        assert got.name == "n"
