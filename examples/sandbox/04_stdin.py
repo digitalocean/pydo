@@ -11,9 +11,10 @@ Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API add
 from pydo import Sandbox
 
 with Sandbox.create() as sbx:
-    # 1. A live session: write, close stdin so `cat` sees end of file, then wait.
+    # 1. Start `cat` in a live session.
     session = sbx.exec.start(["cat"])
     try:
+        # 2. Write two lines, close stdin so `cat` sees end of file, then wait.
         session.write_stdin("first line\n")
         session.write_stdin("second line\n")
         session.close_stdin()
@@ -22,6 +23,6 @@ with Sandbox.create() as sbx:
         session.close()
     print("cat printed:", result.stdout.splitlines(), "exit code", result.exit_code)
 
-    # 2. One shot: pass the whole input with stdin=.
+    # 3. Or pass the whole input at once with stdin=.
     counted = sbx.exec("wc -l", stdin="a\nb\nc\n")
     print("wc -l      :", counted.stdout.strip())

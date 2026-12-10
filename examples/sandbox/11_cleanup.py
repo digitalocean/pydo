@@ -14,11 +14,14 @@ from datetime import datetime, timedelta, timezone
 
 from pydo import Sandbox
 
+# 1. Read the settings: age limit and whether to delete.
 max_age = timedelta(hours=float(os.environ.get("MAX_AGE_HOURS", "1")))
 delete = os.environ.get("DELETE") == "1"
 cutoff = datetime.now(timezone.utc) - max_age
 
+# 2. Find your sandboxes older than the limit.
 old = [s for s in Sandbox.list() if s.info.created_at and s.info.created_at < cutoff]
+# 3. Print each one. Delete it only when DELETE=1.
 for sbx in old:
     age = datetime.now(timezone.utc) - sbx.info.created_at
     print(f"{sbx.sandbox_id}  {sbx.state}  {sbx.template}  age {age}")

@@ -10,13 +10,16 @@ Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API add
 
 from pydo import Sandbox
 
-# The `with` block deletes the sandbox when it ends, even on an error or Ctrl-C.
-with Sandbox.create() as sbx:  # template "coding-base", size "mars-2vcpu-4gb"
+# 1. Create a sandbox. The `with` block deletes it at the end, even on an error or Ctrl-C.
+with Sandbox.create() as sbx:
     print(f"sandbox {sbx.sandbox_id} is {sbx.state}")
 
+    # 2. Run a command and wait for it.
     result = sbx.exec("echo hello from the sandbox; uname -a")
+    # 3. Print what came back.
     print("stdout   :", result.stdout.strip())
     print("exit code:", result.exit_code)
     print("ok       :", result.ok)
 
+# 4. The sandbox is gone once the `with` block ends.
 print("sandbox deleted")
