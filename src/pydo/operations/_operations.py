@@ -131,9 +131,9 @@ def build_actor_limits_update_request(actor_id: str, **kwargs: Any) -> HttpReque
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_provider_credentials_create_request(
+def build_provider_credentials_create_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -196,9 +196,9 @@ def build_provider_credentials_get_request(id: str, **kwargs: Any) -> HttpReques
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_provider_credentials_update_request(
+def build_provider_credentials_update_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -224,9 +224,9 @@ def build_provider_credentials_update_request(
     return HttpRequest(method="PATCH", url=_url, headers=_headers, **kwargs)
 
 
-def build_provider_credentials_delete_request(
+def build_provider_credentials_delete_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -1954,9 +1954,9 @@ def build_one_clicks_list_request(
     )
 
 
-def build_one_clicks_install_kubernetes_request(
+def build_one_clicks_install_kubernetes_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -2821,9 +2821,9 @@ def build_harness_validate_session_policy_request(  # pylint: disable=name-too-l
     )
 
 
-def build_harness_list_session_sandbox_sizes_request(
+def build_harness_list_session_sandbox_sizes_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -4123,9 +4123,9 @@ def build_harness_post_trigger_webhook_request(  # pylint: disable=name-too-long
     )
 
 
-def build_harness_list_webhook_providers_request(
+def build_harness_list_webhook_providers_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -5285,9 +5285,9 @@ def build_apps_get_metrics_bandwidth_daily_request(  # pylint: disable=name-too-
     )
 
 
-def build_apps_list_metrics_bandwidth_daily_request(
+def build_apps_list_metrics_bandwidth_daily_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -7694,9 +7694,9 @@ def build_dedicated_inferences_list_request(
     )
 
 
-def build_dedicated_inferences_create_request(
+def build_dedicated_inferences_create_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -7893,9 +7893,9 @@ def build_dedicated_inferences_delete_tokens_request(  # pylint: disable=name-to
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_dedicated_inferences_list_sizes_request(
+def build_dedicated_inferences_list_sizes_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -8635,9 +8635,9 @@ def build_droplets_destroy_retry_with_associated_resources_request(  # pylint: d
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_droplets_list_neighbors_ids_request(
+def build_droplets_list_neighbors_ids_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -8649,6 +8649,33 @@ def build_droplets_list_neighbors_ids_request(
     _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
 
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
+
+
+def build_droplets_list_pending_reclaim_request(  # pylint: disable=name-too-long
+    *, per_page: int = 20, page: int = 1, **kwargs: Any
+) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+    _params = case_insensitive_dict(kwargs.pop("params", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/reports/droplet_pending_reclaim"
+
+    # Construct parameters
+    if per_page is not None:
+        _params["per_page"] = _SERIALIZER.query(
+            "per_page", per_page, "int", maximum=200, minimum=1
+        )
+    if page is not None:
+        _params["page"] = _SERIALIZER.query("page", page, "int", minimum=1)
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(
+        method="GET", url=_url, params=_params, headers=_headers, **kwargs
+    )
 
 
 def build_droplet_actions_list_request(
@@ -9894,9 +9921,9 @@ def build_insights_list_alert_instances_request(  # pylint: disable=name-too-lon
     )
 
 
-def build_insights_get_alert_instance_request(
+def build_insights_get_alert_instance_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -10096,9 +10123,9 @@ def build_insights_create_dashboard_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_insights_get_dashboard_schema_request(
+def build_insights_get_dashboard_schema_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -10224,9 +10251,9 @@ def build_insights_list_log_export_destinations_request(  # pylint: disable=name
     )
 
 
-def build_insights_create_log_export_destination_request(
+def build_insights_create_log_export_destination_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -10417,9 +10444,9 @@ def build_insights_list_log_export_policies_request(  # pylint: disable=name-too
     )
 
 
-def build_insights_create_log_export_policy_request(
+def build_insights_create_log_export_policy_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -10537,9 +10564,9 @@ def build_insights_list_notification_channels_request(  # pylint: disable=name-t
     )
 
 
-def build_insights_create_notification_channel_request(
+def build_insights_create_notification_channel_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -12063,9 +12090,9 @@ def build_kubernetes_add_registries_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_kubernetes_remove_registries_request(
+def build_kubernetes_remove_registries_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -12953,9 +12980,9 @@ def build_monitoring_list_alert_policy_request(  # pylint: disable=name-too-long
     )
 
 
-def build_monitoring_create_alert_policy_request(
+def build_monitoring_create_alert_policy_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -14489,9 +14516,9 @@ def build_monitoring_get_database_mysql_schema_latency_request(  # pylint: disab
     )
 
 
-def build_monitoring_create_destination_request(
+def build_monitoring_create_destination_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -14512,9 +14539,9 @@ def build_monitoring_create_destination_request(
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_monitoring_list_destinations_request(
+def build_monitoring_list_destinations_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -15490,9 +15517,9 @@ def build_projects_assign_resources_request(
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_projects_list_resources_default_request(
+def build_projects_list_resources_default_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -15506,9 +15533,9 @@ def build_projects_list_resources_default_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_projects_assign_resources_default_request(
+def build_projects_assign_resources_default_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -15650,9 +15677,9 @@ def build_registries_get_docker_credentials_request(  # pylint: disable=name-too
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_registries_get_subscription_request(
+def build_registries_get_subscription_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -15666,9 +15693,9 @@ def build_registries_get_subscription_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_registries_update_subscription_request(
+def build_registries_update_subscription_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -16075,9 +16102,9 @@ def build_registry_get_subscription_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_registry_update_subscription_request(
+def build_registry_update_subscription_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -16938,7 +16965,9 @@ def build_sandboxes_list_request(
     )
 
 
-def build_sandboxes_create_request(**kwargs: Any) -> HttpRequest:
+def build_sandboxes_create_request(
+    *, idempotency_key: Optional[str] = None, **kwargs: Any
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -16950,6 +16979,10 @@ def build_sandboxes_create_request(**kwargs: Any) -> HttpRequest:
     _url = "/v2/sandboxes"
 
     # Construct headers
+    if idempotency_key is not None:
+        _headers["Idempotency-Key"] = _SERIALIZER.header(
+            "idempotency_key", idempotency_key, "str", max_length=255
+        )
     if content_type is not None:
         _headers["Content-Type"] = _SERIALIZER.header(
             "content_type", content_type, "str"
@@ -16990,7 +17023,9 @@ def build_sandboxes_list_workspaces_request(
     )
 
 
-def build_sandboxes_create_workspace_request(**kwargs: Any) -> HttpRequest:
+def build_sandboxes_create_workspace_request(
+    *, idempotency_key: Optional[str] = None, **kwargs: Any
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -17002,6 +17037,10 @@ def build_sandboxes_create_workspace_request(**kwargs: Any) -> HttpRequest:
     _url = "/v2/sandboxes/workspaces"
 
     # Construct headers
+    if idempotency_key is not None:
+        _headers["Idempotency-Key"] = _SERIALIZER.header(
+            "idempotency_key", idempotency_key, "str", max_length=255
+        )
     if content_type is not None:
         _headers["Content-Type"] = _SERIALIZER.header(
             "content_type", content_type, "str"
@@ -17403,7 +17442,9 @@ def build_sandboxes_post_resume_request(sandbox_id: str, **kwargs: Any) -> HttpR
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_sandboxes_post_fork_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
+def build_sandboxes_post_fork_request(
+    sandbox_id: str, *, idempotency_key: Optional[str] = None, **kwargs: Any
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -17420,6 +17461,10 @@ def build_sandboxes_post_fork_request(sandbox_id: str, **kwargs: Any) -> HttpReq
     _url: str = _url.format(**path_format_arguments)  # type: ignore
 
     # Construct headers
+    if idempotency_key is not None:
+        _headers["Idempotency-Key"] = _SERIALIZER.header(
+            "idempotency_key", idempotency_key, "str", max_length=255
+        )
     if content_type is not None:
         _headers["Content-Type"] = _SERIALIZER.header(
             "content_type", content_type, "str"
@@ -17430,7 +17475,7 @@ def build_sandboxes_post_fork_request(sandbox_id: str, **kwargs: Any) -> HttpReq
 
 
 def build_sandboxes_post_rollback_request(
-    sandbox_id: str, **kwargs: Any
+    sandbox_id: str, *, idempotency_key: Optional[str] = None, **kwargs: Any
 ) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
@@ -17448,6 +17493,10 @@ def build_sandboxes_post_rollback_request(
     _url: str = _url.format(**path_format_arguments)  # type: ignore
 
     # Construct headers
+    if idempotency_key is not None:
+        _headers["Idempotency-Key"] = _SERIALIZER.header(
+            "idempotency_key", idempotency_key, "str", max_length=255
+        )
     if content_type is not None:
         _headers["Content-Type"] = _SERIALIZER.header(
             "content_type", content_type, "str"
@@ -18288,9 +18337,9 @@ def build_security_list_settings_request(
     )
 
 
-def build_security_update_settings_plan_request(
+def build_security_update_settings_plan_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -18311,9 +18360,9 @@ def build_security_update_settings_plan_request(
     return HttpRequest(method="PUT", url=_url, headers=_headers, **kwargs)
 
 
-def build_security_create_suppression_request(
+def build_security_create_suppression_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -19142,9 +19191,9 @@ def build_vector_databases_delete_request(id: str, **kwargs: Any) -> HttpRequest
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_vector_databases_list_backups_request(
+def build_vector_databases_list_backups_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -19235,9 +19284,9 @@ def build_vector_databases_get_credentials_request(  # pylint: disable=name-too-
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_vector_databases_post_resize_request(
+def build_vector_databases_post_resize_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -19263,9 +19312,9 @@ def build_vector_databases_post_resize_request(
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_vector_databases_update_tags_request(
+def build_vector_databases_update_tags_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -21448,9 +21497,9 @@ def build_genai_list_anthropic_api_keys_request(  # pylint: disable=name-too-lon
     )
 
 
-def build_genai_create_anthropic_api_key_request(
+def build_genai_create_anthropic_api_key_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -21728,9 +21777,9 @@ def build_genai_list_evaluation_datasets_request(  # pylint: disable=name-too-lo
     )
 
 
-def build_genai_create_evaluation_dataset_request(
+def build_genai_create_evaluation_dataset_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -21816,9 +21865,9 @@ def build_genai_get_evaluation_dataset_download_url_request(  # pylint: disable=
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_list_evaluation_metrics_request(
+def build_genai_list_evaluation_metrics_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -21832,9 +21881,9 @@ def build_genai_list_evaluation_metrics_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_custom_evaluation_metric_request(
+def build_genai_create_custom_evaluation_metric_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -21904,9 +21953,9 @@ def build_genai_delete_custom_evaluation_metric_request(  # pylint: disable=name
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_run_evaluation_test_case_request(
+def build_genai_run_evaluation_test_case_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22010,9 +22059,9 @@ def build_genai_get_evaluation_run_prompt_results_request(  # pylint: disable=na
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_list_evaluation_test_cases_request(
+def build_genai_list_evaluation_test_cases_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -22026,9 +22075,9 @@ def build_genai_list_evaluation_test_cases_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_evaluation_test_case_request(
+def build_genai_create_evaluation_test_case_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22309,9 +22358,9 @@ def build_genai_list_knowledge_bases_request(
     )
 
 
-def build_genai_create_knowledge_base_request(
+def build_genai_create_knowledge_base_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22522,9 +22571,9 @@ def build_genai_get_knowledge_base_request(uuid: str, **kwargs: Any) -> HttpRequ
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_update_knowledge_base_request(
+def build_genai_update_knowledge_base_request(  # pylint: disable=name-too-long
     uuid: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22550,9 +22599,9 @@ def build_genai_update_knowledge_base_request(
     return HttpRequest(method="PUT", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_delete_knowledge_base_request(
+def build_genai_delete_knowledge_base_request(  # pylint: disable=name-too-long
     uuid: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -22617,9 +22666,9 @@ def build_genai_list_model_evaluation_metrics_request(  # pylint: disable=name-t
     )
 
 
-def build_genai_list_model_evaluation_presets_request(
+def build_genai_list_model_evaluation_presets_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -22734,9 +22783,9 @@ def build_genai_list_model_evaluation_runs_request(  # pylint: disable=name-too-
     )
 
 
-def build_genai_create_model_evaluation_run_request(
+def build_genai_create_model_evaluation_run_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -23383,9 +23432,9 @@ def build_genai_delete_model_router_request(uuid: str, **kwargs: Any) -> HttpReq
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_oauth2_dropbox_tokens_request(
+def build_genai_create_oauth2_dropbox_tokens_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -23456,9 +23505,9 @@ def build_genai_list_openai_api_keys_request(
     )
 
 
-def build_genai_create_openai_api_key_request(
+def build_genai_create_openai_api_key_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -23825,9 +23874,9 @@ def build_genai_create_scenario_set_upload_presigned_urls_request(  # pylint: di
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_generated_scenario_set_request(
+def build_genai_create_generated_scenario_set_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24024,9 +24073,9 @@ def build_genai_list_scenarios_request(
     )
 
 
-def build_genai_create_scheduled_indexing_request(
+def build_genai_create_scheduled_indexing_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24138,9 +24187,9 @@ def build_genai_list_simulation_runs_request(
     )
 
 
-def build_genai_create_simulation_run_request(
+def build_genai_create_simulation_run_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24574,9 +24623,9 @@ def build_genai_list_evaluation_test_cases_by_workspace_request(  # pylint: disa
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_inference_create_chat_completion_request(
+def build_inference_create_chat_completion_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24716,9 +24765,9 @@ def build_inference_create_response_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_inference_create_async_invoke_request(
+def build_inference_create_async_invoke_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24823,9 +24872,9 @@ def build_inference_get_video_content_request(  # pylint: disable=name-too-long
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_inference_create_batch_file_request(
+def build_inference_create_batch_file_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -75163,6 +75212,20 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
         * custom: ``X-DigitalOcean-Signature: t=<unix>,v1=<hex>`` (HMAC-SHA256 of ``{unix}.{raw
         body}``\\ ;
           ``do-signature`` is also accepted as a transitional alias)
+
+        A custom delivery signed more than 3 minutes before it arrives is refused with 401, so sign
+        each
+        request when you send it and keep the sender's clock in sync. A custom sender sends no delivery
+        id, so
+        the platform identifies a delivery by its body: a delivery with the same body as an earlier
+        delivery to
+        the trigger returns the original execution_id and does not run again, for as long as the
+        earlier
+        delivery is retained. This covers a replay within the 3-minute window and a retry that is
+        signed again.
+        It also applies when the first run failed: resending the same body does not retry it. To make
+        two
+        deliveries with the same content each run, include a unique ID in the payload.
 
         On success (including a provider retry that dedupes to an existing firing) it returns 202 with
         the
@@ -149333,7 +149396,8 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """List App Deployments.
 
-        List all deployments of an app.
+        List deployments of an app. Only the most recent 2,000 deployments are listable; pages beyond
+        that depth return an empty result.
 
         :param app_id: The app ID. Required.
         :type app_id: str
@@ -210103,6 +210167,115 @@ class DropletsOperations:
 
         return cast(JSON, deserialized)  # type: ignore
 
+    @distributed_trace
+    def list_pending_reclaim(
+        self, *, per_page: int = 20, page: int = 1, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List All Droplets Pending Reclaim.
+
+        To retrieve a list of all spot Droplets that are pending reclaim, send a GET
+        request to ``/v2/reports/droplet_pending_reclaim``.
+
+        The results will be returned as a JSON object with a key of ``pending_reclaim``.
+        This will be set to an array of objects, each of which contains the ID of a
+        spot Droplet that is pending reclaim and the estimated time at which the
+        reclaim is expected to occur. An empty array indicates that none of the spot
+        Droplets associated with your account are pending reclaim.
+
+        :keyword per_page: Number of items returned per page. Default value is 20.
+        :paramtype per_page: int
+        :keyword page: Which 'page' of paginated results to return. Default value is 1.
+        :paramtype page: int
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "meta": {
+                        "total": 0  # Optional. Number of objects returned by the request.
+                    },
+                    "links": {
+                        "pages": {}
+                    },
+                    "pending_reclaim": [
+                        {
+                            "droplet_id": 0,  # The unique identifier of the spot Droplet
+                              that is pending reclaim. Required.
+                            "estimated_reclaim_at": "2020-02-20 00:00:00"  # A time value
+                              given in ISO8601 combined date and time format that represents the
+                              estimated time when the Droplet will be reclaimed. It may be reclaimed
+                              later than estimated. Required.
+                        }
+                    ]
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_droplets_list_pending_reclaim_request(
+            per_page=per_page,
+            page=page,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        response_headers["ratelimit-limit"] = self._deserialize(
+            "int", response.headers.get("ratelimit-limit")
+        )
+        response_headers["ratelimit-remaining"] = self._deserialize(
+            "int", response.headers.get("ratelimit-remaining")
+        )
+        response_headers["ratelimit-reset"] = self._deserialize(
+            "int", response.headers.get("ratelimit-reset")
+        )
+
+        if response.content:
+            deserialized = response.json()
+        else:
+            deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
 
 class DropletActionsOperations:
     """
@@ -238763,6 +238936,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                     "size": "str",  # Optional. The slug
                                       identifier for the type of Droplet used as workers in the node
                                       pool.
+                                    "spot_reclaimed_at": "2020-02-20 00:00:00",
+                                      # Optional. A time value given in ISO8601 combined date and time
+                                      format that indicates the earliest time the spot node pool may be
+                                      reclaimed. The pool is guaranteed not to be reclaimed before this
+                                      time; reclaim may occur at or after it. Included only when the
+                                      node pool is being reclaimed.
                                     "tags": [
                                         "str"  # Optional. An array
                                           containing the tags applied to the node pool. All node pools
@@ -238893,6 +239072,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                   UTC of the maintenance window policy in 24-hour clock format / HH:MM
                                   notation (e.g., ``15:00``"" ).
                             },
+                            "max_pods_per_node": 110,  # Optional. Default value is 110.
+                              The maximum number of pods that can run on each worker node in the
+                              cluster. When omitted on create, the default value is 110. This can only
+                              be set at creation time. Supported on Kubernetes 1.34.12-do.3 and later,
+                              1.35.9-do.3 and later, 1.36.5-do.3 and later, and 1.37.0-do.3 and later.
+                              Known values are: 110, 220, and 450.
                             "nfs_csi_plugin": {
                                 "enabled": bool  # Optional. Indicates whether the
                                   NFS CSI plugin is enabled.
@@ -239121,6 +239306,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                             ],
                             "size": "str",  # Optional. The slug identifier for the type
                               of Droplet used as workers in the node pool.
+                            "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A
+                              time value given in ISO8601 combined date and time format that indicates
+                              the earliest time the spot node pool may be reclaimed. The pool is
+                              guaranteed not to be reclaimed before this time; reclaim may occur at or
+                              after it. Included only when the node pool is being reclaimed.
                             "tags": [
                                 "str"  # Optional. An array containing the tags
                                   applied to the node pool. All node pools are automatically tagged
@@ -239246,6 +239436,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                           maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                           ``15:00``"" ).
                     },
+                    "max_pods_per_node": 110,  # Optional. Default value is 110. The maximum
+                      number of pods that can run on each worker node in the cluster. When omitted on
+                      create, the default value is 110. This can only be set at creation time.
+                      Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                      1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220, and
+                      450.
                     "nfs_csi_plugin": {
                         "enabled": bool  # Optional. Indicates whether the NFS CSI plugin is
                           enabled.
@@ -239375,6 +239571,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -239506,6 +239708,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -239668,6 +239876,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -239799,6 +240013,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -239952,6 +240172,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                             ],
                             "size": "str",  # Optional. The slug identifier for the type
                               of Droplet used as workers in the node pool.
+                            "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A
+                              time value given in ISO8601 combined date and time format that indicates
+                              the earliest time the spot node pool may be reclaimed. The pool is
+                              guaranteed not to be reclaimed before this time; reclaim may occur at or
+                              after it. Included only when the node pool is being reclaimed.
                             "tags": [
                                 "str"  # Optional. An array containing the tags
                                   applied to the node pool. All node pools are automatically tagged
@@ -240077,6 +240302,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                           maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                           ``15:00``"" ).
                     },
+                    "max_pods_per_node": 110,  # Optional. Default value is 110. The maximum
+                      number of pods that can run on each worker node in the cluster. When omitted on
+                      create, the default value is 110. This can only be set at creation time.
+                      Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                      1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220, and
+                      450.
                     "nfs_csi_plugin": {
                         "enabled": bool  # Optional. Indicates whether the NFS CSI plugin is
                           enabled.
@@ -240206,6 +240437,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -240337,6 +240574,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -240560,6 +240803,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -240686,6 +240935,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -241057,6 +241312,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -241188,6 +241449,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -241362,6 +241629,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -241493,6 +241766,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -241778,6 +242057,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                                 ],
                                 "size": "str",  # Optional. The slug identifier for
                                   the type of Droplet used as workers in the node pool.
+                                "spot_reclaimed_at": "2020-02-20 00:00:00",  #
+                                  Optional. A time value given in ISO8601 combined date and time format
+                                  that indicates the earliest time the spot node pool may be reclaimed.
+                                  The pool is guaranteed not to be reclaimed before this time; reclaim
+                                  may occur at or after it. Included only when the node pool is being
+                                  reclaimed.
                                 "tags": [
                                     "str"  # Optional. An array containing the
                                       tags applied to the node pool. All node pools are automatically
@@ -241909,6 +242194,12 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               maintenance window policy in 24-hour clock format / HH:MM notation (e.g.,
                               ``15:00``"" ).
                         },
+                        "max_pods_per_node": 110,  # Optional. Default value is 110. The
+                          maximum number of pods that can run on each worker node in the cluster. When
+                          omitted on create, the default value is 110. This can only be set at creation
+                          time. Supported on Kubernetes 1.34.12-do.3 and later, 1.35.9-do.3 and later,
+                          1.36.5-do.3 and later, and 1.37.0-do.3 and later. Known values are: 110, 220,
+                          and 450.
                         "nfs_csi_plugin": {
                             "enabled": bool  # Optional. Indicates whether the NFS CSI
                               plugin is enabled.
@@ -243421,6 +243712,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                             ],
                             "size": "str",  # Optional. The slug identifier for the type
                               of Droplet used as workers in the node pool.
+                            "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A
+                              time value given in ISO8601 combined date and time format that indicates
+                              the earliest time the spot node pool may be reclaimed. The pool is
+                              guaranteed not to be reclaimed before this time; reclaim may occur at or
+                              after it. Included only when the node pool is being reclaimed.
                             "tags": [
                                 "str"  # Optional. An array containing the tags
                                   applied to the node pool. All node pools are automatically tagged
@@ -243615,6 +243911,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                     ],
                     "size": "str",  # Optional. The slug identifier for the type of Droplet used
                       as workers in the node pool.
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -243689,6 +243990,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -243806,6 +244112,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -243913,6 +244224,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                     ],
                     "size": "str",  # Optional. The slug identifier for the type of Droplet used
                       as workers in the node pool.
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -243987,6 +244303,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -244185,6 +244506,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -244376,6 +244702,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               node was last updated.
                         }
                     ],
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -244450,6 +244781,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -244572,6 +244908,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -244680,6 +245021,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                               node was last updated.
                         }
                     ],
+                    "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value given
+                      in ISO8601 combined date and time format that indicates the earliest time the
+                      spot node pool may be reclaimed. The pool is guaranteed not to be reclaimed
+                      before this time; reclaim may occur at or after it. Included only when the node
+                      pool is being reclaimed.
                     "tags": [
                         "str"  # Optional. An array containing the tags applied to the node
                           pool. All node pools are automatically tagged ``k8s``"" , ``k8s-worker``"" ,
@@ -244754,6 +245100,11 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         ],
                         "size": "str",  # Optional. The slug identifier for the type of
                           Droplet used as workers in the node pool.
+                        "spot_reclaimed_at": "2020-02-20 00:00:00",  # Optional. A time value
+                          given in ISO8601 combined date and time format that indicates the earliest
+                          time the spot node pool may be reclaimed. The pool is guaranteed not to be
+                          reclaimed before this time; reclaim may occur at or after it. Included only
+                          when the node pool is being reclaimed.
                         "tags": [
                             "str"  # Optional. An array containing the tags applied to
                               the node pool. All node pools are automatically tagged ``k8s``"" ,
@@ -250536,8 +250887,13 @@ class MicrovmsOperations:
                                   on. Always ``true``.
                                 "idle_timeout": "str"  # Optional. How long the
                                   MicroVM is idle before it pauses, as a duration such as ``30s``"" ,
-                                  ``5m``"" , or ``1h``. Defaults to ``5m``. The maximum is ``4h``.
-                                  Responses show the duration in the form ``5m0s``.
+                                  ``5m``"" , or ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ;
+                                  shorter durations, including zero and negative ones, are rejected.
+                                  The maximum depends on your account and is between ``1h`` and
+                                  ``4h``"" ; see ``account_limits.max_idle_timeout_seconds`` in ``GET
+                                  /v2/microvms/options``. Fractional seconds are rounded down, so
+                                  ``1500ms`` is stored as ``1s``. Responses show the duration in the
+                                  form ``5m0s``.
                             },
                             "auto_resume": True,  # Optional. Default value is True.
                               Whether an HTTP request, command, or console session resumes the MicroVM
@@ -250736,7 +251092,8 @@ class MicrovmsOperations:
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
         checkpoint is usually returned already ``running``.
 
-        All settings are fixed at creation. There is no update endpoint.
+        Most settings are fixed at creation. To change the name, tags, or idle timeout
+        later, send a PATCH request to ``/v2/microvms/{microvm_id}``.
 
         :param body: Required.
         :type body: JSON
@@ -250776,8 +251133,12 @@ class MicrovmsOperations:
                           ``true``.
                         "idle_timeout": "str"  # Optional. How long the MicroVM is idle
                           before it pauses, as a duration such as ``30s``"" , ``5m``"" , or ``1h``.
-                          Defaults to ``5m``. The maximum is ``4h``. Responses show the duration in the
-                          form ``5m0s``.
+                          Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations, including
+                          zero and negative ones, are rejected. The maximum depends on your account and
+                          is between ``1h`` and ``4h``"" ; see
+                          ``account_limits.max_idle_timeout_seconds`` in ``GET /v2/microvms/options``.
+                          Fractional seconds are rounded down, so ``1500ms`` is stored as ``1s``.
+                          Responses show the duration in the form ``5m0s``.
                     },
                     "auto_resume": True,  # Optional. Default value is True. Whether an HTTP
                       request, command, or console session resumes the MicroVM when it is paused. Set
@@ -250874,8 +251235,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -251009,7 +251375,8 @@ class MicrovmsOperations:
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
         checkpoint is usually returned already ``running``.
 
-        All settings are fixed at creation. There is no update endpoint.
+        Most settings are fixed at creation. To change the name, tags, or idle timeout
+        later, send a PATCH request to ``/v2/microvms/{microvm_id}``.
 
         :param body: Required.
         :type body: IO[bytes]
@@ -251031,8 +251398,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -251164,7 +251536,8 @@ class MicrovmsOperations:
         ``GET /v2/microvms/{microvm_id}`` until ``state`` is ``running``. A MicroVM created from a
         checkpoint is usually returned already ``running``.
 
-        All settings are fixed at creation. There is no update endpoint.
+        Most settings are fixed at creation. To change the name, tags, or idle timeout
+        later, send a PATCH request to ``/v2/microvms/{microvm_id}``.
 
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -251201,8 +251574,12 @@ class MicrovmsOperations:
                           ``true``.
                         "idle_timeout": "str"  # Optional. How long the MicroVM is idle
                           before it pauses, as a duration such as ``30s``"" , ``5m``"" , or ``1h``.
-                          Defaults to ``5m``. The maximum is ``4h``. Responses show the duration in the
-                          form ``5m0s``.
+                          Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations, including
+                          zero and negative ones, are rejected. The maximum depends on your account and
+                          is between ``1h`` and ``4h``"" ; see
+                          ``account_limits.max_idle_timeout_seconds`` in ``GET /v2/microvms/options``.
+                          Fractional seconds are rounded down, so ``1500ms`` is stored as ``1s``.
+                          Responses show the duration in the form ``5m0s``.
                     },
                     "auto_resume": True,  # Optional. Default value is True. Whether an HTTP
                       request, command, or console session resumes the MicroVM when it is paused. Set
@@ -251299,8 +251676,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -251674,8 +252056,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -251977,8 +252364,8 @@ class MicrovmsOperations:
         # pylint: disable=line-too-long
         """Update a MicroVM.
 
-        To change a MicroVM's name or tags, send a PATCH request to
-        ``/v2/microvms/{microvm_id}``.
+        To change a MicroVM's name, tags, or auto-pause idle timeout, send a PATCH
+        request to ``/v2/microvms/{microvm_id}``.
 
         The MicroVM must be running or paused. Omitted fields keep their current
         value. Every other field is fixed at create; sending one (for example
@@ -251987,6 +252374,9 @@ class MicrovmsOperations:
 
         ``tags`` replaces the whole tag set: tags not in the list are removed, and an
         empty list removes every tag.
+
+        ``auto_pause`` must include ``idle_timeout``. A new idle timeout takes effect
+        within about a minute.
 
         :param microvm_id: The unique ID of the MicroVM. Required.
         :type microvm_id: str
@@ -252004,6 +252394,18 @@ class MicrovmsOperations:
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+                    "auto_pause": {
+                        "enabled": bool,  # Optional. Whether auto-pause is on. Always
+                          ``true``.
+                        "idle_timeout": "str"  # Optional. How long the MicroVM is idle
+                          before it pauses, as a duration such as ``30s``"" , ``5m``"" , or ``1h``.
+                          Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations, including
+                          zero and negative ones, are rejected. The maximum depends on your account and
+                          is between ``1h`` and ``4h``"" ; see
+                          ``account_limits.max_idle_timeout_seconds`` in ``GET /v2/microvms/options``.
+                          Fractional seconds are rounded down, so ``1500ms`` is stored as ``1s``.
+                          Responses show the duration in the form ``5m0s``.
+                    },
                     "name": "str",  # Optional. The new name. Must be unique in the region and
                       contain 1 to 63 lowercase letters, digits, and hyphens.
                     "tags": [
@@ -252020,8 +252422,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -252148,8 +252555,8 @@ class MicrovmsOperations:
         # pylint: disable=line-too-long
         """Update a MicroVM.
 
-        To change a MicroVM's name or tags, send a PATCH request to
-        ``/v2/microvms/{microvm_id}``.
+        To change a MicroVM's name, tags, or auto-pause idle timeout, send a PATCH
+        request to ``/v2/microvms/{microvm_id}``.
 
         The MicroVM must be running or paused. Omitted fields keep their current
         value. Every other field is fixed at create; sending one (for example
@@ -252158,6 +252565,9 @@ class MicrovmsOperations:
 
         ``tags`` replaces the whole tag set: tags not in the list are removed, and an
         empty list removes every tag.
+
+        ``auto_pause`` must include ``idle_timeout``. A new idle timeout takes effect
+        within about a minute.
 
         :param microvm_id: The unique ID of the MicroVM. Required.
         :type microvm_id: str
@@ -252181,8 +252591,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -252304,8 +252719,8 @@ class MicrovmsOperations:
         # pylint: disable=line-too-long
         """Update a MicroVM.
 
-        To change a MicroVM's name or tags, send a PATCH request to
-        ``/v2/microvms/{microvm_id}``.
+        To change a MicroVM's name, tags, or auto-pause idle timeout, send a PATCH
+        request to ``/v2/microvms/{microvm_id}``.
 
         The MicroVM must be running or paused. Omitted fields keep their current
         value. Every other field is fixed at create; sending one (for example
@@ -252314,6 +252729,9 @@ class MicrovmsOperations:
 
         ``tags`` replaces the whole tag set: tags not in the list are removed, and an
         empty list removes every tag.
+
+        ``auto_pause`` must include ``idle_timeout``. A new idle timeout takes effect
+        within about a minute.
 
         :param microvm_id: The unique ID of the MicroVM. Required.
         :type microvm_id: str
@@ -252328,6 +252746,18 @@ class MicrovmsOperations:
 
                 # JSON input template you can fill out and use as your body input.
                 body = {
+                    "auto_pause": {
+                        "enabled": bool,  # Optional. Whether auto-pause is on. Always
+                          ``true``.
+                        "idle_timeout": "str"  # Optional. How long the MicroVM is idle
+                          before it pauses, as a duration such as ``30s``"" , ``5m``"" , or ``1h``.
+                          Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations, including
+                          zero and negative ones, are rejected. The maximum depends on your account and
+                          is between ``1h`` and ``4h``"" ; see
+                          ``account_limits.max_idle_timeout_seconds`` in ``GET /v2/microvms/options``.
+                          Fractional seconds are rounded down, so ``1500ms`` is stored as ``1s``.
+                          Responses show the duration in the form ``5m0s``.
+                    },
                     "name": "str",  # Optional. The new name. Must be unique in the region and
                       contain 1 to 63 lowercase letters, digits, and hyphens.
                     "tags": [
@@ -252344,8 +252774,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -252612,8 +253047,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -252845,8 +253285,13 @@ class MicrovmsOperations:
                               Always ``true``.
                             "idle_timeout": "str"  # Optional. How long the MicroVM is
                               idle before it pauses, as a duration such as ``30s``"" , ``5m``"" , or
-                              ``1h``. Defaults to ``5m``. The maximum is ``4h``. Responses show the
-                              duration in the form ``5m0s``.
+                              ``1h``. Defaults to ``5m``. The minimum is ``1s``"" ; shorter durations,
+                              including zero and negative ones, are rejected. The maximum depends on
+                              your account and is between ``1h`` and ``4h``"" ; see
+                              ``account_limits.max_idle_timeout_seconds`` in ``GET
+                              /v2/microvms/options``. Fractional seconds are rounded down, so
+                              ``1500ms`` is stored as ``1s``. Responses show the duration in the form
+                              ``5m0s``.
                         },
                         "auto_resume": True,  # Optional. Default value is True. Whether an
                           HTTP request, command, or console session resumes the MicroVM when it is
@@ -265654,7 +266099,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                     "name": "str"  # Optional. destination name.
                 }
 
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -265696,7 +266141,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -265754,7 +266199,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                     "name": "str"  # Optional. destination name.
                 }
 
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -265814,7 +266259,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [204, 404]:
+        if response.status_code not in [204, 403, 404]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -265832,6 +266277,22 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
 
         if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
@@ -265873,7 +266334,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -265919,7 +266380,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [204, 404]:
+        if response.status_code not in [204, 403, 404]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -265937,6 +266398,22 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
             response_headers["ratelimit-reset"] = self._deserialize(
                 "int", response.headers.get("ratelimit-reset")
             )
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
 
         if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
@@ -266193,28 +266670,21 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                 response == {
                     "sinks": [
                         {
+                            "id": "str",  # A unique identifier for a sink. Required.
                             "destination": {
                                 "config": {
-                                    "endpoint": "str",  # host of the OpenSearch
-                                      cluster. Required.
                                     "cluster_name": "str",  # Optional. Name of a
                                       managed OpenSearch cluster.
                                     "cluster_uuid": "str",  # Optional. A unique
                                       identifier for a managed OpenSearch cluster.
-                                    "credentials": {
-                                        "password": "str",  # Optional.
-                                          Credentials for an OpenSearch cluster user. Optional if
-                                          ``cluster_uuid`` is passed.
-                                        "username": "str"  # Optional.
-                                          Credentials for an OpenSearch cluster user. Optional if
-                                          ``cluster_uuid`` is passed.
-                                    },
+                                    "endpoint": "str",  # Optional. host of the
+                                      OpenSearch cluster.
                                     "id": "str",  # Optional. A unique identifier
                                       for a configuration.
                                     "index_name": "str",  # Optional. OpenSearch
                                       index to send logs to.
-                                    "retention_days": 0  # Optional. Number of
-                                      days to retain logs in OpenSearch (default: 14).
+                                    "retention_days": 14  # Optional. Default
+                                      value is 14. Number of days to retain logs in OpenSearch.
                                 },
                                 "id": "str",  # Optional. A unique identifier for a
                                   destination.
@@ -266235,7 +266705,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                         }
                     ]
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -266281,7 +266751,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 404]:
+        if response.status_code not in [200, 403, 404]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -266289,6 +266759,22 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response_headers = {}
         if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -266345,28 +266831,21 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                 # response body for status code(s): 200
                 response == {
                     "sink": {
+                        "id": "str",  # A unique identifier for a sink. Required.
                         "destination": {
                             "config": {
-                                "endpoint": "str",  # host of the OpenSearch cluster.
-                                  Required.
                                 "cluster_name": "str",  # Optional. Name of a managed
                                   OpenSearch cluster.
                                 "cluster_uuid": "str",  # Optional. A unique
                                   identifier for a managed OpenSearch cluster.
-                                "credentials": {
-                                    "password": "str",  # Optional. Credentials
-                                      for an OpenSearch cluster user. Optional if ``cluster_uuid`` is
-                                      passed.
-                                    "username": "str"  # Optional. Credentials
-                                      for an OpenSearch cluster user. Optional if ``cluster_uuid`` is
-                                      passed.
-                                },
+                                "endpoint": "str",  # Optional. host of the
+                                  OpenSearch cluster.
                                 "id": "str",  # Optional. A unique identifier for a
                                   configuration.
                                 "index_name": "str",  # Optional. OpenSearch index to
                                   send logs to.
-                                "retention_days": 0  # Optional. Number of days to
-                                  retain logs in OpenSearch (default: 14).
+                                "retention_days": 14  # Optional. Default value is
+                                  14. Number of days to retain logs in OpenSearch.
                             },
                             "id": "str",  # Optional. A unique identifier for a
                               destination.
@@ -266385,7 +266864,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
                         ]
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 403, 404
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -266431,7 +266910,7 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 404]:
+        if response.status_code not in [200, 403, 404]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -266439,6 +266918,22 @@ class MonitoringOperations:  # pylint: disable=too-many-public-methods
 
         response_headers = {}
         if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -284684,6 +285179,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
                             "template": "str",  # The name of the template the sandbox
                               was created from. Required.
+                            "ingress_ports": [
+                                0  # Optional. Guest ports the sandbox may publish as
+                                  preview URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ).
+                                  Fixed at create. Empty when the sandbox publishes none (for example
+                                  ``openhands``"" ) or when it was created before ports were recorded.
+                                  Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                            ],
                             "restored_from_snapshot_id": "str",  # Optional. The snapshot
                               the sandbox was started from, if any.
                             "size_slug": "str",  # Optional. The size of the sandbox, as
@@ -284800,7 +285302,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @overload
     def create(
-        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+        self,
+        body: JSON,
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any,
     ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Sandbox.
@@ -284808,13 +285315,21 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
 
-        Optionally restore from a ``COMPLETE`` snapshot (\\ ``restore_from_snapshot_id``\\ ),
-        attach a persistent workspace (\\ ``workspace_id``\\ ), set create-time egress
-        (\\ ``network``\\ ), or attach Spaces/S3 FUSE mounts (\\ ``mounts``\\ ). Snapshot restore
-        cannot be combined with ``workspace_id`` or ``mounts``.
+        Optional ``mounts`` attach Spaces/S3 FUSE mounts after boot and before the
+        create call returns (cap 8).
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the sandbox the first request created,
+        with the same ``201``. If that sandbox was deleted or failed, the retry creates
+        a new one.
 
         :param body: Required.
         :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -284860,10 +285375,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               May name the bucket in the host or first path segment; that form is
                               normalized before mount.
                             "path": "str",  # Optional. Absolute guest path the mount
-                              appears at, for example ``/workspace/data``. Must be a plain path below
-                              ``/workspace``"" ; cannot be ``/workspace`` itself.
+                              appears at (for example ``/workspace/data``"" ). Must be a plain path
+                              below ``/workspace``"" ; cannot be ``/workspace`` itself.
                             "prefix": "str",  # Optional. Optional folder inside the
-                              bucket, for example ``data/2026``.
+                              bucket (for example ``data/2026``"" ).
                             "read_only": bool,  # Optional. When true, the mount is
                               read-only.
                             "secret_key": "str"  # Optional. Secret key for the bucket.
@@ -284895,12 +285410,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
                       sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
                       must match the snapshot's source sandbox. ``env_vars`` must be empty: the
-                      snapshot keeps its environment. Cannot be combined with ``workspace_id`` or
-                      ``mounts``.
-                    "workspace_id": "str"  # Optional. Attach a persistent workspace to the
-                      sandbox. The workspace must belong to your team and be available, and a workspace
-                      attaches to one sandbox at a time. Create one with ``POST
-                      /v2/sandboxes/workspaces``. Cannot be combined with ``restore_from_snapshot_id``.
+                      snapshot keeps its environment.
+                    "workspace_id": "str"  # Optional. The ID of a persistent workspace to attach
+                      to the sandbox. The workspace must be ``WORKSPACE_STATE_AVAILABLE``. Create one
+                      with ``POST /v2/sandboxes/workspaces``.
                 }
 
                 # response body for status code(s): 201
@@ -284920,6 +285433,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -284940,7 +285460,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @overload
     def create(
-        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+        self,
+        body: IO[bytes],
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any,
     ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Sandbox.
@@ -284948,13 +285473,21 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
 
-        Optionally restore from a ``COMPLETE`` snapshot (\\ ``restore_from_snapshot_id``\\ ),
-        attach a persistent workspace (\\ ``workspace_id``\\ ), set create-time egress
-        (\\ ``network``\\ ), or attach Spaces/S3 FUSE mounts (\\ ``mounts``\\ ). Snapshot restore
-        cannot be combined with ``workspace_id`` or ``mounts``.
+        Optional ``mounts`` attach Spaces/S3 FUSE mounts after boot and before the
+        create call returns (cap 8).
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the sandbox the first request created,
+        with the same ``201``. If that sandbox was deleted or failed, the retry creates
+        a new one.
 
         :param body: Required.
         :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -284982,6 +285515,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -285001,20 +285541,34 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         """
 
     @distributed_trace
-    def create(self, body: Union[JSON, IO[bytes]], **kwargs: Any) -> JSON:
+    def create(
+        self,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any,
+    ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Sandbox.
 
         Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
         with ``Location`` set to the new sandbox.
 
-        Optionally restore from a ``COMPLETE`` snapshot (\\ ``restore_from_snapshot_id``\\ ),
-        attach a persistent workspace (\\ ``workspace_id``\\ ), set create-time egress
-        (\\ ``network``\\ ), or attach Spaces/S3 FUSE mounts (\\ ``mounts``\\ ). Snapshot restore
-        cannot be combined with ``workspace_id`` or ``mounts``.
+        Optional ``mounts`` attach Spaces/S3 FUSE mounts after boot and before the
+        create call returns (cap 8).
+
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the sandbox the first request created,
+        with the same ``201``. If that sandbox was deleted or failed, the retry creates
+        a new one.
 
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :return: JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -285057,10 +285611,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               May name the bucket in the host or first path segment; that form is
                               normalized before mount.
                             "path": "str",  # Optional. Absolute guest path the mount
-                              appears at, for example ``/workspace/data``. Must be a plain path below
-                              ``/workspace``"" ; cannot be ``/workspace`` itself.
+                              appears at (for example ``/workspace/data``"" ). Must be a plain path
+                              below ``/workspace``"" ; cannot be ``/workspace`` itself.
                             "prefix": "str",  # Optional. Optional folder inside the
-                              bucket, for example ``data/2026``.
+                              bucket (for example ``data/2026``"" ).
                             "read_only": bool,  # Optional. When true, the mount is
                               read-only.
                             "secret_key": "str"  # Optional. Secret key for the bucket.
@@ -285092,12 +285646,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
                       sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
                       must match the snapshot's source sandbox. ``env_vars`` must be empty: the
-                      snapshot keeps its environment. Cannot be combined with ``workspace_id`` or
-                      ``mounts``.
-                    "workspace_id": "str"  # Optional. Attach a persistent workspace to the
-                      sandbox. The workspace must belong to your team and be available, and a workspace
-                      attaches to one sandbox at a time. Create one with ``POST
-                      /v2/sandboxes/workspaces``. Cannot be combined with ``restore_from_snapshot_id``.
+                      snapshot keeps its environment.
+                    "workspace_id": "str"  # Optional. The ID of a persistent workspace to attach
+                      to the sandbox. The workspace must be ``WORKSPACE_STATE_AVAILABLE``. Create one
+                      with ``POST /v2/sandboxes/workspaces``.
                 }
 
                 # response body for status code(s): 201
@@ -285117,6 +285669,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -285163,6 +285722,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             _json = body
 
         _request = build_sandboxes_create_request(
+            idempotency_key=idempotency_key,
             content_type=content_type,
             json=_json,
             content=_content,
@@ -285465,7 +286025,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @overload
     def create_workspace(
-        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+        self,
+        body: JSON,
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any,
     ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Workspace.
@@ -285475,8 +286040,18 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
         sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the workspace the first request created,
+        with the same ``201``. If that workspace was deleted, the retry creates a new
+        one.
+
         :param body: Required.
         :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -285535,7 +286110,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @overload
     def create_workspace(
-        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+        self,
+        body: IO[bytes],
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any,
     ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Workspace.
@@ -285545,8 +286125,18 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
         sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the workspace the first request created,
+        with the same ``201``. If that workspace was deleted, the retry creates a new
+        one.
+
         :param body: Required.
         :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -285597,7 +286187,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         """
 
     @distributed_trace
-    def create_workspace(self, body: Union[JSON, IO[bytes]], **kwargs: Any) -> JSON:
+    def create_workspace(
+        self,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any,
+    ) -> JSON:
         # pylint: disable=line-too-long
         """Create a Workspace.
 
@@ -285606,8 +286202,18 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``201 Created``\\ , with ``Location`` set to the new workspace. Attach it to a
         sandbox by passing its ID as ``workspace_id`` when you create the sandbox.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the workspace the first request created,
+        with the same ``201``. If that workspace was deleted, the retry creates a new
+        one.
+
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :return: JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -285690,6 +286296,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             _json = body
 
         _request = build_sandboxes_create_workspace_request(
+            idempotency_key=idempotency_key,
             content_type=content_type,
             json=_json,
             content=_content,
@@ -288038,6 +288645,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -288482,6 +289096,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -288642,6 +289263,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -288775,6 +289403,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         sandbox_id: str,
         body: JSON,
         *,
+        idempotency_key: Optional[str] = None,
         content_type: str = "application/json",
         **kwargs: Any,
     ) -> JSON:
@@ -288787,18 +289416,28 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         delete it like any snapshot, and deleting it does not affect the forks. A
         fork request that starts no sandbox leaves no snapshot.
 
-        Retries create new forks: there is no idempotency key. ``count`` is 1 to 4.
+        Without an ``Idempotency-Key``\\ , a retry creates new forks. With one, a retry
+        within 24 hours with the same key and body returns the forks the first
+        request started, with the same ``201``\\ ; a fork deleted since then is an
+        ``error`` entry in its position. If every fork was deleted, the retry forks
+        again. ``count`` is 1 to 4.
         The response is ``201`` when at least one fork started; a fork that failed to
         start is an ``error`` entry in its position in ``forks``.
 
-        The source sandbox must be ready or paused, must be on a microVM cell, must
-        not be locked, must not have a workspace, must have been created through
-        this API, and must have a network that can be copied to the forks.
+        The source sandbox must be ready or paused, must not be locked, must not
+        have a workspace, and must have a network that can be copied to the forks. A sandbox that was
+        not created through this API is
+        reported as not found.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Required.
         :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -288814,13 +289453,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "count": 0  # How many forks to start, 1 to 4. Required.
                 }
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "forks": [
                         {
                             "error": {
                                 "id": "str",  # Optional. A short, stable ID for the
-                                  error, for example ``too_many_requests``.
+                                  error: ``too_many_requests``"" , ``not_found``"" , ``conflict``"" ,
+                                  ``timeout`` or ``internal``.
                                 "message": "str"  # Optional. A message that explains
                                   the error.
                             },
@@ -288849,7 +289489,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         }
                     ]
                 }
-                # response body for status code(s): 400, 403, 404, 409, 429
+                # response body for status code(s): 400, 403, 404, 409, 422, 429
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -288865,6 +289505,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         sandbox_id: str,
         body: IO[bytes],
         *,
+        idempotency_key: Optional[str] = None,
         content_type: str = "application/json",
         **kwargs: Any,
     ) -> JSON:
@@ -288877,18 +289518,28 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         delete it like any snapshot, and deleting it does not affect the forks. A
         fork request that starts no sandbox leaves no snapshot.
 
-        Retries create new forks: there is no idempotency key. ``count`` is 1 to 4.
+        Without an ``Idempotency-Key``\\ , a retry creates new forks. With one, a retry
+        within 24 hours with the same key and body returns the forks the first
+        request started, with the same ``201``\\ ; a fork deleted since then is an
+        ``error`` entry in its position. If every fork was deleted, the retry forks
+        again. ``count`` is 1 to 4.
         The response is ``201`` when at least one fork started; a fork that failed to
         start is an ``error`` entry in its position in ``forks``.
 
-        The source sandbox must be ready or paused, must be on a microVM cell, must
-        not be locked, must not have a workspace, must have been created through
-        this API, and must have a network that can be copied to the forks.
+        The source sandbox must be ready or paused, must not be locked, must not
+        have a workspace, and must have a network that can be copied to the forks. A sandbox that was
+        not created through this API is
+        reported as not found.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Required.
         :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -288899,13 +289550,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Example:
             .. code-block:: python
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "forks": [
                         {
                             "error": {
                                 "id": "str",  # Optional. A short, stable ID for the
-                                  error, for example ``too_many_requests``.
+                                  error: ``too_many_requests``"" , ``not_found``"" , ``conflict``"" ,
+                                  ``timeout`` or ``internal``.
                                 "message": "str"  # Optional. A message that explains
                                   the error.
                             },
@@ -288934,7 +289586,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         }
                     ]
                 }
-                # response body for status code(s): 400, 403, 404, 409, 429
+                # response body for status code(s): 400, 403, 404, 409, 422, 429
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -288946,7 +289598,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace
     def post_fork(
-        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+        self,
+        sandbox_id: str,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any,
     ) -> JSON:
         # pylint: disable=line-too-long
         """Fork a Sandbox.
@@ -288957,18 +289614,28 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         delete it like any snapshot, and deleting it does not affect the forks. A
         fork request that starts no sandbox leaves no snapshot.
 
-        Retries create new forks: there is no idempotency key. ``count`` is 1 to 4.
+        Without an ``Idempotency-Key``\\ , a retry creates new forks. With one, a retry
+        within 24 hours with the same key and body returns the forks the first
+        request started, with the same ``201``\\ ; a fork deleted since then is an
+        ``error`` entry in its position. If every fork was deleted, the retry forks
+        again. ``count`` is 1 to 4.
         The response is ``201`` when at least one fork started; a fork that failed to
         start is an ``error`` entry in its position in ``forks``.
 
-        The source sandbox must be ready or paused, must be on a microVM cell, must
-        not be locked, must not have a workspace, must have been created through
-        this API, and must have a network that can be copied to the forks.
+        The source sandbox must be ready or paused, must not be locked, must not
+        have a workspace, and must have a network that can be copied to the forks. A sandbox that was
+        not created through this API is
+        reported as not found.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :return: JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -288981,13 +289648,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "count": 0  # How many forks to start, 1 to 4. Required.
                 }
 
-                # response body for status code(s): 200, 201
+                # response body for status code(s): 201
                 response == {
                     "forks": [
                         {
                             "error": {
                                 "id": "str",  # Optional. A short, stable ID for the
-                                  error, for example ``too_many_requests``.
+                                  error: ``too_many_requests``"" , ``not_found``"" , ``conflict``"" ,
+                                  ``timeout`` or ``internal``.
                                 "message": "str"  # Optional. A message that explains
                                   the error.
                             },
@@ -289016,7 +289684,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         }
                     ]
                 }
-                # response body for status code(s): 400, 403, 404, 409, 429
+                # response body for status code(s): 400, 403, 404, 409, 422, 429
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -289055,6 +289723,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         _request = build_sandboxes_post_fork_request(
             sandbox_id=sandbox_id,
+            idempotency_key=idempotency_key,
             content_type=content_type,
             json=_json,
             content=_content,
@@ -289072,29 +289741,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 201, 400, 403, 404, 409, 429]:
+        if response.status_code not in [201, 400, 403, 404, 409, 422, 429]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
             raise HttpResponseError(response=response)
 
         response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
         if response.status_code == 201:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
@@ -289175,6 +289828,22 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             else:
                 deserialized = None
 
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
         if response.status_code == 429:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
@@ -289202,6 +289871,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         sandbox_id: str,
         body: JSON,
         *,
+        idempotency_key: Optional[str] = None,
         content_type: str = "application/json",
         **kwargs: Any,
     ) -> JSON:
@@ -289214,10 +289884,19 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         current ones. Running commands end and in-flight file transfers are
         cancelled. A sandbox with a workspace cannot be rolled back.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the rolled-back sandbox instead of
+        rolling it back again.
+
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Required.
         :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -289251,6 +289930,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -289259,7 +289945,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           to the sandbox, if any.
                     }
                 }
-                # response body for status code(s): 400, 403, 404, 409, 503
+                # response body for status code(s): 400, 403, 404, 409, 422, 503
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -289275,6 +289961,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         sandbox_id: str,
         body: IO[bytes],
         *,
+        idempotency_key: Optional[str] = None,
         content_type: str = "application/json",
         **kwargs: Any,
     ) -> JSON:
@@ -289287,10 +289974,19 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         current ones. Running commands end and in-flight file transfers are
         cancelled. A sandbox with a workspace cannot be rolled back.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the rolled-back sandbox instead of
+        rolling it back again.
+
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Required.
         :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -289318,6 +290014,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -289326,7 +290029,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           to the sandbox, if any.
                     }
                 }
-                # response body for status code(s): 400, 403, 404, 409, 503
+                # response body for status code(s): 400, 403, 404, 409, 422, 503
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -289338,7 +290041,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace
     def post_rollback(
-        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+        self,
+        sandbox_id: str,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any,
     ) -> JSON:
         # pylint: disable=line-too-long
         """Roll Back a Sandbox.
@@ -289349,10 +290057,19 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         current ones. Running commands end and in-flight file transfers are
         cancelled. A sandbox with a workspace cannot be rolled back.
 
+        To make retries safe, send an ``Idempotency-Key``. Within 24 hours, a retry
+        with the same key and body returns the rolled-back sandbox instead of
+        rolling it back again.
+
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Within 24 hours, a request with
+         the same key and body returns the result of the first request instead of running again, and the
+         same key with a different body returns ``422``. Up to 255 printable ASCII characters. Without
+         the header, every request runs. Default value is None.
+        :paramtype idempotency_key: str
         :return: JSON object
         :rtype: JSON
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -289383,6 +290100,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -289391,7 +290115,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           to the sandbox, if any.
                     }
                 }
-                # response body for status code(s): 400, 403, 404, 409, 503
+                # response body for status code(s): 400, 403, 404, 409, 422, 503
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -289431,6 +290155,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         _request = build_sandboxes_post_rollback_request(
             sandbox_id=sandbox_id,
+            idempotency_key=idempotency_key,
             content_type=content_type,
             json=_json,
             content=_content,
@@ -289448,7 +290173,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 400, 403, 404, 409, 503]:
+        if response.status_code not in [200, 400, 403, 404, 409, 422, 503]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -289520,6 +290245,22 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 422:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
