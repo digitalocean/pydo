@@ -164,6 +164,31 @@ def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
         raise transport_error(err) from err
 
 
+def open_agent_events(client: Any, sandbox_id: str, **params: Any) -> Any:
+    """Opens ``GET agent/events`` and returns the streaming HTTP response.
+
+    Sent through the client's own pipeline with ``stream=True``: the generated
+    operation would buffer a feed that never ends. A status other than 200
+    raises the usual typed error.
+    """
+    # pylint: disable=protected-access,import-outside-toplevel
+    from pydo.operations._operations import build_sandboxes_get_agent_events_request
+
+    request = build_sandboxes_get_agent_events_request(
+        sandbox_id=sandbox_id, headers={"Accept": "text/event-stream"}, **params
+    )
+    request.url = client._client.format_url(request.url)
+    try:
+        response = client._client._pipeline.run(request, stream=True).http_response
+        if response.status_code != 200:
+            body = response.read()
+            response.close()
+            raise response_error(response.status_code, body, response.headers)
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
+    return response
+
+
 def keep_response(pipeline_response: Any, _deserialized: Any, _headers: Any) -> Any:
     """``cls`` callback for a binary operation: returns the status and raw response."""
     response = pipeline_response.http_response

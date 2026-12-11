@@ -1,12 +1,13 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name,protected-access
 """Mocked tests for async agent sandboxes (``pydo.aio.sandbox``).
 
-The client is a fake: its ``agents`` answers the harness calls, its ``sandboxes``
-the generated sandbox operations (honouring ``cls``), so the async facade's own
-logic is covered without a network. ``test_sandbox_sessions.py`` runs the real
-pipeline for the sync twin.
+The client is a fake: its ``agents`` answers the Hosted Agents calls, its ``sandboxes``
+the generated sandbox operations (honouring ``cls``), and its pipeline the exec and
+``agent/events`` streams, so the async facade's own logic is covered without a
+network. ``test_sandbox_sessions.py`` runs the real pipeline for the sync twin.
 """
 
+import asyncio
 import base64
 import json
 from types import SimpleNamespace
@@ -15,13 +16,11 @@ import pytest
 import pytest_asyncio
 from azure.core.exceptions import HttpResponseError
 
-from pydo.aio.agents import AsyncAgentSession
 from pydo.aio.sandbox import (
     Agent,
     AgentSandbox,
     Bash,
     BuildError,
-    CommandError,
     ConflictError,
     Email,
     Image,
@@ -30,7 +29,7 @@ from pydo.aio.sandbox import (
     Sandbox,
     SandboxClient,
     SandboxError,
-    SandboxTimeoutError,
+    Secret,
     StateError,
     Trigger,
     UnsupportedError,
@@ -41,14 +40,14 @@ from pydo.sandbox._exec import ExecResult
 pytestmark = pytest.mark.asyncio
 
 SESSION = {
-    "session_id": "ses-1",
+    "session_id": "sb-1",
     "status": "SESSION_STATUS_READY",
     "sandbox_id": "sb-1",
     "config_id": "cfg-1",
 }
 SANDBOX = {
     "sandbox_id": "sb-1",
-    "template": "coding-base",
+    "template": "coding-opencode",
     "state": "SANDBOX_STATE_RUNNING",
 }
 AGENT = Agent("opencode", model="anthropic-claude-sonnet-5.5")
@@ -64,60 +63,43 @@ def http_error(status, message="failed"):
     return HttpResponseError(message, response=response)
 
 
-class FakeStream:
-    def __init__(self, events):
-        self._events = list(events)
-        self.closed = False
+def ev(kind, data=None, run_id="r1", event_id=None):
+    return {
+        "event_id": event_id or "01-%s-%s" % (kind, json.dumps(data, sort_keys=True)),
+        "run_id": run_id,
+        "type": kind,
+        "data": data or {},
+    }
 
-    def __aiter__(self):
-        return self._iter()
 
-    async def _iter(self):
-        for event in self._events:
-            yield event
+def sse(*events):
+    return "".join("event: x\ndata: %s\n\n" % json.dumps(e) for e in events)
 
-    async def close(self):
-        self.closed = True
+
+def b64(text):
+    return base64.b64encode(text.encode()).decode()
 
 
 class FakeSessions:
-    def __init__(self, events=(), failures=None):
-        self.events = list(events)
+    """The Hosted Agents session calls the handle falls back to, and the session list."""
+
+    def __init__(self, failures=None):
         self.failures = failures or {}
         self.calls = []
-        self.resolved = []
-        self.exec_result = {"exit_code": 0, "stdout": "hi\n", "stderr": ""}
-
-    def _maybe_fail(self, name):
-        failure = self.failures.get(name)
-        if failure:
-            raise failure
 
     async def get(self, session_id):
         self.calls.append(("get", session_id))
-        self._maybe_fail("get")
+        if "get" in self.failures:
+            raise self.failures["get"]
         return {"session": SESSION}
 
     async def list(self, **kwargs):
         self.calls.append(("list", kwargs))
         if kwargs.get("page_token"):
-            return {"sessions": [{**SESSION, "session_id": "ses-2"}]}
+            return {
+                "sessions": [{**SESSION, "session_id": "sb-2", "sandbox_id": "sb-2"}]
+            }
         return {"sessions": [SESSION], "next_page_token": "p2"}
-
-    async def destroy(self, session_id):
-        self.calls.append(("destroy", session_id))
-        self._maybe_fail("destroy")
-
-    async def pause(self, session_id):
-        self.calls.append(("pause", session_id))
-
-    async def resume(self, session_id):
-        self.calls.append(("resume", session_id))
-
-    async def exec_in_sandbox(self, session_id, **kwargs):
-        self.calls.append(("exec", session_id, kwargs))
-        self._maybe_fail("exec")
-        return self.exec_result
 
     async def create_checkpoint(self, session_id, **kwargs):
         self.calls.append(("checkpoint", session_id, kwargs))
@@ -126,26 +108,10 @@ class FakeSessions:
     def port_forward_url(self, session_id, remote_port):
         return "wss://x/%s/%s" % (session_id, remote_port)
 
-    async def stream(self, session_id, **kwargs):
-        self.calls.append(("stream", session_id, kwargs))
-        return FakeStream(self.events)
-
-    async def send_input(self, session_id, *, text):
-        self.calls.append(("send_input", session_id, text))
-        return {"run_id": "r1"}
-
-    async def resolve_hitl(
-        self, session_id, request_id, *, outcome, reason=None, source=None
-    ):
-        self.resolved.append((request_id, outcome, reason))
-
 
 class FakeAgents:
-    def __init__(self, sessions, started=None):
+    def __init__(self, sessions):
         self.sessions = sessions
-        self.started = started if started is not None else []
-        self.config_failures = []
-        self.deleted_configs = []
         self.trigger_calls = []
         self.triggers = SimpleNamespace(
             create=self._create,
@@ -160,18 +126,8 @@ class FakeAgents:
             get_by_session=self._trigger_op("get_by_session"),
         )
         self.trigger_answers = {}
-        self.configs = SimpleNamespace(delete=self._delete_config)
         self.created = []
         self.created_trigger = {"trigger": {"trigger_id": "t-1"}}
-
-    async def start(self, manifest):
-        self.started.append(manifest)
-        return AsyncAgentSession(self.sessions, "ses-1", raw={"session": SESSION})
-
-    async def _delete_config(self, config_id):
-        self.deleted_configs.append(config_id)
-        if self.config_failures:
-            raise self.config_failures.pop(0)
 
     async def _create(self, body):
         self.created.append(body)
@@ -194,13 +150,17 @@ class FakeAgents:
 
 
 class FakeOperations:
+    """The generated sandbox operations: ``routes`` maps a name to ``(status, body)``."""
+
     def __init__(self, routes):
         self.routes = routes
         self.calls = []
+        self.kwargs = []
 
     def __getattr__(self, name):
         async def run(*args, cls=None, **kwargs):
             self.calls.append((name, args))
+            self.kwargs.append(kwargs)
             status, body = self.routes[name]
             response = SimpleNamespace(status_code=status, headers={})
             return cls(SimpleNamespace(http_response=response), body, {})
@@ -209,29 +169,61 @@ class FakeOperations:
 
 
 class FakeResponse:
-    status_code = 200
     headers = {}
 
-    def __init__(self, text):
+    def __init__(self, text, status_code=200, hang=False):
         self._text = text
+        self.status_code = status_code
+        self._hang = hang
+        self.closed = False
 
     async def iter_bytes(self):
         yield self._text.encode()
+        if self._hang:
+            await asyncio.sleep(60)
+
+    async def read(self):
+        return self._text.encode()
 
     async def close(self):
-        pass
+        self.closed = True
+
+
+DEFAULT_ROUTES = {
+    "create": (201, {"sandbox": SANDBOX}),
+    "get": (200, {"sandbox": SANDBOX}),
+    "delete": (204, None),
+    "post_pause": (200, {"sandbox": {**SANDBOX, "state": "SANDBOX_STATE_PAUSED"}}),
+    "post_resume": (200, {"sandbox": SANDBOX}),
+    "post_agent_runs": (200, {"run_id": "r1"}),
+    "post_agent_approvals": (204, None),
+    "post_agent_cancel": (200, {"outcome": "no_turn"}),
+}
 
 
 class FakeClient:
-    def __init__(self, sessions=None, routes=None, exec_body=""):
+    def __init__(self, sessions=None, routes=None, exec_body="", feed=(), hang=False):
         self.agents = FakeAgents(sessions or FakeSessions())
-        self.sandboxes = FakeOperations(routes or {})
+        self.sandboxes = FakeOperations({**DEFAULT_ROUTES, **(routes or {})})
         self.closed = False
         self.requested = []
+        self.feed = list(feed)
+        self.feed_status = 200
+        self.hang = hang
 
-        async def run(request, stream=False):
-            self.requested.append(request.url)
-            return SimpleNamespace(http_response=FakeResponse(exec_body))
+        async def run(request, stream=False, **_options):
+            self.requested.append(request)
+            if "/agent/events" in request.url:
+                text = sse(*self.feed)
+                if self.feed_status != 200:
+                    text = json.dumps(
+                        {"id": "not_found", "message": "session not found"}
+                    )
+                response = FakeResponse(text, self.feed_status, self.hang)
+                self.response = response
+            else:
+                response = FakeResponse(exec_body)
+            return SimpleNamespace(http_response=response)
 
         self._client = SimpleNamespace(
             format_url=lambda url: "https://sandbox.test" + url,
@@ -262,48 +254,89 @@ def install(monkeypatch):
 
 @pytest_asyncio.fixture
 async def box(install):
-    client = install()
+    install()
     return await Sandbox.create(agent=AGENT)
+
+
+def created_body(client, index=0):
+    return client.sandboxes.calls[index][1][0]
 
 
 # -- create ---------------------------------------------------------------
 
 
-async def test_create_with_an_agent_starts_a_session(install):
+async def test_create_with_an_agent_posts_it_to_the_sandbox_api(install):
     client = install()
     created = await Sandbox.create(
         agent=Agent(
             "opencode",
             model="m",
+            env={"A": "1"},
             permissions=Permissions(default="ask", deny=[Bash("rm *")]),
         ),
         image="acme/tools",
         egress={"allow_hosts": ["a.com"]},
-        secrets={"K": "v"},
+        secrets={"K": "v", "T": Secret("t", url="https://api.example.com/")},
     )
     assert isinstance(created, AgentSandbox)
     assert (created.kind, created.session_id, created.sandbox_id) == (
         "session",
-        "ses-1",
+        "sb-1",
         "sb-1",
     )
-    assert json.loads(client.agents.started[0]) == {
-        "harness": "opencode",
-        "env": {"HARNESS_INFERENCE_MODEL": "m"},
-        "secrets": {"K": "v"},
-        "permissions": {
-            "default": "ask",
-            "rules": [{"tool": "bash", "match": {"command": "rm *"}, "action": "deny"}],
-        },
+    assert client.sandboxes.calls[0][0] == "create"
+    assert created_body(client) == {
         "template": "acme/tools",
-        "egress": {"allow_hosts": ["a.com"]},
+        "size_slug": "mars-2vcpu-4gb",
+        "env_vars": {"A": "1"},
+        "network": {"allow_hosts": ["a.com"]},
+        "agent": {
+            "harness": "opencode",
+            "model": "m",
+            "secrets": {
+                "K": {"value": "v"},
+                "T": {"value": "t", "url": "https://api.example.com/"},
+            },
+            "permissions": {
+                "default": "ask",
+                "rules": [
+                    {"tool": "bash", "match": {"command": "rm *"}, "action": "deny"}
+                ],
+            },
+        },
     }
+    assert client.sandboxes.kwargs[0]["idempotency_key"]
 
 
-async def test_create_with_a_manifest_sends_it_verbatim(install):
+async def test_create_takes_an_idempotency_key_and_defaults_the_template(install):
     client = install()
-    await Sandbox.create(manifest="harness: opencode\n")
-    assert client.agents.started == ["harness: opencode\n"]
+    await Sandbox.create(
+        agent=Agent("claude-code"), idempotency_key="k", workspace_id="ws-1"
+    )
+    assert client.sandboxes.kwargs[0]["idempotency_key"] == "k"
+    body = created_body(client)
+    assert body["template"] == "coding-claude-code" and body["workspace_id"] == "ws-1"
+
+
+async def test_a_manifest_is_split_into_the_agent_and_the_create_fields(install):
+    client = install()
+    await Sandbox.create(
+        manifest={
+            "harness": "opencode",
+            "env": {"A": "1", "HARNESS_INFERENCE_MODEL": "m1"},
+            "egress": ["a.com"],
+            "system_prompt": "p",
+        }
+    )
+    assert created_body(client) == {
+        "template": "coding-opencode",
+        "size_slug": "mars-2vcpu-4gb",
+        "env_vars": {"A": "1"},
+        "network": {"allow_hosts": ["a.com"]},
+        "agent": {"harness": "opencode", "model": "m1", "system_prompt": "p"},
+    }
+    with pytest.raises(UnsupportedError, match="`metadata`"):
+        await Sandbox.create(manifest={"harness": "opencode", "metadata": {}})
 
 
 async def test_bad_input_fails_before_the_client_is_built(monkeypatch):
@@ -314,8 +347,11 @@ async def test_bad_input_fails_before_the_client_is_built(monkeypatch):
     for options, error in (
         ({"manifest": "env: {}\n"}, SandboxError),
         ({"agent": AGENT, "manifest": "harness: x\n"}, SandboxError),
-        ({"agent": AGENT, "size": "s"}, SandboxError),
+        ({"manifest": "harness: x\n", "size": "s"}, SandboxError),
+        ({"agent": AGENT, "template": "t", "image": "i"}, SandboxError),
         ({"agent": AGENT, "name": "x"}, UnsupportedError),
+        ({"agent": AGENT, "restore_from_snapshot_id": "s"}, UnsupportedError),
+        ({"agent": AGENT, "mounts": [{}]}, UnsupportedError),
         ({"agent": AGENT, "cpu": 2}, UnsupportedError),
         ({"gpu": True}, UnsupportedError),
         ({"name": "x"}, UnsupportedError),
@@ -327,172 +363,250 @@ async def test_bad_input_fails_before_the_client_is_built(monkeypatch):
             await Sandbox.create(**options)
 
 
-async def test_a_session_that_never_gets_ready_is_destroyed_and_the_client_closed(
-    install,
-):
-    client = install()
-
-    async def booting(manifest):
-        client.agents.started.append(manifest)
-        raw = {"session": {**SESSION, "status": "SESSION_STATUS_FAILED"}}
-        return AsyncAgentSession(client.agents.sessions, "ses-1", raw=raw)
-
-    async def failed_session(_session_id):
-        return {"session": {**SESSION, "status": "SESSION_STATUS_FAILED"}}
-
-    client.agents.start = booting
-    client.agents.sessions.get = failed_session
-    with pytest.raises(RuntimeError, match="FAILED"):
+async def test_a_sandbox_that_will_not_run_is_deleted_and_the_client_closed(install):
+    booting = {**SANDBOX, "state": "SANDBOX_STATE_CREATING"}
+    paused = {**SANDBOX, "state": "SANDBOX_STATE_PAUSED"}
+    client = install(
+        routes={
+            "create": (201, {"sandbox": booting}),
+            "get": (200, {"sandbox": paused}),
+        }
+    )
+    with pytest.raises(SandboxError, match="will not become running"):
         await Sandbox.create(agent=AGENT)
-    assert ("destroy", "ses-1") in client.agents.sessions.calls
-    assert client.agents.deleted_configs == ["cfg-1"]
+    assert ("delete", ("sb-1",)) in client.sandboxes.calls
     assert client.closed
 
 
-async def test_a_bare_create_is_the_sandbox_api(install):
-    client = install(routes={"create": (201, {"sandbox": SANDBOX})})
+async def test_a_bare_create_is_still_the_sandbox_api(install):
+    client = install()
     sbx = await Sandbox.create(egress="none", secrets={"A": "1"})
     assert (sbx.kind, sbx.sandbox_id) == ("sandbox", "sb-1")
-    assert client.sandboxes.calls[0][1][0]["allow_internet_access"] is False
-    assert client.sandboxes.calls[0][1][0]["env_vars"] == {"A": "1"}
-    assert not client.agents.started
+    assert created_body(client)["allow_internet_access"] is False
+    assert created_body(client)["env_vars"] == {"A": "1"}
+    assert "agent" not in created_body(client)
 
 
-# -- the two APIs ---------------------------------------------------------
+# -- the sandbox API on an agent sandbox -----------------------------------
 
 
-async def test_exec_runs_through_the_harness_exec(box):
-    sessions = box._client.agents.sessions
-    result = await box.exec("echo hi", cwd="/workspace", timeout="1m", check=True)
+async def test_exec_is_the_sandbox_exec(install):
+    body = (
+        json.dumps({"result": {"stdout": b64("hi\n")}})
+        + "\n"
+        + json.dumps({"result": {"exit": {"exit_code": 0, "status": "exited"}}})
+        + "\n"
+    )
+    client = install(exec_body=body)
+    box = await Sandbox.create(agent=AGENT)
+    result = await box.exec("echo hi", cwd="/workspace", env={"A": "1"}, check=True)
     assert (result.stdout, result.exit_code, result.ok) == ("hi\n", 0, True)
-    assert isinstance(result, ExecResult) and result.duration_ms >= 0
-    assert (await box.exec.run(["ls", "-la"])).ok
-    assert [c[:2] for c in sessions.calls if c[0] == "exec"] == [
-        ("exec", "ses-1"),
-        ("exec", "ses-1"),
-    ]
-    first, second = [c[2] for c in sessions.calls if c[0] == "exec"]
-    assert first["argv"] == ("runuser", "-u", "agent", "--", "bash", "-lc", "echo hi")
-    assert (first["workdir"], first["timeout_seconds"]) == ("/workspace", 60)
-    assert second["argv"] == ("runuser", "-u", "agent", "--", "ls", "-la")
-    assert box._client.requested == []
+    assert isinstance(result, ExecResult)
+    request = client.requested[-1]
+    assert request.url.endswith("/v2/sandboxes/sb-1/exec")
+    sent = json.loads(request.content)
+    assert sent["argv"] == ["bash", "-lc", "echo hi"] and sent["env_vars"] == {"A": "1"}
 
 
-async def test_exec_user_root_has_no_wrapper_and_other_users_are_passed_through(box):
-    sessions = box._client.agents.sessions
-    await box.exec("id", user="root")
-    await box.exec(["id"], user="0", cwd="/tmp")
-    await box.exec("id", user="builder")
-    calls = [c[2] for c in sessions.calls if c[0] == "exec"]
-    assert calls[0]["argv"] == ("bash", "-lc", "id")
-    assert calls[1]["argv"] == ("id",) and calls[1]["workdir"] == "/tmp"
-    assert calls[2]["argv"] == ("runuser", "-u", "builder", "--", "bash", "-lc", "id")
+async def test_the_sandbox_members_are_the_bare_sandboxes(box):
+    assert box.files._sandbox_id == "sb-1"
+    assert box.commands is box._sandbox.commands
+    assert box.processes is box._sandbox.commands
+    assert box.template == "coding-opencode"
+    assert box.session_id == box.sandbox_id == "sb-1"
 
 
-async def test_exec_user_must_be_a_name_without_spaces(box):
-    sessions = box._client.agents.sessions
-    for bad in ("", "a b", " ", None, 5):
-        with pytest.raises(SandboxError, match="user"):
-            await box.exec("id", user=bad)
-    assert not [c for c in sessions.calls if c[0] == "exec"]
-
-
-async def test_exec_returns_a_failed_exit_and_check_raises(box):
-    box._client.agents.sessions.exec_result = {
-        "exit_code": 3,
-        "stdout": "",
-        "stderr": "boom\n",
-    }
-    result = await box.exec("exit 3")
-    assert (result.exit_code, result.ok, result.stderr) == (3, False, "boom\n")
-    with pytest.raises(CommandError) as err:
-        await box.exec("exit 3", check=True)
-    assert err.value.result.exit_code == 3
-
-
-async def test_exec_options_the_harness_cannot_honor_are_refused(box):
-    sessions = box._client.agents.sessions
-    for options in (
-        {"env": {"A": "1"}},
-        {"stdin": "x"},
-        {"on_stdout": print},
-        {"pty": True},
-    ):
-        with pytest.raises(UnsupportedError, match="box.agent.exec"):
-            await box.exec("true", **options)
-    with pytest.raises(UnsupportedError, match="box.agent.exec"):
-        box.exec.stream("true")
-    with pytest.raises(UnsupportedError, match="box.agent.exec"):
-        box.exec.start("cat")
-    with pytest.raises(SandboxError, match="not both"):
-        await box.exec("true", timeout=1, timeout_seconds=1)
-    assert not [c for c in sessions.calls if c[0] == "exec"]
-
-
-async def test_pause_and_resume_go_to_the_harness_session(box):
+async def test_pause_resume_get_info_and_snapshots_use_the_sandbox_routes(box):
+    client = box._client
     await box.pause()
+    assert box.status == "SANDBOX_STATE_PAUSED"
     await box.resume()
-    assert [c for c in box._client.agents.sessions.calls if c[0] != "get"] == [
-        ("pause", "ses-1"),
-        ("resume", "ses-1"),
+    assert await box.is_running()
+    names = [c[0] for c in client.sandboxes.calls]
+    assert names[1:3] == ["post_pause", "post_resume"]
+
+
+async def test_fork_gives_agent_sandboxes(install):
+    install(
+        routes={
+            "post_fork": (
+                201,
+                {"forks": [{"sandbox": {"sandbox_id": "sb-2", "snapshot_id": "s"}}]},
+            )
+        }
+    )
+    box = await Sandbox.create(agent=AGENT)
+    results = await box.fork(1)
+    assert isinstance(results[0].sandbox, AgentSandbox)
+    assert results[0].sandbox.session_id == "sb-2"
+
+
+# -- the agent calls --------------------------------------------------------
+
+
+async def test_send_posts_a_run_and_cancel_posts_the_run_id(box):
+    client = box._client
+    assert await box.agent.send("go") == "r1"
+    assert client.sandboxes.calls[-1] == (
+        "post_agent_runs",
+        ("sb-1", {"text": "go"}),
+    )
+    assert "idempotency_key" not in client.sandboxes.kwargs[-1]
+    with pytest.raises(SandboxError, match="text"):
+        await box.agent.send("")
+    assert await box.agent.cancel() == {"outcome": "no_turn"}
+    assert client.sandboxes.calls[-1] == ("post_agent_cancel", ("sb-1", {}))
+    await box.agent.cancel("r1")
+    assert client.sandboxes.calls[-1][1][1] == {"run_id": "r1"}
+
+
+async def test_approve_reject_and_defer_by_id(box):
+    client = box._client
+    await box.agent.approve("a")
+    await box.agent.reject("b", "no")
+    await box.agent.defer("c")
+    source = "RESOLUTION_SOURCE_OUT_OF_BAND"
+    sent = [c[1] for c in client.sandboxes.calls if c[0] == "post_agent_approvals"]
+    assert sent == [
+        ("sb-1", "a", {"outcome": "HITL_OUTCOME_APPROVE", "source": source}),
+        (
+            "sb-1",
+            "b",
+            {"outcome": "HITL_OUTCOME_REJECT", "source": source, "reason": "no"},
+        ),
+        ("sb-1", "c", {"outcome": "HITL_OUTCOME_DEFER", "source": source}),
+    ]
+    with pytest.raises(SandboxError, match="outcome"):
+        await box.agent.resolve_approval("d", "maybe")
+    with pytest.raises(SandboxError, match="request_id"):
+        await box.agent.approve(" ")
+
+
+TURN = [
+    ev("run.log", {"message": "old"}, run_id="sb-1"),
+    ev("run.token_delta", {"text": "Hel"}, event_id="e1"),
+    ev(
+        "run.human_input_requested",
+        {"hitl_id": "h1", "tool_name": "bash"},
+        event_id="e2",
+    ),
+    ev("run.token_delta", {"text": "lo"}, event_id="e3"),
+    ev("run.token_delta", {"text": "lo"}, event_id="e3"),  # redelivered
+    ev("run.token_delta", {"text": "XX"}, run_id="r0", event_id="e0"),  # an older run
+    ev("run.completed", {}, event_id="e4"),
+]
+
+
+def resolved(client):
+    return [
+        (c[1][1], c[1][2]["outcome"], c[1][2].get("reason"))
+        for c in client.sandboxes.calls
+        if c[0] == "post_agent_approvals"
     ]
 
 
-async def test_the_sandbox_api_members_are_refused_without_a_request(box):
-    for name in ("commands", "processes", "files"):
-        with pytest.raises(UnsupportedError, match="has no box.%s" % name):
-            getattr(box, name)
-    calls = {
-        "exec_stream": lambda: box.exec_stream("ls"),
-        "spawn": lambda: box.spawn("sleep 1"),
-        "get_info": box.get_info,
-        "is_running": box.is_running,
-        "create_snapshot": lambda: box.create_snapshot(name="s"),
-    }
-    for name, call in calls.items():
-        with pytest.raises(UnsupportedError, match='kind "session"') as err:
-            call()
-        assert "has no box.%s:" % name in str(err.value)
-    with pytest.raises(UnsupportedError, match="use box.agent.refresh"):
-        box.get_info()
-    assert box._client.requested == []
-    assert box._client.sandboxes.calls == []
+async def test_run_streams_text_and_answers_approvals_with_sync_or_async_handlers(
+    install,
+):
+    client = install(feed=TURN)
+    box = await Sandbox.create(agent=AGENT)
+    text = []
+
+    async def on_text(chunk):
+        text.append(chunk)
+
+    result = await box.agent.run(
+        "hi", on_text=on_text, on_approval=lambda request: request.approve()
+    )
+    assert (result.final_output, result.ok, result.run_id) == ("Hello", True, "r1")
+    assert text == ["Hel", "lo"]
+    assert client.response.closed
+    assert "agent/events" in client.requested[0].url  # opened before the prompt is sent
+
+    async def reject(request):
+        request.reject("not now")
+
+    await box.agent.run("hi", on_approval=reject)
+    await box.agent.run("hi")
+    assert resolved(client) == [
+        ("h1", "HITL_OUTCOME_APPROVE", None),
+        ("h1", "HITL_OUTCOME_REJECT", "not now"),
+    ]
+    assert box.agent.on_approval(lambda request: request.defer()) is box.agent
+    await box.agent.run("hi")
+    assert resolved(client)[-1] == ("h1", "HITL_OUTCOME_DEFER", None)
 
 
-async def test_agent_calls_pass_through_to_the_harness_session(box):
+async def test_a_run_that_outlasts_its_timeout_reports_it(install):
+    client = install(
+        feed=[ev("run.token_delta", {"text": "a"}, event_id="t1")], hang=True
+    )
+    box = await Sandbox.create(agent=AGENT)
+    result = await box.agent.run("hi", timeout=0.05)
+    assert (result.status, result.ok, result.final_output) == ("timeout", False, "a")
+    assert client.response.closed
+
+
+async def test_events_history_and_the_feed_of_a_box_without_an_agent(install):
+    client = install(feed=TURN)
+    box = await Sandbox.create(agent=AGENT)
+    stream = await box.agent.events(replay_from="e0", last_event_id="e1")
+    ids = [e["event_id"] async for e in stream]
+    assert ids.count("e3") == 1 and stream.last_event_id == "e4"
+    request = client.requested[-1]
+    assert request.headers["Last-Event-ID"] == "e1"
+    assert "replay_from=e0" in request.url
+    await stream.close()
+
+    page = await box.agent.history(after="e1", limit=2)
+    assert "replay_only=true" in client.requested[-1].url
+    assert (len(page.events), page.has_more, page.next_after) == (2, True, "e1")
+    with pytest.raises(UnsupportedError, match="forward"):
+        await box.agent.history(before="e1")
+
+    client.feed_status = 404
+    with pytest.raises(NotFoundError, match="session not found"):
+        await box.agent.events()
+
+
+async def test_agent_pause_resume_and_destroy_are_the_sandboxes(box):
+    await box.agent.pause()
+    await box.agent.resume()
+    assert await box.agent.destroy() is True
+    names = [c[0] for c in box._client.sandboxes.calls]
+    assert names[-3:] == ["post_pause", "post_resume", "delete"]
+
+
+async def test_other_agent_calls_are_the_hosted_agents_session_api(box):
     sessions = box._client.agents.sessions
+    assert (await box.agent.refresh())["status"] == "SESSION_STATUS_READY"
     result = await box.agent.checkpoint(label="x")
     assert result["checkpoint"]["checkpoint_id"] == "cp-1"
-    await box.agent.pause()
-    assert ("pause", "ses-1") in sessions.calls
+    assert ("checkpoint", "sb-1", {"label": "x", "timeout": None}) in sessions.calls
     assert box.agent() is box.agent
-    assert "ses-1" in box.agent.port_forward(8080)
-    assert box.agent.session_id == "ses-1"
+    assert "sb-1" in box.agent.port_forward(8080)
+    assert box.agent.session_id == "sb-1"
 
 
-async def test_harness_errors_are_sandbox_errors_by_status(install):
-    sessions = FakeSessions(
-        failures={"get": http_error(404, "gone"), "destroy": http_error(409, "busy")}
+async def test_errors_are_sandbox_errors_by_status(install):
+    sessions = FakeSessions(failures={"get": http_error(404, "gone")})
+    install(
+        sessions=sessions,
+        routes={"post_agent_runs": (409, {"id": "conflict", "message": "busy"})},
     )
-    install(sessions=sessions)
+    box = await Sandbox.create(agent=AGENT)
     with pytest.raises(NotFoundError) as gone:
-        await Sandbox.get_session("ses-1")
+        await box.agent.refresh()
     assert gone.value.status == 404
-    box = AgentSandbox(
-        FakeClient(sessions),
-        AsyncAgentSession(sessions, "ses-1", raw={"session": SESSION}),
-    )
     with pytest.raises(StateError):
-        await box.agent.destroy()
+        await box.agent.send("x")
     with pytest.raises(ConflictError):
-        await box.kill()
+        await box.agent.send("x")
 
 
-async def test_what_a_session_cannot_do_is_unsupported(box):
+async def test_what_an_agent_cannot_do_is_unsupported(box):
     with pytest.raises(UnsupportedError, match="detach"):
         box.agent.detach()
-    with pytest.raises(UnsupportedError, match="cancel"):
-        box.agent.cancel()
     with pytest.raises(UnsupportedError, match="after create"):
         box.agent("codex")
     with pytest.raises(UnsupportedError, match="purge_history"):
@@ -502,30 +616,23 @@ async def test_what_a_session_cannot_do_is_unsupported(box):
 # -- kill -----------------------------------------------------------------
 
 
-async def test_kill_destroys_the_session_and_its_config(box):
+async def test_kill_deletes_the_sandbox_and_nothing_else(box):
     assert await box.kill() is True
-    assert ("destroy", "ses-1") in box._client.agents.sessions.calls
-    assert box._client.agents.deleted_configs == ["cfg-1"]
+    assert box._client.sandboxes.calls[-1] == ("delete", ("sb-1",))
+    assert box._client.sandboxes.calls[-1][0] != "configs"
 
 
-async def test_kill_is_false_when_the_session_is_gone_and_still_deletes_the_config(
-    install,
-):
-    sessions = FakeSessions(failures={"destroy": http_error(404, "gone")})
-    client = install(sessions=sessions)
-    client.agents.config_failures = [http_error(404)]
+async def test_kill_is_false_when_the_sandbox_is_gone(install):
+    install(routes={"delete": (404, {"id": "not_found", "message": "gone"})})
     box = await Sandbox.create(agent=AGENT)
     assert await box.delete() is False
-    assert client.agents.deleted_configs == ["cfg-1"]
-    client.agents.config_failures = [http_error(409, "a fork uses it")]
-    assert await box.kill() is False
 
 
-async def test_async_with_kills_the_session_and_closes_the_client(install):
+async def test_async_with_kills_the_sandbox_and_closes_the_client(install):
     client = install()
     async with await Sandbox.create(agent=AGENT):
-        assert not client.agents.deleted_configs
-    assert client.agents.deleted_configs == ["cfg-1"]
+        assert not [c for c in client.sandboxes.calls if c[0] == "delete"]
+    assert client.sandboxes.calls[-1][0] == "delete"
     assert client.closed
 
 
@@ -533,18 +640,22 @@ async def test_async_with_kills_the_session_and_closes_the_client(install):
 
 
 async def test_get_and_list_by_kind(install):
-    client = install(routes={"get": (200, {"sandbox": SANDBOX})})
+    client = install()
     assert (await Sandbox.get("sb-1")).kind == "sandbox"
     for found in (
-        await Sandbox.get("ses-1", kind="session"),
-        await Sandbox.get_session("ses-1"),
+        await Sandbox.get("sb-1", kind="session"),
+        await Sandbox.get_session("sb-1"),
     ):
-        assert (found.kind, found.sandbox_id) == ("session", "sb-1")
+        assert (found.kind, found.sandbox_id, found.status) == (
+            "session",
+            "sb-1",
+            "SANDBOX_STATE_RUNNING",
+        )
     listed = [
-        b.session_id
+        b.sandbox_id
         async for b in Sandbox.list(kind="session", status="SESSION_STATUS_READY")
     ]
-    assert listed == ["ses-1", "ses-2"]
+    assert listed == ["sb-1", "sb-2"]
     assert client.agents.sessions.calls[-2][1]["status"] == "SESSION_STATUS_READY"
     assert client.agents.sessions.calls[-1][1]["page_token"] == "p2"
 
@@ -564,7 +675,7 @@ async def test_an_unknown_kind_fails_before_any_request(monkeypatch):
 
 
 async def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(install):
-    install(routes={"create": (201, {"sandbox": SANDBOX})})
+    install()
     sbx = await Sandbox.create()
     for use in (
         lambda: sbx.agent.run("hi"),
@@ -577,69 +688,6 @@ async def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(install):
         assert "Sandbox.create(manifest=...)" in str(err.value)
     with pytest.raises(UnsupportedError, match="purge_history"):
         await sbx.delete(purge_history=True)
-
-
-# -- the agent ------------------------------------------------------------
-
-TURN = [
-    {"type": "run.token_delta", "data": {"text": "Hel"}, "run_id": "r1"},
-    {
-        "type": "run.human_input_requested",
-        "data": {"hitl_id": "h1", "tool_name": "bash"},
-        "run_id": "r1",
-    },
-    {"type": "run.token_delta", "data": {"text": "lo"}, "run_id": "r1"},
-    {"type": "run.completed", "data": {}, "run_id": "r1"},
-]
-
-
-async def test_run_streams_text_and_answers_approvals_with_sync_or_async_handlers(
-    install,
-):
-    sessions = FakeSessions(TURN)
-    install(sessions=sessions)
-    box = await Sandbox.create(agent=AGENT)
-    text = []
-
-    async def on_text(chunk):
-        text.append(chunk)
-
-    result = await box.agent.run(
-        "hi", on_text=on_text, on_approval=lambda request: request.approve()
-    )
-    assert (result.final_output, result.ok) == ("Hello", True)
-    assert text == ["Hel", "lo"]
-
-    async def reject(request):
-        request.reject("not now")
-
-    await box.agent.run("hi", on_approval=reject)
-    await box.agent.run("hi")
-    assert sessions.resolved == [
-        ("h1", "HITL_OUTCOME_APPROVE", None),
-        ("h1", "HITL_OUTCOME_REJECT", "not now"),
-    ]
-    assert box.agent.on_approval(lambda request: request.defer()) is box.agent
-    await box.agent.run("hi")
-    assert sessions.resolved[-1] == ("h1", "HITL_OUTCOME_DEFER", None)
-
-
-async def test_approve_send_events_history(install):
-    sessions = FakeSessions(TURN)
-    install(sessions=sessions)
-    box = await Sandbox.create(agent=AGENT)
-    await box.agent.approve("a")
-    await box.agent.reject("b", "no")
-    assert [r[:2] for r in sessions.resolved] == [
-        ("a", "HITL_OUTCOME_APPROVE"),
-        ("b", "HITL_OUTCOME_REJECT"),
-    ]
-    with pytest.raises(SandboxError, match="outcome"):
-        await box.agent.resolve_approval("c", "maybe")
-    assert await box.agent.send("go") == "r1"
-    stream = await box.agent.events(replay_from="e0")
-    assert len([e async for e in stream]) == 4
-    assert ("stream", "ses-1", {"replay_from": "e0"}) in sessions.calls
 
 
 # -- triggers -------------------------------------------------------------
@@ -696,10 +744,11 @@ async def test_trigger_requests_are_checked_before_any_request(monkeypatch):
 
 
 async def test_box_trigger_binds_the_session_and_can_pause_it_first(box):
+    box._client.sandboxes.routes["post_pause"] = (200, {"sandbox": SANDBOX})
     await box.trigger("docs-sync", "Sync", cron="0 * * * *", pause=True)
-    assert ("pause", "ses-1") in box._client.agents.sessions.calls
+    assert ("post_pause", ("sb-1",)) in box._client.sandboxes.calls
     body = box._client.agents.created[0]
-    assert (body["session_mode"], body["bound_session_id"]) == ("reuse", "ses-1")
+    assert (body["session_mode"], body["bound_session_id"]) == ("reuse", "sb-1")
     assert body["output"] == {"mode": "none"}
     with pytest.raises(SandboxError, match="box.trigger"):
         await box.trigger("x", "y")
@@ -712,7 +761,7 @@ async def test_trigger_create_and_cron(box, install):
     await Trigger.cron("0 9 * * *", tz="UTC", prompt="p", manifest="harness: x\n")
     assert client.agents.created[1]["name"].startswith("cron-")
     await Trigger.create(name="b", prompt="p", cron="* * * * *", sandbox=box)
-    assert box._client.agents.created[-1]["bound_session_id"] == "ses-1"
+    assert box._client.agents.created[-1]["bound_session_id"] == "sb-1"
     with pytest.raises(UnsupportedError, match="profile"):
         await Trigger.create(
             name="a", prompt="p", cron="* * * * *", agent=AGENT, profile="x"
@@ -764,42 +813,14 @@ async def test_the_client_binds_the_connection_for_every_form(monkeypatch, insta
     )
     bound = SandboxClient(token="t", api_url="https://x")
     assert (await bound.Sandbox.create(agent=AGENT)).kind == "session"
-    assert (await bound.Sandbox.get("ses-1", kind="session")).kind == "session"
-    assert (await bound.Sandbox.get_session("ses-1")).kind == "session"
+    assert (await bound.Sandbox.get("sb-1", kind="session")).kind == "session"
+    assert (await bound.Sandbox.get_session("sb-1")).kind == "session"
     assert [b.kind async for b in bound.Sandbox.list(kind="session")] == [
         "session",
         "session",
     ]
     await bound.Sandbox.trigger("t", "p", agent=AGENT, cron="* * * * *")
     assert set(seen) == {("t", "https://x")}
-
-
-# -- no HTTP response from the harness ---------------------------------------
-
-
-async def test_mapped_exec_gives_up_when_the_harness_never_answers(install):
-    from azure.core.exceptions import ServiceResponseTimeoutError
-
-    client = install()
-    created = await Sandbox.create(agent=AGENT)
-    client.agents.sessions.failures["exec"] = ServiceResponseTimeoutError(
-        "Read timed out"
-    )
-    with pytest.raises(SandboxTimeoutError, match="may still be running"):
-        await created.exec("sleep 30", timeout=5)
-    call = [c for c in client.agents.sessions.calls if c[0] == "exec"][-1]
-    assert (call[2]["timeout_seconds"], call[2]["timeout"]) == (5, 20.0)
-
-
-async def test_harness_refused_host_is_a_sandbox_error(install):
-    from azure.core.exceptions import ServiceRequestError
-
-    client = install()
-    created = await Sandbox.create(agent=AGENT)
-    client.agents.sessions.failures["exec"] = ServiceRequestError("connection refused")
-    with pytest.raises(SandboxError, match="connection refused") as err:
-        await created.exec("true", timeout=5)
-    assert "may still be running" not in str(err.value)
 
 
 # -- the trigger handle ---------------------------------------------------

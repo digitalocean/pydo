@@ -45,7 +45,7 @@ try:
 except SandboxError as err:
     show("bad kind", err)
 
-# No API purges a session's records, so purge_history is refused before any request.
+# No API purges an agent's records, so purge_history is refused before any request.
 with Sandbox.create(agent=agent) as box:
     try:
         box.delete(purge_history=True)
@@ -58,17 +58,23 @@ try:
 except UnsupportedError as err:
     show("create(timeout=...)", err)
 
+# A manifest key with no place in the create body is refused by name, not dropped.
+try:
+    Sandbox.create(manifest={"harness": "opencode", "metadata": {"name": "x"}})
+except UnsupportedError as err:
+    show("manifest key metadata", err)
+
 # `agent` and `manifest` are two ways to say the same thing: pick one.
 try:
     Sandbox.create(agent=agent, manifest="harness: opencode")
 except SandboxError as err:
     show("agent + manifest", err)
 
-# 404 from the API: no such session. It carries the status and a request id.
+# 404 from the API: no such sandbox. It carries the status and a request id.
 try:
     Sandbox.get_session("00000000-0000-0000-0000-000000000000")
 except NotFoundError as err:
-    print(f"no such session: status={err.status} request_id={err.request_id}")
+    print(f"no such sandbox: status={err.status} request_id={err.request_id}")
 
 # Spec names and SDK names are the same classes.
 print("StateError is ConflictError:", StateError is ConflictError)

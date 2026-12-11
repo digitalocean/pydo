@@ -2,8 +2,8 @@
 
     python examples/agent_sandbox/09_client.py
 
-You should see a session created through the client, found again by id, found in the list of
-sessions, then `destroyed`.
+You should see an agent sandbox created through the client, found again by id, found in the list of
+agent sandboxes, then `destroyed`.
 
 `SandboxClient` fills in `token` and `api_url` for every call, so one program can talk to
 more than one account or API. `client.Sandbox` has the same methods as `Sandbox`.
@@ -26,12 +26,16 @@ box = client.Sandbox.create(
 try:
     print("created :", box.session_id, box.kind)
 
-    same = client.Sandbox.get_session(box.session_id)  # a second handle on the session
+    same = client.Sandbox.get_session(box.session_id)  # a second handle on the sandbox
     print("found   :", same.session_id, same.status)
-    same.close()  # closes its connection only; the session stays
+    same.close()  # closes its connection only; the sandbox stays
 
     ids = [s.session_id for s in client.Sandbox.list(kind="session")]
-    print("listed  :", box.session_id in ids, f"({len(ids)} sessions in the account)")
+    print(
+        "listed  :",
+        box.session_id in ids,
+        f"({len(ids)} agent sandboxes in the account)",
+    )
 finally:
     box.kill()
     box.close()

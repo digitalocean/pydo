@@ -1,6 +1,7 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name,protected-access
-"""Mocked tests for agent sandboxes (``pydo.sandbox``): sessions, triggers and the kind split."""
+"""Mocked tests for agent sandboxes (``pydo.sandbox``): the agent routes, triggers and the kind split."""
 
+import base64
 import json
 from types import SimpleNamespace
 
@@ -8,7 +9,6 @@ import pytest
 import responses
 from azure.core.exceptions import HttpResponseError
 
-from pydo.agents import AgentSession
 from pydo.sandbox._exec import ExecResult
 from pydo.sandbox.errors import from_harness_error
 from pydo.sandbox import (
@@ -36,22 +36,24 @@ from pydo.sandbox import (
 
 API = "https://sandbox.test"
 CONN = {"token": "test-token", "api_url": API}
+SANDBOXES = API + "/v2/sandboxes"
+BOX = SANDBOXES + "/sb-1"
+AGENT_API = BOX + "/agent"
 SESSIONS = API + "/v2/agents/sessions"
-CONFIGS = API + "/v2/agents/configs"
 TRIGGERS = API + "/v2/agents/triggers"
 
+SANDBOX = {
+    "sandbox_id": "sb-1",
+    "template": "coding-opencode",
+    "state": "SANDBOX_STATE_RUNNING",
+    "size_slug": "mars-2vcpu-4gb",
+}
 SESSION = {
-    "session_id": "ses-1",
+    "session_id": "sb-1",
     "name": "session-opencode",
     "status": "SESSION_STATUS_READY",
     "sandbox_id": "sb-1",
     "config_id": "cfg-1",
-}
-SANDBOX = {
-    "sandbox_id": "sb-1",
-    "template": "coding-base",
-    "state": "SANDBOX_STATE_RUNNING",
-    "size_slug": "mars-2vcpu-4gb",
 }
 AGENT = Agent("opencode", model="anthropic-claude-sonnet-5.5")
 
@@ -71,7 +73,7 @@ def rsps():
 
 @pytest.fixture
 def box(rsps):
-    rsps.add(responses.POST, SESSIONS, json={"session": SESSION}, status=201)
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
     created = Sandbox.create(agent=AGENT, **CONN)
     rsps.calls.reset()
     return created
@@ -81,11 +83,37 @@ def manifest_sent(rsps, index=0):
     return json.loads(rsps.calls[index].request.body)
 
 
+def b64(text):
+    return base64.b64encode(text.encode()).decode()
+
+
+def ev(kind, data=None, run_id="r1", event_id=None):
+    return {
+        "event_id": event_id or "01-%s-%s" % (kind, json.dumps(data, sort_keys=True)),
+        "run_id": run_id,
+        "type": kind,
+        "data": data or {},
+    }
+
+
+def sse(*events):
+    return "".join("event: x\ndata: %s\n\n" % json.dumps(e) for e in events)
+
+
+def add_feed(rsps, *events, replay_only=None):
+    rsps.add(
+        responses.GET,
+        AGENT_API + "/events",
+        body=": keepalive\n\n" + sse(*events),
+        content_type="text/event-stream",
+    )
+
+
 # -- create ---------------------------------------------------------------
 
 
-def test_create_with_an_agent_starts_a_session(rsps):
-    rsps.add(responses.POST, SESSIONS, json={"session": SESSION}, status=201)
+def test_create_with_an_agent_posts_it_to_the_sandbox_api(rsps):
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
     created = Sandbox.create(
         agent=Agent(
             "opencode",
@@ -96,54 +124,144 @@ def test_create_with_an_agent_starts_a_session(rsps):
         ),
         image="acme/tools",
         egress=["api.github.com"],
-        secrets={"TOKEN": Secret("t")},
+        secrets={"TOKEN": Secret("t", url="https://api.example.com/v1/")},
         **CONN,
     )
     assert isinstance(created, AgentSandbox)
     assert (created.kind, created.session_id, created.sandbox_id) == (
         "session",
-        "ses-1",
+        "sb-1",
         "sb-1",
     )
     request = rsps.calls[0].request
-    assert request.headers["Content-Type"] == "application/x-yaml"
     assert request.headers["Authorization"] == "Bearer test-token"
+    assert request.headers["Idempotency-Key"]
     assert json.loads(request.body) == {
-        "harness": "opencode",
-        "env": {
-            "A": "1",
-            "HARNESS_INFERENCE_MODEL": "anthropic-claude-sonnet-5.5",
-        },
-        "secrets": {"K": "v", "TOKEN": "t"},
-        "permissions": {
-            "default": "ask",
-            "rules": [
-                {
-                    "tool": "bash",
-                    "match": {"command": "git *"},
-                    "action": "allow",
-                },
-                {"tool": "file.read", "action": "allow"},
-            ],
-        },
         "template": "acme/tools",
-        "egress": ["api.github.com"],
+        "size_slug": "mars-2vcpu-4gb",
+        "env_vars": {"A": "1"},
+        "network": {"allow_hosts": ["api.github.com"]},
+        "agent": {
+            "harness": "opencode",
+            "model": "anthropic-claude-sonnet-5.5",
+            "secrets": {
+                "K": {"value": "v"},
+                "TOKEN": {"value": "t", "url": "https://api.example.com/v1/"},
+            },
+            "permissions": {
+                "default": "ask",
+                "rules": [
+                    {
+                        "tool": "bash",
+                        "match": {"command": "git *"},
+                        "action": "allow",
+                    },
+                    {"tool": "file.read", "action": "allow"},
+                ],
+            },
+        },
     }
-    assert len(rsps.calls) == 1
+    assert [c.request.method for c in rsps.calls] == ["POST"]
 
 
-def test_create_with_a_manifest_sends_it_verbatim(rsps):
-    rsps.add(responses.POST, SESSIONS, json={"session": SESSION}, status=201)
-    Sandbox.create(manifest="harness: opencode\nenv:\n  A: '1'\n", **CONN)
-    assert rsps.calls[0].request.body == b"harness: opencode\nenv:\n  A: '1'\n"
+def test_the_template_follows_the_harness_and_the_create_options_go_through(rsps):
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
+    Sandbox.create(
+        agent=Agent("claude-code"),
+        size="mars-4vcpu-8gb",
+        env_vars={"E": "1"},
+        egress="none",
+        workspace_id="ws-1",
+        ingress_ports=[3000],
+        idempotency_key="my-key",
+        **CONN,
+    )
+    request = rsps.calls[0].request
+    assert request.headers["Idempotency-Key"] == "my-key"
+    assert json.loads(request.body) == {
+        "template": "coding-claude-code",
+        "size_slug": "mars-4vcpu-8gb",
+        "allow_internet_access": False,
+        "env_vars": {"E": "1"},
+        "workspace_id": "ws-1",
+        "ingress_ports": [3000],
+        "agent": {"harness": "claude-code"},
+    }
+    Sandbox.create(
+        agent=Agent("codex"),
+        network={"allow_hosts": ["a.com"], "allow_ips": ["1.2.3.4"]},
+        template="mine",
+        **CONN,
+    )
+    body = manifest_sent(rsps, 1)
+    assert body["template"] == "mine"
+    assert body["network"] == {"allow_hosts": ["a.com"], "allow_ips": ["1.2.3.4"]}
+    assert rsps.calls[1].request.headers["Idempotency-Key"] != "my-key"
 
 
-def test_create_waits_for_a_session_that_is_not_ready(rsps):
-    booting = {**SESSION, "status": "SESSION_STATUS_PROVISIONING"}
-    rsps.add(responses.POST, SESSIONS, json={"session": booting}, status=201)
-    rsps.add(responses.GET, SESSIONS + "/ses-1", json={"session": SESSION})
+def test_a_manifest_is_split_into_the_agent_and_the_create_fields(rsps):
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
+    Sandbox.create(
+        manifest=(
+            "harness: opencode\n"
+            "template: acme/tools\n"
+            "size: mars-4vcpu-8gb\n"
+            "env:\n  A: '1'\n  HARNESS_INFERENCE_MODEL: m1\n"
+            "secrets:\n  K: v\n"
+            "egress:\n  allow_hosts: [a.com]\n"
+            "system_prompt: be brief\n"
+            "tools:\n  - name: do.actions\n"
+        ),
+        **CONN,
+    )
+    assert manifest_sent(rsps) == {
+        "template": "acme/tools",
+        "size_slug": "mars-4vcpu-8gb",
+        "env_vars": {"A": "1"},
+        "network": {"allow_hosts": ["a.com"]},
+        "agent": {
+            "harness": "opencode",
+            "model": "m1",
+            "secrets": {"K": {"value": "v"}},
+            "system_prompt": "be brief",
+            "tools": [{"name": "do.actions"}],
+        },
+    }
+    Sandbox.create(manifest={"harness": "codex", "model": "x"}, **CONN)
+    assert manifest_sent(rsps, 1)["template"] == "coding-codex"
+    Sandbox.create(manifest='{"harness": "codex"}', **CONN)
+    assert manifest_sent(rsps, 2)["agent"] == {"harness": "codex"}
+
+
+def test_a_manifest_key_with_no_home_is_named_and_nothing_is_sent(rsps):
+    for manifest, key in (
+        ({"harness": "opencode", "name": "x"}, "name"),
+        ({"harness": "opencode", "metadata": {}}, "metadata"),
+        ({"apiVersion": "v1", "harness": "opencode"}, "apiVersion"),
+    ):
+        with pytest.raises(UnsupportedError, match="`%s`" % key) as err:
+            Sandbox.create(manifest=manifest, **CONN)
+        assert isinstance(err.value, TypeError)  # the unsupported-option error
+    assert not rsps.calls
+
+
+def test_create_waits_for_a_sandbox_that_is_not_running_yet(rsps):
+    booting = {**SANDBOX, "state": "SANDBOX_STATE_CREATING"}
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": booting}, status=201)
+    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX})
     created = Sandbox.create(agent=AGENT, **CONN)
-    assert created.status == "SESSION_STATUS_READY"
+    assert created.status == "SANDBOX_STATE_RUNNING"
+
+
+def test_a_sandbox_that_will_not_run_is_deleted(rsps):
+    booting = {**SANDBOX, "state": "SANDBOX_STATE_CREATING"}
+    paused = {**SANDBOX, "state": "SANDBOX_STATE_PAUSED"}
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": booting}, status=201)
+    rsps.add(responses.GET, BOX, json={"sandbox": paused})
+    rsps.add(responses.DELETE, BOX, status=204)
+    with pytest.raises(SandboxError, match="will not become running"):
+        Sandbox.create(agent=AGENT, **CONN)
+    assert rsps.calls[-1].request.method == "DELETE"
 
 
 @pytest.mark.parametrize(
@@ -152,10 +270,12 @@ def test_create_waits_for_a_session_that_is_not_ready(rsps):
         ({"manifest": "env: {}\n"}, "name an agent"),
         ({"manifest": "harness: sandbox\n"}, "name an agent"),
         ({"manifest": {"harness": "none"}}, "name an agent"),
+        ({"manifest": "- a\n- b\n"}, "must be a mapping"),
         ({"agent": Agent("")}, "harness"),
         ({"agent": AGENT, "manifest": "harness: x\n"}, "not both"),
-        ({"agent": AGENT, "template": "t"}, "cannot be combined with template"),
+        ({"manifest": "harness: x\n", "template": "t"}, "put template in it"),
         ({"manifest": "harness: x\n", "egress": "none"}, "put egress in it"),
+        ({"agent": AGENT, "template": "t", "image": "i"}, "not both"),
         (
             {
                 "agent": Agent(
@@ -168,8 +288,14 @@ def test_create_waits_for_a_session_that_is_not_ready(rsps):
             {"agent": Agent("opencode", secrets={"A": "1"}), "secrets": {"A": "2"}},
             "both",
         ),
+        (
+            {"agent": Agent("opencode", env={"A": "1"}), "env_vars": {"A": "2"}},
+            "both",
+        ),
         ({"agent": AGENT, "image": "t", "environment": "coding"}, "not both"),
         ({"agent": AGENT, "egress": "sometimes"}, "egress must be"),
+        ({"agent": AGENT, "egress": "none", "allow_internet_access": True}, "not both"),
+        ({"agent": AGENT, "workspace_id": " "}, "workspace_id"),
     ],
 )
 def test_a_bad_agent_create_fails_before_any_request(rsps, options, match):
@@ -178,35 +304,28 @@ def test_a_bad_agent_create_fails_before_any_request(rsps, options, match):
     assert not rsps.calls
 
 
-def test_an_agent_create_refuses_what_the_sessions_api_cannot_do(rsps):
+def test_an_agent_create_refuses_what_the_api_cannot_do(rsps):
     with pytest.raises(UnsupportedError, match="name"):
         Sandbox.create(agent=AGENT, name="x", **CONN)
-    with pytest.raises(UnsupportedError, match="bound to hosts"):
+    with pytest.raises(UnsupportedError, match="bound to `hosts`"):
         Sandbox.create(agent=AGENT, secrets={"K": Secret("v", hosts=["a.com"])}, **CONN)
     with pytest.raises(UnsupportedError, match="registry image"):
         Sandbox.create(agent=AGENT, image=Image.from_registry("r/i:1"), **CONN)
+    for options in (
+        {"restore_from_snapshot_id": "s-1"},
+        {"mounts": [{"path": "/workspace/d"}]},
+    ):
+        with pytest.raises(UnsupportedError, match="with an agent"):
+            Sandbox.create(agent=AGENT, **options, **CONN)
     assert not rsps.calls
 
 
-def test_a_failed_session_is_destroyed(rsps):
-    booting = {**SESSION, "status": "SESSION_STATUS_PROVISIONING"}
-    failed = {**SESSION, "status": "SESSION_STATUS_FAILED"}
-    rsps.add(responses.POST, SESSIONS, json={"session": booting}, status=201)
-    rsps.add(responses.GET, SESSIONS + "/ses-1", json={"session": failed})
-    rsps.add(responses.DELETE, SESSIONS + "/ses-1", status=204)
-    rsps.add(responses.DELETE, CONFIGS + "/cfg-1", status=204)
-    with pytest.raises(RuntimeError, match="FAILED"):
-        Sandbox.create(agent=AGENT, **CONN)
-    assert [c.request.method for c in rsps.calls[-2:]] == ["DELETE", "DELETE"]
-
-
-def test_create_without_an_agent_is_the_sandbox_api(rsps):
-    rsps.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": SANDBOX}, status=201
-    )
+def test_create_without_an_agent_is_still_a_bare_sandbox(rsps):
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
     sbx = Sandbox.create(egress="none", **CONN)
     assert (sbx.kind, sbx.sandbox_id) == ("sandbox", "sb-1")
     assert manifest_sent(rsps)["allow_internet_access"] is False
+    assert "agent" not in manifest_sent(rsps)
     assert len(rsps.calls) == 1
 
 
@@ -234,12 +353,6 @@ def test_options_no_api_honors_raise_before_any_request(rsps, option):
     assert not rsps.calls
 
 
-def test_mounts_are_for_a_bare_sandbox_only(rsps):
-    with pytest.raises(UnsupportedError, match="mounts"):
-        Sandbox.create(mounts=[{"path": "/workspace/d"}], agent=AGENT, **CONN)
-    assert not rsps.calls
-
-
 def test_a_name_on_a_bare_sandbox_is_unsupported_and_other_keywords_stay_a_type_error(
     rsps,
 ):
@@ -262,7 +375,7 @@ def test_bare_sandbox_egress_takes_none_unrestricted_or_empty_only(rsps):
 
 def test_the_token_can_come_from_digitalocean_token(monkeypatch, rsps):
     monkeypatch.setenv("DIGITALOCEAN_TOKEN", "from-env")
-    rsps.add(responses.POST, SESSIONS, json={"session": SESSION}, status=201)
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
     Sandbox.create(agent=AGENT, api_url=API)
     assert rsps.calls[0].request.headers["Authorization"] == "Bearer from-env"
     monkeypatch.delenv("DIGITALOCEAN_TOKEN")
@@ -270,165 +383,317 @@ def test_the_token_can_come_from_digitalocean_token(monkeypatch, rsps):
         Sandbox.create(agent=AGENT)
 
 
-# -- the two APIs on one box ----------------------------------------------
+# -- the sandbox API on an agent sandbox -----------------------------------
 
 
-def test_exec_runs_through_the_harness_exec(box, rsps):
+def test_exec_is_the_sandbox_exec(box, rsps):
     rsps.add(
         responses.POST,
-        SESSIONS + "/ses-1/sandbox/exec",
-        json={"exit_code": 0, "stdout": "hi\n", "stderr": ""},
+        BOX + "/exec",
+        content_type="application/json",
+        body=json.dumps({"result": {"stdout": b64("hi\n")}})
+        + "\n"
+        + json.dumps({"result": {"exit": {"exit_code": 0, "status": "exited"}}})
+        + "\n",
     )
-    result = box.exec("echo hi", cwd="/workspace", timeout="1m", check=True)
-    assert (result.stdout, result.stderr, result.exit_code, result.ok) == (
-        "hi\n",
-        "",
-        0,
-        True,
+    result = box.exec(
+        "echo hi",
+        cwd="/workspace",
+        env={"A": "1"},
+        stdin="in",
+        timeout="1m",
+        check=True,
     )
-    assert isinstance(result, ExecResult) and result.duration_ms >= 0
-    assert box.exec.run(["ls", "-la"]).ok
-    assert [c.request.url for c in rsps.calls] == [SESSIONS + "/ses-1/sandbox/exec"] * 2
-    assert json.loads(rsps.calls[0].request.body) == {
-        "argv": ["runuser", "-u", "agent", "--", "bash", "-lc", "echo hi"],
-        "workdir": "/workspace",
-        "timeout_seconds": 60,
-    }
-    assert json.loads(rsps.calls[1].request.body) == {
-        "argv": ["runuser", "-u", "agent", "--", "ls", "-la"]
-    }
+    assert (result.stdout, result.exit_code, result.ok) == ("hi\n", 0, True)
+    assert isinstance(result, ExecResult)
+    assert [c.request.url for c in rsps.calls] == [BOX + "/exec"]
+    body = manifest_sent(rsps)
+    assert body["argv"] == ["bash", "-lc", "echo hi"]
+    assert body["workdir"] == "/workspace" and body["env_vars"] == {"A": "1"}
+    assert str(body["timeout_seconds"]) == "60"
 
 
-def test_exec_user_root_has_no_wrapper_and_other_users_are_passed_through(box, rsps):
-    rsps.add(
-        responses.POST,
-        SESSIONS + "/ses-1/sandbox/exec",
-        json={"exit_code": 0, "stdout": "", "stderr": ""},
-    )
-    box.exec("id", user="root")
-    box.exec(["id"], user="0", cwd="/tmp")
-    box.exec("id", user="builder")
-    bodies = [json.loads(c.request.body) for c in rsps.calls]
-    assert bodies == [
-        {"argv": ["bash", "-lc", "id"]},
-        {"argv": ["id"], "workdir": "/tmp"},
-        {"argv": ["runuser", "-u", "builder", "--", "bash", "-lc", "id"]},
-    ]
-
-
-def test_exec_user_must_be_a_name_without_spaces(box, rsps):
-    for bad in ("", "a b", " ", None, 5):
-        with pytest.raises(SandboxError, match="user"):
-            box.exec("id", user=bad)
+def test_the_sandbox_members_are_the_bare_sandboxes_and_make_no_request(box, rsps):
+    inner = box._sandbox
+    assert box.exec is not None and box.exec._sandbox_id == "sb-1"
+    assert box.files._sandbox_id == "sb-1"
+    assert box.commands is inner.commands and box.processes is inner.commands
+    assert box.template == "coding-opencode"
     assert not rsps.calls
 
 
-def test_exec_returns_a_failed_exit_and_check_raises(box, rsps):
+def test_get_info_pause_resume_and_snapshots_use_the_sandbox_routes(box, rsps):
+    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX})
     rsps.add(
         responses.POST,
-        SESSIONS + "/ses-1/sandbox/exec",
-        json={"exit_code": 3, "stdout": "", "stderr": "boom\n"},
+        BOX + "/pause",
+        json={"sandbox": {**SANDBOX, "state": "SANDBOX_STATE_PAUSED"}},
     )
-    result = box.exec("exit 3")
-    assert (result.exit_code, result.ok, result.stderr) == (3, False, "boom\n")
-    with pytest.raises(CommandError) as err:
-        box.exec("exit 3", check=True)
-    assert err.value.result.exit_code == 3
-    rsps.replace(responses.POST, SESSIONS + "/ses-1/sandbox/exec", json={})
-    assert box.exec("true").ok
-
-
-def test_exec_options_the_harness_cannot_honor_are_refused(box, rsps):
-    for options in (
-        {"env": {"A": "1"}},
-        {"env_vars": {"A": "1"}},
-        {"stdin": "x"},
-        {"on_stdout": print},
-        {"on_stderr": print},
-        {"pty": True},
-    ):
-        with pytest.raises(UnsupportedError, match="box.agent.exec"):
-            box.exec("true", **options)
-    with pytest.raises(UnsupportedError, match="box.agent.exec"):
-        box.exec.stream("true")
-    with pytest.raises(UnsupportedError, match="box.agent.exec"):
-        box.exec.start("cat")
-    with pytest.raises(SandboxError, match="not both"):
-        box.exec("true", timeout=1, timeout_seconds=1)
-    assert not rsps.calls
-
-
-def test_pause_and_resume_go_to_the_harness_session(box, rsps):
-    rsps.add(responses.POST, SESSIONS + "/ses-1/pause", json={"session": SESSION})
-    rsps.add(responses.POST, SESSIONS + "/ses-1/resume", json={"session": SESSION})
-    box.pause()
+    rsps.add(responses.POST, BOX + "/resume", json={"sandbox": SANDBOX})
+    rsps.add(
+        responses.POST,
+        BOX + "/snapshots",
+        json={
+            "snapshot": {"snapshot_id": "snap-1", "state": "SNAPSHOT_STATE_CREATING"}
+        },
+        status=202,
+    )
+    assert box.is_running() is True  # reads the sandbox again
+    assert box.get_info().sandbox_id == "sb-1"
+    assert (
+        box.pause().state == "SANDBOX_STATE_PAUSED"
+        and box.status == "SANDBOX_STATE_PAUSED"
+    )
     box.resume()
-    assert [c.request.url for c in rsps.calls] == [
-        SESSIONS + "/ses-1/pause",
-        SESSIONS + "/ses-1/resume",
+    assert box.create_snapshot(name="s").snapshot_id == "snap-1"
+    assert [(c.request.method, c.request.url) for c in rsps.calls] == [
+        ("GET", BOX),
+        ("GET", BOX),
+        ("POST", BOX + "/pause"),
+        ("POST", BOX + "/resume"),
+        ("POST", BOX + "/snapshots"),
     ]
 
 
-def test_the_sandbox_api_members_are_refused_without_a_request(box, rsps):
-    for name in ("commands", "processes", "files"):
-        with pytest.raises(UnsupportedError, match="has no box.%s" % name):
-            getattr(box, name)
-    calls = {
-        "exec_stream": lambda: box.exec_stream("ls"),
-        "spawn": lambda: box.spawn("sleep 1"),
-        "get_info": box.get_info,
-        "is_running": box.is_running,
-        "create_snapshot": lambda: box.create_snapshot(name="s"),
-    }
-    for name, call in calls.items():
-        with pytest.raises(UnsupportedError, match='kind "session"') as err:
-            call()
-        assert "has no box.%s:" % name in str(err.value)
-    with pytest.raises(UnsupportedError, match="use box.agent.refresh"):
-        box.get_info()
-    with pytest.raises(UnsupportedError, match="use box.agent.upload_file"):
-        box.files  # pylint: disable=pointless-statement
-    with pytest.raises(UnsupportedError, match="not supported on an agent sandbox"):
-        box.spawn("sleep 1")
-    assert not rsps.calls
-
-
-def test_a_sandbox_id_follows_the_session_record(box):
-    box._session._raw = {"session": {**SESSION, "sandbox_id": "sb-2"}}
-    assert box.sandbox_id == "sb-2"
-    box._session._raw = {"session": {"session_id": "ses-1"}}
-    with pytest.raises(SandboxError, match="no sandbox yet"):
-        box.sandbox_id  # pylint: disable=pointless-statement
-
-
-def test_agent_calls_go_to_the_harness_api(box, rsps):
-    rsps.add(responses.GET, SESSIONS + "/ses-1", json={"session": SESSION})
+def test_fork_gives_agent_sandboxes(box, rsps):
     rsps.add(
         responses.POST,
-        SESSIONS + "/ses-1/sandbox/exec",
-        json={"exit_code": 0, "stdout": "hi\n"},
+        BOX + "/fork",
+        json={
+            "forks": [
+                {"sandbox": {"sandbox_id": "sb-2", "snapshot_id": "snap-1"}},
+                {"error": {"id": "x", "message": "no"}},
+            ]
+        },
+        status=201,
+    )
+    results = box.fork(2)
+    assert isinstance(results[0].sandbox, AgentSandbox)
+    assert (results[0].sandbox.kind, results[0].sandbox.session_id) == (
+        "session",
+        "sb-2",
+    )
+    assert results[1].error.message == "no"
+    results[0].sandbox.close()
+
+
+def test_the_ids_are_one(box):
+    assert box.session_id == box.sandbox_id == "sb-1"
+    assert "sb-1" in repr(box) and "sb-1" in repr(box.agent)
+
+
+# -- the agent calls --------------------------------------------------------
+
+
+def test_send_posts_a_run_and_returns_its_id(box, rsps):
+    rsps.add(responses.POST, AGENT_API + "/runs", json={"run_id": "r1"})
+    assert box.agent.send("go") == "r1"
+    assert manifest_sent(rsps) == {"text": "go"}
+    assert "Idempotency-Key" not in rsps.calls[0].request.headers
+    with pytest.raises(SandboxError, match="text"):
+        box.agent.send(" ")
+    rsps.replace(responses.POST, AGENT_API + "/runs", json={})
+    assert box.agent.send("go") is None
+
+
+def test_cancel_posts_the_run_id_when_given(box, rsps):
+    rsps.add(responses.POST, AGENT_API + "/cancel", json={"outcome": "no_turn"})
+    assert box.agent.cancel() == {"outcome": "no_turn"}
+    assert manifest_sent(rsps) == {}
+    box.agent.cancel("r1")
+    assert manifest_sent(rsps, 1) == {"run_id": "r1"}
+
+
+def test_approve_reject_and_defer_by_id(box, rsps):
+    rsps.add(responses.POST, AGENT_API + "/approvals/a", status=204)
+    rsps.add(responses.POST, AGENT_API + "/approvals/b", status=204)
+    rsps.add(responses.POST, AGENT_API + "/approvals/c", status=204)
+    box.agent.approve("a")
+    box.agent.reject("b", "no")
+    box.agent.defer("c")
+    source = "RESOLUTION_SOURCE_OUT_OF_BAND"
+    assert [manifest_sent(rsps, i) for i in range(3)] == [
+        {"outcome": "HITL_OUTCOME_APPROVE", "source": source},
+        {"outcome": "HITL_OUTCOME_REJECT", "source": source, "reason": "no"},
+        {"outcome": "HITL_OUTCOME_DEFER", "source": source},
+    ]
+    with pytest.raises(SandboxError, match="outcome"):
+        box.agent.resolve_approval("d", "maybe")
+    with pytest.raises(SandboxError, match="request_id"):
+        box.agent.approve(" ")
+    rsps.add(
+        responses.POST, AGENT_API + "/approvals/gone", json={"message": "x"}, status=404
+    )
+    with pytest.raises(NotFoundError):
+        box.agent.approve("gone")
+
+
+TURN = [
+    ev("run.log", {"message": "old"}, run_id="sb-1"),
+    ev("run.token_delta", {"text": "Hel"}, event_id="e1"),
+    ev(
+        "run.human_input_requested",
+        {"hitl_id": "h1", "tool_name": "bash"},
+        event_id="e2",
+    ),
+    ev("run.token_delta", {"text": "lo"}, event_id="e3"),
+    ev("run.token_delta", {"text": "lo"}, event_id="e3"),  # redelivered
+    ev("run.token_delta", {"text": "XX"}, run_id="r0", event_id="e0"),  # an older run
+    ev("run.completed", {"total_tokens_in": 3}, event_id="e4"),
+]
+
+
+def test_run_streams_text_and_answers_approvals(box, rsps):
+    add_feed(rsps, *TURN)
+    rsps.add(responses.POST, AGENT_API + "/runs", json={"run_id": "r1"})
+    rsps.add(responses.POST, AGENT_API + "/approvals/h1", status=204)
+    seen, text = [], []
+
+    def handler(request):
+        seen.append((request.id, request.tool))
+        request.reject("not now")
+
+    result = box.agent.run("hi", on_text=text.append, on_approval=handler)
+    assert result.final_output == "Hello" and result.ok
+    assert result.run_id == "r1" and result.usage["tokens_in"] == 3
+    assert text == ["Hel", "lo"]
+    assert seen == [("h1", "bash")]
+    methods = [(c.request.method, c.request.url.split("?")[0]) for c in rsps.calls]
+    assert methods == [  # the feed is opened before the prompt is sent
+        ("GET", AGENT_API + "/events"),
+        ("POST", AGENT_API + "/runs"),
+        ("POST", AGENT_API + "/approvals/h1"),
+    ]
+    assert manifest_sent(rsps, 2)["outcome"] == "HITL_OUTCOME_REJECT"
+    assert manifest_sent(rsps, 2)["reason"] == "not now"
+
+
+def test_a_request_nobody_answers_stays_pending(box, rsps):
+    add_feed(rsps, *TURN)
+    rsps.add(responses.POST, AGENT_API + "/runs", json={"run_id": "r1"})
+    box.agent.run("hi")
+    box.agent.run("hi", on_approval=lambda request: None)
+    assert not [c for c in rsps.calls if "approvals" in c.request.url]
+
+
+def test_on_approval_sets_a_default_handler_and_chains(box, rsps):
+    add_feed(rsps, *TURN)
+    rsps.add(responses.POST, AGENT_API + "/runs", json={"run_id": "r1"})
+    rsps.add(responses.POST, AGENT_API + "/approvals/h1", status=204)
+    assert box.agent.on_approval(lambda request: request.approve()) is box.agent
+    box.agent.run("hi")
+    assert manifest_sent(rsps, 2)["outcome"] == "HITL_OUTCOME_APPROVE"
+
+
+def test_a_failed_run_is_reported(box, rsps):
+    add_feed(rsps, ev("run.failed", {"code": "boom", "message": "bad"}, event_id="f1"))
+    rsps.add(responses.POST, AGENT_API + "/runs", json={"run_id": "r1"})
+    result = box.agent.run("hi")
+    assert (result.status, result.ok, result.error["message"]) == (
+        "failed",
+        False,
+        "bad",
+    )
+
+
+def test_approval_request_reads_the_tool_and_command_from_the_payload(box, rsps):
+    add_feed(
+        rsps,
+        ev(
+            "run.human_input_requested",
+            {
+                "hitl_id": "h2",
+                "payload": {
+                    "permission": "bash",
+                    "metadata": {"command": "mkdir /workspace/x"},
+                },
+            },
+            event_id="p1",
+        ),
+        ev("run.completed", event_id="p2"),
+    )
+    rsps.add(responses.POST, AGENT_API + "/runs", json={"run_id": "r1"})
+    rsps.add(responses.POST, AGENT_API + "/approvals/h2", status=204)
+    seen = []
+    box.agent.run(
+        "hi", on_approval=lambda r: seen.append((r.id, r.tool, r.command)) or r.defer()
+    )
+    assert seen == [("h2", "bash", "mkdir /workspace/x")]
+
+
+def test_events_yield_each_event_once_and_send_the_resume_options(box, rsps):
+    add_feed(rsps, *TURN)
+    stream = box.agent.events(replay_from="e0", last_event_id="e1", device_id="d")
+    ids = [e["event_id"] for e in stream]
+    assert ids.count("e3") == 1 and stream.last_event_id == "e4"
+    request = rsps.calls[0].request
+    assert request.headers["Last-Event-ID"] == "e1"
+    assert request.headers["Accept"] == "text/event-stream"
+    assert "replay_from=e0" in request.url and "device_id=d" in request.url
+    assert "replay_only=true" not in request.url
+    stream.close()
+
+
+def test_history_replays_the_transcript_and_pages_forward(box, rsps):
+    add_feed(rsps, *[ev("run.log", {"i": i}, event_id="h%d" % i) for i in range(4)])
+    page = box.agent.history()
+    assert "replay_only=true" in rsps.calls[0].request.url
+    assert [e["event_id"] for e in page.events] == ["h0", "h1", "h2", "h3"]
+    assert page.next_after == "h3"
+    page = box.agent.history(after="h0", limit=2)
+    assert "replay_from=h0" in rsps.calls[1].request.url
+    assert (len(page.events), page.has_more, page.next_after) == (2, True, "h1")
+    with pytest.raises(UnsupportedError, match="forward"):
+        box.agent.history(before="h2")
+    with pytest.raises(SandboxError, match="limit"):
+        box.agent.history(limit=0)
+
+
+def test_the_feed_of_a_sandbox_without_an_agent_is_a_404(box, rsps):
+    rsps.add(
+        responses.GET,
+        AGENT_API + "/events",
+        json={"id": "not_found", "message": "session not found"},
+        status=404,
+    )
+    with pytest.raises(NotFoundError, match="session not found"):
+        box.agent.events()
+
+
+def test_agent_pause_resume_and_destroy_are_the_sandboxes(box, rsps):
+    rsps.add(responses.POST, BOX + "/pause", json={"sandbox": SANDBOX})
+    rsps.add(responses.POST, BOX + "/resume", json={"sandbox": SANDBOX})
+    rsps.add(responses.DELETE, BOX, status=204)
+    box.agent.pause()
+    box.agent.resume()
+    assert box.agent.destroy() is True
+    assert [c.request.url for c in rsps.calls] == [BOX + "/pause", BOX + "/resume", BOX]
+
+
+def test_other_agent_calls_are_the_hosted_agents_session_api(box, rsps):
+    rsps.add(responses.GET, SESSIONS + "/sb-1", json={"session": SESSION})
+    rsps.add(
+        responses.POST,
+        SESSIONS + "/sb-1/checkpoints",
+        json={"checkpoint": {"checkpoint_id": "cp-1"}},
     )
     assert box.agent.refresh().status == "SESSION_STATUS_READY"
-    assert box.agent.exec("echo", "hi").stdout == "hi\n"
     assert box.agent().refresh.__name__ == "refresh"
-    assert [c.request.url for c in rsps.calls] == [
-        SESSIONS + "/ses-1",
-        SESSIONS + "/ses-1/sandbox/exec",
-    ]
+    assert box.agent.checkpoint(label="x").checkpoint.checkpoint_id == "cp-1"
+    assert "sb-1" in box.agent.port_forward(8080)
+    assert box.agent.session_id == "sb-1"
 
 
-def test_harness_errors_are_sandbox_errors_by_status(box, rsps):
-    rsps.add(responses.GET, SESSIONS + "/ses-1", json={"message": "gone"}, status=404)
-    rsps.add(
-        responses.POST, SESSIONS + "/ses-1/pause", json={"message": "busy"}, status=409
-    )
+def test_errors_are_sandbox_errors_by_status(box, rsps):
+    rsps.add(responses.GET, SESSIONS + "/sb-1", json={"message": "gone"}, status=404)
+    rsps.add(responses.POST, AGENT_API + "/runs", json={"message": "busy"}, status=409)
     with pytest.raises(NotFoundError) as gone:
         box.agent.refresh()
     assert gone.value.status == 404
     with pytest.raises(StateError):
-        box.agent.pause()
+        box.agent.send("x")
     with pytest.raises(ConflictError):
-        box.agent.pause()
+        box.agent.send("x")
 
 
 def test_a_harness_error_keeps_its_retry_after_and_request_id():
@@ -446,21 +711,31 @@ def test_a_harness_error_keeps_its_retry_after_and_request_id():
     assert from_harness_error(other) is other
 
 
-def test_checkpoint_and_port_forward_use_the_harness_names(box, rsps):
-    rsps.add(
-        responses.POST,
-        SESSIONS + "/ses-1/checkpoints",
-        json={"checkpoint": {"checkpoint_id": "cp-1"}},
+def test_harness_errors_without_a_response_map_to_sandbox_errors():
+    from azure.core.exceptions import (
+        ServiceRequestError,
+        ServiceResponseError,
+        ServiceResponseTimeoutError,
     )
-    assert box.agent.checkpoint(label="x").checkpoint.checkpoint_id == "cp-1"
-    assert "ses-1" in box.agent.port_forward(8080)
+
+    refused = from_harness_error(ServiceRequestError("connection refused"))
+    assert type(refused) is SandboxError and "connection refused" in str(refused)
+    assert type(from_harness_error(ServiceResponseError("reset"))) is SandboxError
+    assert isinstance(
+        from_harness_error(ServiceResponseTimeoutError("Read timed out")),
+        SandboxTimeoutError,
+    )
 
 
-def test_what_a_session_cannot_do_is_unsupported(box, rsps):
+def test_get_session_on_a_refused_host_is_a_sandbox_error():
+    with pytest.raises(SandboxError) as err:
+        Sandbox.get_session("sb-1", token="t", api_url="https://127.0.0.1:1")
+    assert type(err.value).__module__.startswith("pydo.sandbox")
+
+
+def test_what_an_agent_cannot_do_is_unsupported(box, rsps):
     with pytest.raises(UnsupportedError, match="detach"):
         box.agent.detach()
-    with pytest.raises(UnsupportedError, match="cancel"):
-        box.agent.cancel()
     with pytest.raises(UnsupportedError, match="after create"):
         box.agent("codex", model="x")
     with pytest.raises(UnsupportedError, match="purge_history"):
@@ -471,74 +746,49 @@ def test_what_a_session_cannot_do_is_unsupported(box, rsps):
 # -- kill and delete ------------------------------------------------------
 
 
-def test_kill_destroys_the_session_and_its_config(box, rsps):
-    rsps.add(responses.DELETE, SESSIONS + "/ses-1", status=204)
-    rsps.add(responses.DELETE, CONFIGS + "/cfg-1", status=204)
+def test_kill_deletes_the_sandbox_and_nothing_else(box, rsps):
+    rsps.add(responses.DELETE, BOX, status=204)
     assert box.kill() is True
-    assert [(c.request.method, c.request.url) for c in rsps.calls] == [
-        ("DELETE", SESSIONS + "/ses-1"),
-        ("DELETE", CONFIGS + "/cfg-1"),
-    ]
+    assert [(c.request.method, c.request.url) for c in rsps.calls] == [("DELETE", BOX)]
 
 
-def test_kill_is_false_when_the_session_is_gone_and_still_deletes_the_config(box, rsps):
-    rsps.add(
-        responses.DELETE, SESSIONS + "/ses-1", json={"message": "gone"}, status=404
-    )
-    rsps.add(responses.DELETE, CONFIGS + "/cfg-1", json={"message": "gone"}, status=404)
+def test_kill_is_false_when_the_sandbox_is_gone(box, rsps):
+    rsps.add(responses.DELETE, BOX, json={"message": "gone"}, status=404)
     assert box.delete() is False
-    assert [c.request.url for c in rsps.calls] == [
-        SESSIONS + "/ses-1",
-        CONFIGS + "/cfg-1",
-    ]
-
-
-def test_a_config_a_fork_still_uses_is_left_for_it(box, rsps):
-    rsps.add(responses.DELETE, SESSIONS + "/ses-1", status=204)
-    rsps.add(
-        responses.DELETE, CONFIGS + "/cfg-1", json={"message": "in use"}, status=409
-    )
-    assert box.kill() is True
 
 
 def test_kill_raises_other_failures(box, rsps):
-    rsps.add(responses.DELETE, SESSIONS + "/ses-1", json={"message": "no"}, status=403)
+    rsps.add(responses.DELETE, BOX, json={"message": "no"}, status=403)
     with pytest.raises(SandboxError) as err:
         box.kill()
     assert err.value.status == 403
 
 
-def test_leaving_the_with_block_kills_the_session(rsps):
-    rsps.add(responses.POST, SESSIONS, json={"session": SESSION}, status=201)
-    rsps.add(responses.DELETE, SESSIONS + "/ses-1", status=204)
-    rsps.add(responses.DELETE, CONFIGS + "/cfg-1", status=204)
+def test_leaving_the_with_block_kills_the_sandbox(rsps):
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
+    rsps.add(responses.DELETE, BOX, status=204)
     with Sandbox.create(agent=AGENT, **CONN):
         pass
-    assert [c.request.method for c in rsps.calls] == ["POST", "DELETE", "DELETE"]
-    assert rsps.calls[1].request.url == SESSIONS + "/ses-1"
+    assert [c.request.method for c in rsps.calls] == ["POST", "DELETE"]
 
 
 # -- get, list and kind ---------------------------------------------------
 
 
 def test_get_by_kind(rsps):
-    rsps.add(responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": SANDBOX})
-    rsps.add(responses.GET, SESSIONS + "/ses-1", json={"session": SESSION})
+    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX})
     assert Sandbox.get("sb-1", **CONN).kind == "sandbox"
     for found in (
-        Sandbox.get("ses-1", kind="session", **CONN),
-        Sandbox.get_session("ses-1", **CONN),
+        Sandbox.get("sb-1", kind="session", **CONN),
+        Sandbox.get_session("sb-1", **CONN),
     ):
         assert (found.kind, found.session_id, found.sandbox_id) == (
             "session",
-            "ses-1",
+            "sb-1",
             "sb-1",
         )
-    assert [c.request.url for c in rsps.calls] == [
-        API + "/v2/sandboxes/sb-1",
-        SESSIONS + "/ses-1",
-        SESSIONS + "/ses-1",
-    ]
+        assert found.status == "SANDBOX_STATE_RUNNING"
+    assert [c.request.url for c in rsps.calls] == [BOX] * 3
 
 
 def test_an_unknown_kind_fails_before_any_request(rsps):
@@ -556,19 +806,32 @@ def test_list_sessions_walks_the_pages_and_filters(rsps):
         responses.GET,
         SESSIONS,
         json={
-            "sessions": [SESSION, {**SESSION, "session_id": "ses-2"}],
+            "sessions": [
+                SESSION,
+                {
+                    **SESSION,
+                    "session_id": "ses-2",
+                    "sandbox_id": "sb-2",
+                    "status": "SESSION_STATUS_PAUSED",
+                },
+            ],
             "next_page_token": "p2",
         },
     )
     rsps.add(
         responses.GET,
         SESSIONS,
-        json={"sessions": [{**SESSION, "session_id": "ses-3"}]},
+        json={"sessions": [{**SESSION, "session_id": "sb-3", "sandbox_id": "sb-3"}]},
     )
     boxes = list(
         Sandbox.list(kind="session", status="SESSION_STATUS_READY", search="x", **CONN)
     )
-    assert [b.session_id for b in boxes] == ["ses-1", "ses-2", "ses-3"]
+    assert [b.sandbox_id for b in boxes] == ["sb-1", "sb-2", "sb-3"]
+    assert [b.status for b in boxes] == [
+        "SANDBOX_STATE_RUNNING",
+        "SANDBOX_STATE_PAUSED",
+        "SANDBOX_STATE_RUNNING",
+    ]
     assert all(isinstance(b, AgentSandbox) for b in boxes)
     assert "status=SESSION_STATUS_READY" in rsps.calls[0].request.url
     assert "name=x" in rsps.calls[0].request.url
@@ -580,7 +843,7 @@ def test_list_keeps_each_kind_to_its_own_options(rsps):
         Sandbox.list(kind="session", limit=3, **CONN)
     with pytest.raises(SandboxError, match="need kind"):
         Sandbox.list(status="x", **CONN)
-    rsps.add(responses.GET, API + "/v2/sandboxes", json={"sandboxes": [SANDBOX]})
+    rsps.add(responses.GET, SANDBOXES, json={"sandboxes": [SANDBOX]})
     assert [s.kind for s in Sandbox.list(**CONN)] == ["sandbox"]
 
 
@@ -588,9 +851,7 @@ def test_list_keeps_each_kind_to_its_own_options(rsps):
 
 
 def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(rsps):
-    rsps.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": SANDBOX}, status=201
-    )
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
     sbx = Sandbox.create(**CONN)
     assert sbx.agent is not None
     for use in (
@@ -606,113 +867,6 @@ def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(rsps):
     with pytest.raises(UnsupportedError, match="purge_history"):
         sbx.delete(purge_history=True)
     assert len(rsps.calls) == 1
-
-
-# -- the agent: run, approvals, events ------------------------------------
-
-
-class FakeStream:
-    def __init__(self, events):
-        self.events = events
-        self.closed = False
-
-    def __iter__(self):
-        return iter(self.events)
-
-    def close(self):
-        self.closed = True
-
-
-class FakeSessions:
-    def __init__(self, events=()):
-        self.events = list(events)
-        self.resolved = []
-        self.sent = []
-
-    def stream(self, _session_id, **kwargs):
-        return FakeStream(self.events)
-
-    def send_input(self, _session_id, *, text):
-        self.sent.append(text)
-        return {"run_id": "r1"}
-
-    def resolve_hitl(
-        self, _session_id, request_id, *, outcome, reason=None, source=None
-    ):
-        self.resolved.append((request_id, outcome, reason))
-
-    def history_page(self, _session_id, *, before, limit=None):
-        return SimpleNamespace(events=[], before=before, limit=limit)
-
-
-def fake_box(events=()):
-    sessions = FakeSessions(events)
-    session = AgentSession(sessions, "ses-1", raw={"session": SESSION})
-    return AgentSandbox(SimpleNamespace(), session), sessions
-
-
-TURN = [
-    {"type": "run.token_delta", "data": {"text": "Hel"}, "run_id": "r1"},
-    {
-        "type": "run.human_input_requested",
-        "data": {"hitl_id": "h1", "tool_name": "bash"},
-        "run_id": "r1",
-    },
-    {"type": "run.token_delta", "data": {"text": "lo"}, "run_id": "r1"},
-    {"type": "run.completed", "data": {}, "run_id": "r1"},
-]
-
-
-def test_run_streams_text_and_answers_approvals():
-    box, sessions = fake_box(TURN)
-    seen, text = [], []
-
-    def handler(request):
-        seen.append((request.id, request.tool))
-        request.reject("not now")
-
-    result = box.agent.run("hi", on_text=text.append, on_approval=handler)
-    assert result.final_output == "Hello" and result.ok
-    assert text == ["Hel", "lo"]
-    assert seen == [("h1", "bash")]
-    assert sessions.sent == ["hi"]
-    assert sessions.resolved == [("h1", "HITL_OUTCOME_REJECT", "not now")]
-
-
-def test_a_request_nobody_answers_stays_pending():
-    box, sessions = fake_box(TURN)
-    box.agent.run("hi")
-    box.agent.run("hi", on_approval=lambda request: None)
-    assert sessions.resolved == []
-
-
-def test_on_approval_sets_a_default_handler_and_chains():
-    box, sessions = fake_box(TURN)
-    assert box.agent.on_approval(lambda request: request.approve()) is box.agent
-    box.agent.run("hi")
-    assert sessions.resolved == [("h1", "HITL_OUTCOME_APPROVE", None)]
-
-
-def test_approve_reject_and_defer_by_id():
-    box, sessions = fake_box()
-    box.agent.approve("a")
-    box.agent.reject("b", "no")
-    box.agent.defer("c")
-    assert sessions.resolved == [
-        ("a", "HITL_OUTCOME_APPROVE", None),
-        ("b", "HITL_OUTCOME_REJECT", "no"),
-        ("c", "HITL_OUTCOME_DEFER", None),
-    ]
-    with pytest.raises(SandboxError, match="outcome"):
-        box.agent.resolve_approval("d", "maybe")
-
-
-def test_send_events_and_history():
-    box, sessions = fake_box(TURN)
-    assert box.agent.send("go") == "r1"
-    assert sessions.sent == ["go"]
-    assert len(list(box.agent.events())) == 4
-    assert box.agent.history(before="e1", limit=5).before == "e1"
 
 
 # -- triggers -------------------------------------------------------------
@@ -825,12 +979,12 @@ def test_trigger_requests_are_checked_before_any_request(rsps, options, match):
 
 
 def test_box_trigger_binds_the_session_and_can_pause_it_first(box, rsps):
-    rsps.add(responses.POST, SESSIONS + "/ses-1/pause", json={"session": SESSION})
+    rsps.add(responses.POST, BOX + "/pause", json={"sandbox": SANDBOX})
     rsps.add(responses.POST, TRIGGERS, json=CREATED, status=201)
     box.trigger("docs-sync", "Sync the docs", cron="0 * * * *", pause=True)
-    assert [c.request.url for c in rsps.calls] == [SESSIONS + "/ses-1/pause", TRIGGERS]
+    assert [c.request.url for c in rsps.calls] == [BOX + "/pause", TRIGGERS]
     body = manifest_sent(rsps, 1)
-    assert body["session_mode"] == "reuse" and body["bound_session_id"] == "ses-1"
+    assert body["session_mode"] == "reuse" and body["bound_session_id"] == "sb-1"
     assert body["cron"] == {"cron_expr": "0 * * * *", "timezone": "UTC"}
     assert body["output"] == {"mode": "none"}
     with pytest.raises(SandboxError, match="box.trigger"):
@@ -852,7 +1006,7 @@ def test_trigger_create_and_cron(box, rsps):
     assert body["cron"] == {"cron_expr": "0 9 * * *", "timezone": "Europe/Paris"}
     assert body["name"].startswith("cron-")
     Trigger.create(name="b", prompt="p", cron="* * * * *", sandbox=box)
-    assert manifest_sent(rsps, 2)["bound_session_id"] == "ses-1"
+    assert manifest_sent(rsps, 2)["bound_session_id"] == "sb-1"
 
 
 def test_trigger_create_checks_its_options(box, rsps):
@@ -876,117 +1030,19 @@ def test_trigger_create_checks_its_options(box, rsps):
 
 
 def test_the_client_binds_the_connection_for_every_form(rsps):
-    rsps.add(responses.POST, SESSIONS, json={"session": SESSION}, status=201)
-    rsps.add(responses.GET, SESSIONS + "/ses-1", json={"session": SESSION})
+    rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
+    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX})
     rsps.add(responses.GET, SESSIONS, json={"sessions": [SESSION]})
     rsps.add(responses.POST, TRIGGERS, json=CREATED, status=201)
     client = SandboxClient(**CONN)
     assert client.Sandbox.create(agent=AGENT).kind == "session"
-    assert client.Sandbox.get("ses-1", kind="session").kind == "session"
-    assert client.Sandbox.get_session("ses-1").kind == "session"
+    assert client.Sandbox.get("sb-1", kind="session").kind == "session"
+    assert client.Sandbox.get_session("sb-1").kind == "session"
     assert [b.kind for b in client.Sandbox.list(kind="session")] == ["session"]
     client.Sandbox.trigger("t", "p", agent=AGENT, cron="* * * * *")
     assert all(
         c.request.headers["Authorization"] == "Bearer test-token" for c in rsps.calls
     )
-
-
-def test_approval_request_reads_the_tool_and_command_from_the_payload():
-    turn = [
-        {
-            "type": "run.human_input_requested",
-            "data": {
-                "hitl_id": "h2",
-                "payload": {
-                    "permission": "bash",
-                    "metadata": {"command": "mkdir /workspace/x"},
-                    "patterns": ["mkdir /workspace/x"],
-                },
-            },
-            "run_id": "r1",
-        },
-        {"type": "run.completed", "data": {}, "run_id": "r1"},
-    ]
-    box, _sessions = fake_box(turn)
-    seen = []
-    box.agent.run(
-        "hi",
-        on_approval=lambda r: seen.append((r.id, r.tool, r.command)) or r.approve(),
-    )
-    assert seen == [("h2", "bash", "mkdir /workspace/x")]
-
-
-# -- no HTTP response from the harness ---------------------------------------
-
-
-def test_harness_errors_without_a_response_map_to_sandbox_errors():
-    from azure.core.exceptions import (
-        ServiceRequestError,
-        ServiceResponseError,
-        ServiceResponseTimeoutError,
-    )
-
-    refused = from_harness_error(ServiceRequestError("connection refused"))
-    assert type(refused) is SandboxError and "connection refused" in str(refused)
-    assert type(from_harness_error(ServiceResponseError("reset"))) is SandboxError
-    assert isinstance(
-        from_harness_error(ServiceResponseTimeoutError("Read timed out")),
-        SandboxTimeoutError,
-    )
-
-
-def test_get_session_on_a_refused_host_is_a_sandbox_error():
-    with pytest.raises(SandboxError) as err:
-        Sandbox.get_session("ses-1", token="t", api_url="https://127.0.0.1:1")
-    assert type(err.value).__module__.startswith("pydo.sandbox")
-
-
-def test_agent_run_with_a_dead_harness_is_a_sandbox_error(box, monkeypatch):
-    from azure.core.exceptions import ServiceRequestError
-
-    def refuse(*_a, **_k):
-        raise ServiceRequestError("connection refused")
-
-    monkeypatch.setattr(box._session, "run_streamed", refuse)
-    with pytest.raises(SandboxError, match="connection refused"):
-        box.agent.run("hi")
-
-
-def test_mapped_exec_timeout_uses_a_read_timeout_of_n_plus_15(box, monkeypatch):
-    seen = {}
-
-    def fake_exec(*_argv, **kwargs):
-        seen.update(kwargs)
-        return {"exit_code": 0, "stdout": "", "stderr": ""}
-
-    monkeypatch.setattr(box._session, "exec", fake_exec)
-    box.exec("true", timeout=5)
-    assert (seen["timeout_seconds"], seen["timeout"]) == (5, 20.0)
-
-
-def test_mapped_exec_gives_up_when_the_harness_never_answers(box, monkeypatch):
-    from azure.core.exceptions import ServiceResponseTimeoutError
-
-    def hang(*_argv, **_kwargs):
-        raise ServiceResponseTimeoutError("Read timed out")
-
-    monkeypatch.setattr(box._session, "exec", hang)
-    with pytest.raises(SandboxTimeoutError, match="may still be running"):
-        box.exec("sleep 30", timeout=5)
-    with pytest.raises(SandboxTimeoutError, match="timed out"):
-        box.exec("sleep 30")  # no command timeout: a plain transport timeout
-
-
-def test_mapped_exec_on_a_refused_host_is_a_sandbox_error(box, monkeypatch):
-    from azure.core.exceptions import ServiceRequestError
-
-    def refuse(*_argv, **_kwargs):
-        raise ServiceRequestError("connection refused")
-
-    monkeypatch.setattr(box._session, "exec", refuse)
-    with pytest.raises(SandboxError) as err:
-        box.exec("true", timeout=5)
-    assert "may still be running" not in str(err.value)
 
 
 # -- the trigger handle ---------------------------------------------------
@@ -1095,13 +1151,13 @@ def test_trigger_executions_list_get_cancel(rsps):
 def test_trigger_for_sandbox_finds_the_bound_trigger(box, rsps):
     rsps.add(
         responses.GET,
-        TRIGGERS + "/by-session/ses-1",
+        TRIGGERS + "/by-session/sb-1",
         json={"trigger": {"trigger_id": "t-9"}},
     )
     assert Trigger.for_sandbox(box).id == "t-9"
     rsps.replace(
         responses.GET,
-        TRIGGERS + "/by-session/ses-1",
+        TRIGGERS + "/by-session/sb-1",
         json={"id": "not_found", "message": "x"},
         status=404,
     )

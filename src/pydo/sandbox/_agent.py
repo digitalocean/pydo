@@ -12,18 +12,22 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, Mapping, NamedTuple, Optional, Union
 
-from . import _exec
+from pydo.agents.custom_models import HITLOutcome, ResolutionSource
+from pydo.agents.session import AgentEvent, AgentEventType, RunResult
+
 from ._spec import (
     Email,
     Permissions,
     Secret,
     Slack,
+    UnsupportedOptionError,
+    egress_to_internet_access,
     egress_to_manifest,
     permissions_to_manifest,
     resolve_image,
-    secrets_to_env,
 )
 from .errors import SandboxError, UnsupportedError
+from .types import create_body
 
 #: A manifest as YAML text, or as a mapping (sent as JSON, which is valid YAML).
 Manifest = Union[str, bytes, Mapping[str, Any]]
@@ -90,36 +94,6 @@ def manifest_from_agent(
     return manifest
 
 
-def apply_sandbox_layer(
-    manifest: Dict[str, Any],
-    image: Any,
-    environment: Optional[str],
-    egress: Any,
-    secrets: Optional[Mapping[str, Union[str, Secret]]],
-    where: str,
-) -> None:
-    """Puts ``image``, ``egress`` and ``secrets`` on an agent's manifest.
-
-    A name goes in as ``template`` and a host list as ``egress``, the flat
-    manifest keys; secrets join the agent's own.
-    """
-    template = resolve_image(image, environment, where)
-    if template is not None:
-        manifest["template"] = template
-    if egress is not None:
-        manifest["egress"] = egress_to_manifest(egress, where)
-    if secrets is not None:
-        plain = secrets_to_env(secrets, where)
-        existing = manifest.get("secrets") or {}
-        dup = [k for k in plain if k in existing]
-        if dup:
-            raise SandboxError(
-                "%s: %s is in both `secrets` and `agent.secrets`"
-                % (where, ", ".join(dup))
-            )
-        manifest["secrets"] = {**existing, **plain}
-
-
 def manifest_text(manifest: Manifest) -> Union[str, bytes]:
     """The manifest as the YAML document the sessions API takes."""
     if isinstance(manifest, Mapping):
@@ -147,6 +121,285 @@ def assert_agent_manifest(manifest: Manifest, where: str) -> None:
             "`harness: opencode`. For a bare sandbox call Sandbox.create() with no manifest."
             % where
         )
+
+
+# -- the create body ------------------------------------------------------
+
+#: Manifest keys that are fields of the create request's ``agent`` object.
+_AGENT_KEYS = (
+    "harness",
+    "model",
+    "permissions",
+    "secrets",
+    "framework",
+    "inputs",
+    "runtime_config",
+    "openai_session_id",
+    "system_prompt",
+    "skills",
+    "tools",
+)
+
+#: Manifest keys that are fields of the create request itself.
+_CREATE_KEYS = (
+    "template",
+    "size_slug",
+    "allow_internet_access",
+    "network",
+    "workspace_id",
+    "ingress_ports",
+)
+
+#: Where an older manifest set the model: now ``agent.model``.
+_MODEL_ENV = "HARNESS_INFERENCE_MODEL"
+
+
+def agent_template(harness: str) -> str:
+    """The template that carries a harness, such as ``coding-claude-code``."""
+    return "coding-%s" % harness
+
+
+def secret_to_agent(name: str, secret: Any, where: str) -> Dict[str, Any]:
+    """One ``agent.secrets`` entry from a string, a :class:`Secret` or a ready-made mapping."""
+    if isinstance(secret, Secret):
+        if secret.hosts:
+            raise UnsupportedError(
+                "%s: a secret bound to `hosts` (`%s`) has no place in the create body: "
+                "bind it with `Secret(value, url=...)`" % (where, name)
+            )
+        out: Dict[str, Any] = {"value": secret.value}
+        if secret.url:
+            out["url"] = secret.url
+        return out
+    if isinstance(secret, str):
+        return {"value": secret}
+    if isinstance(secret, Mapping):
+        return dict(secret)
+    raise SandboxError("%s: secret `%s` must be a string or a Secret" % (where, name))
+
+
+def parse_manifest(manifest: Manifest, where: str) -> Dict[str, Any]:
+    """The manifest as a mapping, checked for an agent. YAML text needs PyYAML; JSON text does not."""
+    if isinstance(manifest, Mapping):
+        spec: Any = dict(manifest)
+    else:
+        text = (
+            manifest.decode("utf-8", "replace")
+            if isinstance(manifest, bytes)
+            else manifest
+        )
+        try:
+            spec = json.loads(text)
+        except ValueError:
+            try:
+                import yaml  # pylint: disable=import-outside-toplevel
+            except ImportError as err:
+                raise SandboxError(
+                    "%s: a YAML manifest needs PyYAML (pip install pyyaml); "
+                    "or pass the manifest as a mapping" % where
+                ) from err
+            try:
+                spec = yaml.safe_load(text)
+            except yaml.YAMLError as err:
+                raise SandboxError(
+                    "%s: the manifest is not valid YAML (%s)" % (where, err)
+                ) from err
+    if not isinstance(spec, Mapping):
+        raise SandboxError("%s: the manifest must be a mapping of keys" % where)
+    if "apiVersion" in spec:
+        raise UnsupportedOptionError(
+            "%s: manifest key `apiVersion`: the legacy manifest envelope has no place "
+            "in the create body; use the flat keys (`harness`, `model`, ...)" % where
+        )
+    harness = spec.get("harness")
+    if harness is None or str(harness) in _NO_AGENT:
+        raise SandboxError(
+            "%s creates an agent sandbox, so the manifest must name an agent, such as "
+            "`harness: opencode`. For a bare sandbox call Sandbox.create() with no manifest."
+            % where
+        )
+    return dict(spec)
+
+
+def egress_fields(egress: Any, where: str) -> Dict[str, Any]:
+    """``egress`` as the create fields it sets: ``allow_internet_access``, or a ``network`` allowlist."""
+    if egress in ("none", "unrestricted") or (
+        isinstance(egress, (list, tuple)) and not egress
+    ):
+        return {"allow_internet_access": egress_to_internet_access(egress, where)}
+    allow = egress_to_manifest(egress, where)
+    return {"network": {"allow_hosts": allow} if isinstance(allow, list) else allow}
+
+
+def split_manifest(spec: Mapping[str, Any], where: str) -> Any:
+    """Splits a manifest into the create request's ``agent`` and its other fields.
+
+    Returns ``(agent, fields)``. A key with no place in the create body raises
+    :class:`~pydo.sandbox._spec.UnsupportedOptionError` naming it.
+    """
+    agent: Dict[str, Any] = {}
+    fields: Dict[str, Any] = {}
+    env: Dict[str, Any] = {}
+    for key, value in spec.items():
+        if key in _AGENT_KEYS:
+            agent[key] = value
+        elif key in _CREATE_KEYS:
+            fields[key] = value
+        elif key == "size":
+            fields["size_slug"] = value
+        elif key == "egress":
+            clash = [k for k in egress_fields(value, where) if k in spec]
+            if clash:
+                raise SandboxError(
+                    "%s: manifest `egress` and `%s` cannot both be set"
+                    % (where, clash[0])
+                )
+            fields.update(egress_fields(value, where))
+        elif key in ("env", "env_vars"):
+            if value is not None and not isinstance(value, Mapping):
+                raise SandboxError("%s: manifest `%s` must be a mapping" % (where, key))
+            overlap = [k for k in (value or {}) if k in env]
+            if overlap:
+                raise SandboxError(
+                    "%s: %s is in both manifest `env` and `env_vars`"
+                    % (where, overlap[0])
+                )
+            env.update(value or {})
+        else:
+            raise UnsupportedOptionError(
+                "%s: manifest key `%s` has no place in the create body "
+                "(it takes %s)"
+                % (
+                    where,
+                    key,
+                    ", ".join(_AGENT_KEYS + _CREATE_KEYS + ("env", "egress")),
+                )
+            )
+    if "model" not in agent and _MODEL_ENV in env:
+        agent["model"] = env.pop(_MODEL_ENV)
+    if "secrets" in agent:
+        if not isinstance(agent["secrets"], Mapping):
+            raise SandboxError("%s: `secrets` must be a mapping" % where)
+        agent["secrets"] = {
+            k: secret_to_agent(k, v, where) for k, v in agent["secrets"].items()
+        }
+    if env:
+        fields["env_vars"] = env
+    return agent, fields
+
+
+def agent_create_body(
+    agent: Any,
+    manifest: Optional[Manifest],
+    *,
+    template: Optional[str],
+    size: Optional[str],
+    allow_internet_access: Optional[bool],
+    env_vars: Optional[Mapping[str, str]],
+    image: Any,
+    environment: Optional[str],
+    egress: Any,
+    secrets: Optional[Mapping[str, Any]],
+    network: Optional[Mapping[str, Any]],
+    workspace_id: Optional[str],
+    ingress_ports: Any,
+    where: str = "Sandbox.create",
+) -> Dict[str, Any]:
+    """The ``POST /v2/sandboxes`` body for ``Sandbox.create(agent=...)`` or ``manifest=``.
+
+    A manifest is split into the ``agent`` object and the create fields; an
+    :class:`Agent` is turned into a manifest first, so both take one path. Nothing
+    is sent when it raises.
+    """
+    if agent is not None and manifest is not None:
+        raise SandboxError("%s: pass `agent` or `manifest`, not both" % where)
+    own = {
+        "template": template,
+        "size": size,
+        "allow_internet_access": allow_internet_access,
+        "env_vars": env_vars,
+        "network": network,
+        "workspace_id": workspace_id,
+        "ingress_ports": ingress_ports,
+        "image": image,
+        "environment": environment,
+        "egress": egress,
+        "secrets": secrets,
+    }
+    given = [k for k, v in own.items() if v is not None]
+    if manifest is not None:
+        if given:
+            raise SandboxError(
+                "%s: a `manifest` holds the whole spec, so put %s in it, or use `agent`"
+                % (where, ", ".join(given))
+            )
+        spec = parse_manifest(manifest, where)
+    else:
+        spec = manifest_from_agent(agent, where)
+    body_agent, fields = split_manifest(spec, where)
+    if manifest is None:
+        resolved = resolve_image(image, environment, where)
+        if resolved is not None and template is not None:
+            raise SandboxError("%s: pass `image` or `template`, not both" % where)
+        template = resolved if resolved is not None else template
+        if egress is not None:
+            if allow_internet_access is not None or network is not None:
+                raise SandboxError(
+                    "%s: pass `egress`, or `allow_internet_access` and `network`, not both"
+                    % where
+                )
+            fields.update(egress_fields(egress, where))
+        fields_env = dict(fields.get("env_vars") or {})
+        dup = [k for k in (env_vars or {}) if k in fields_env]
+        if dup:
+            raise SandboxError(
+                "%s: %s is in both `env_vars` and `agent.env`" % (where, dup[0])
+            )
+        fields_env.update(env_vars or {})
+        if secrets:
+            own_secrets = body_agent.get("secrets") or {}
+            dup = [k for k in secrets if k in own_secrets]
+            if dup:
+                raise SandboxError(
+                    "%s: %s is in both `secrets` and `agent.secrets`"
+                    % (where, ", ".join(dup))
+                )
+            body_agent["secrets"] = {
+                **own_secrets,
+                **{k: secret_to_agent(k, v, where) for k, v in secrets.items()},
+            }
+        for key, value in (
+            ("allow_internet_access", allow_internet_access),
+            ("network", network),
+            ("workspace_id", workspace_id),
+            ("ingress_ports", ingress_ports),
+        ):
+            if value is not None:
+                fields[key] = value
+        if fields_env:
+            fields["env_vars"] = fields_env
+    clash = [
+        k
+        for k in (body_agent.get("secrets") or {})
+        if k in (fields.get("env_vars") or {})
+    ]
+    if clash:
+        raise SandboxError(
+            "%s: %s is in both `secrets` and `env_vars`" % (where, clash[0])
+        )
+    body = create_body(
+        template or fields.get("template") or agent_template(body_agent["harness"]),
+        size or fields.get("size_slug"),
+        fields.get("allow_internet_access"),
+        fields.get("env_vars"),
+        None,
+        fields.get("network"),
+        None,
+        fields.get("workspace_id"),
+        fields.get("ingress_ports"),
+    )
+    body["agent"] = body_agent
+    return body
 
 
 # -- triggers -------------------------------------------------------------
@@ -329,93 +582,113 @@ class ApprovalRequest:
         )
 
 
-# -- the sandbox calls an agent sandbox maps or refuses ----------------------
+# -- the agent calls ------------------------------------------------------
 
-#: Harness session calls that stand in for a sandbox call, by name.
-_HARNESS_EQUIVALENT = {
-    "files": "box.agent.upload_file and box.agent.download_file",
-    "get_info": "box.agent.refresh() or box.status",
-    "is_running": "box.agent.refresh() or box.status",
+_OUTCOMES = {
+    "approve": HITLOutcome.APPROVE,
+    "reject": HITLOutcome.REJECT,
+    "defer": HITLOutcome.DEFER,
 }
 
 
-def not_on_agent_sandbox(name: str) -> UnsupportedError:
-    """The error for a sandbox API call that an agent sandbox does not have."""
-    equivalent = _HARNESS_EQUIVALENT.get(name)
-    if equivalent:
-        use = "use " + equivalent
-    else:
-        use = "it is not supported on an agent sandbox"
-    return UnsupportedError(
-        'an agent sandbox (kind "session") has no box.%s: %s' % (name, use)
+def approval_body(outcome: str, reason: Optional[str]) -> Dict[str, Any]:
+    """The ``agent/approvals/{request_id}`` body for ``approve``, ``reject`` or ``defer``."""
+    if outcome not in _OUTCOMES:
+        raise SandboxError('outcome must be "approve", "reject" or "defer"')
+    body: Dict[str, Any] = {
+        "outcome": _OUTCOMES[outcome],
+        "source": ResolutionSource.OUT_OF_BAND,
+    }
+    if reason is not None:
+        body["reason"] = reason
+    return body
+
+
+def event_params(
+    replay_only: bool = False,
+    replay_from: Optional[str] = None,
+    cursor: Optional[str] = None,
+    last_event_id: Optional[str] = None,
+    device_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """The query and header options of ``agent/events``. Only the ones set are sent."""
+    params: Dict[str, Any] = {}
+    if replay_only:
+        params["replay_only"] = True
+    for key, value in (
+        ("replay_from", replay_from),
+        ("cursor", cursor),
+        ("last_event_id", last_event_id),
+        ("device_id", device_id),
+    ):
+        if value:
+            params[key] = value
+    return params
+
+
+class AgentHistory(NamedTuple):
+    """What ``box.agent.history`` returns: a slice of the transcript, oldest first."""
+
+    events: list
+    #: ``True`` when events remain after this slice, ``None`` when the server did not say.
+    has_more: Optional[bool]
+    #: Pass this as ``after`` to read the events that follow, or ``None`` for an empty slice.
+    next_after: Optional[str]
+
+
+def history_slice(
+    events: Any, has_more: Optional[bool], limit: Optional[int]
+) -> AgentHistory:
+    """Clips a replayed transcript to ``limit`` events and names where to read on."""
+    events = list(events)
+    if limit is not None:
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise SandboxError("agent.history: `limit` must be a positive whole number")
+        if len(events) > limit:
+            events, has_more = events[:limit], True
+    last = next(
+        (e.get("event_id") for e in reversed(events) if e.get("event_id")), None
     )
+    return AgentHistory(events, has_more, last)
 
 
-#: The user the agent runs as in the harness template. ``box.exec`` runs as this user by
-#: default, so files it creates under ``/workspace`` are writable by the agent. Change it
-#: here if the template's agent user is named differently.
-AGENT_USER = "agent"
+class RunCollector:
+    """Builds the result of one run from the agent's event feed, ignoring other runs' events."""
 
+    def __init__(self, run_id: Optional[str]) -> None:
+        self.run_id = run_id
+        self.events: list = []
+        self.status = "running"
+        self.usage: Dict[str, Any] = {}
+        self.error: Optional[Dict[str, Any]] = None
+        self._chunks: list = []
 
-def run_as(argv: Any, user: Any) -> Any:
-    """Wraps ``argv`` to run as ``user``. The harness exec runs as root, so ``root`` and ``0`` get no wrapper.
+    def feed(self, raw: Any) -> Optional[AgentEvent]:
+        """Takes one raw event. Returns it as an :class:`AgentEvent`, or ``None`` for another run's."""
+        event = AgentEvent(raw)
+        if self.run_id and event.run_id and event.run_id != self.run_id:
+            return None
+        self.events.append(event)
+        if event.type == AgentEventType.TOKEN:
+            self._chunks.append(event.text)
+        return event
 
-    ``runuser -u`` sets ``HOME`` to the user's home (checked live), so git and npm work.
-    """
-    if not isinstance(user, str) or not user or any(c.isspace() for c in user):
-        raise SandboxError(
-            "exec: `user` must be a user name without spaces, such as `agent` or `root`"
+    def done(self, event: AgentEvent) -> bool:
+        """True when ``event`` ends the run."""
+        if event.type == AgentEventType.COMPLETED:
+            self.usage, self.status = event.usage, "completed"
+            return True
+        if event.type == AgentEventType.FAILED:
+            self.error, self.status = event.error, "failed"
+            return True
+        return False
+
+    def result(self) -> RunResult:
+        return RunResult(
+            run_id=self.run_id,
+            final_output="".join(self._chunks).strip(),
+            events=self.events,
+            usage=self.usage,
+            status=self.status,
+            error=self.error,
         )
-    if user in ("root", "0"):
-        return argv
-    return ["runuser", "-u", user, "--"] + list(argv)
-
-
-def exec_call(
-    command: Any,
-    cwd: Optional[str],
-    timeout: Any,
-    timeout_seconds: Optional[int],
-    refused: Mapping[str, Any],
-    user: Any = AGENT_USER,
-) -> Any:
-    """Checks a ``box.exec`` call on an agent sandbox. Returns ``(argv, cwd, seconds)``.
-
-    ``refused`` maps the options the harness exec cannot honor to their values. ``argv``
-    is wrapped to run as ``user`` (default ``agent``; ``root`` runs it as the harness does).
-    """
-    for name, value in refused.items():
-        if value is not None and value is not False:
-            raise UnsupportedError(
-                "box.exec: `%s` is not supported on an agent sandbox: "
-                "use box.agent.exec" % name
-            )
-    if timeout is not None:
-        if timeout_seconds is not None:
-            raise SandboxError("exec: pass `timeout` or `timeout_seconds`, not both")
-        timeout_seconds = _exec.parse_duration(timeout)
-    return run_as(_exec.argv_for(command), user), cwd, timeout_seconds
-
-
-def http_timeout(seconds: Optional[int]) -> Optional[float]:
-    """The client deadline for a harness exec: the command's timeout plus slack. ``None`` keeps the default."""
-    return seconds + 15.0 if seconds else None
-
-
-def exec_result(raw: Any, started: float) -> _exec.ExecResult:
-    """The sandbox exec result for a harness exec response. The duration is measured here."""
-    get = getattr(raw, "get", None) or (lambda *_: None)
-    return _exec.ExecResult(
-        exit_code=_exec._int(get("exit_code")),  # pylint: disable=protected-access
-        stdout=get("stdout") or "",
-        stderr=get("stderr") or "",
-        duration_ms=int((time.monotonic() - started) * 1000),
-        error=get("error") or None,
-    )
-
-
-def exec_refused_stream(name: str) -> UnsupportedError:
-    """``box.exec.stream`` and ``box.exec.start`` have no harness exec to run on."""
-    return UnsupportedError(
-        "box.exec.%s is not supported on an agent sandbox: " "use box.agent.exec" % name
-    )

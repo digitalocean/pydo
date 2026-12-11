@@ -590,16 +590,19 @@ def test_a_missing_sandbox_package_only_breaks_sandbox():
     assert out.stdout.strip() == "True"
 
 
-def test_restore_and_network_are_refused_on_an_agent_sandbox():
+def test_restore_and_mounts_are_refused_with_an_agent():
     from pydo.sandbox import UnsupportedError  # pylint: disable=import-outside-toplevel
 
     for kwargs in (
         {"restore_from_snapshot_id": "snap-1"},
-        {"network": {"allow_hosts": ["a.example.com"]}},
+        {"mounts": [{"path": "/workspace/d"}]},
     ):
-        with pytest.raises(UnsupportedError, match="agent sandbox"):
+        with pytest.raises(UnsupportedError, match="with an agent"):
             Sandbox.create(
-                manifest="name: x", token="t", api_url="https://sandbox.test", **kwargs
+                manifest={"harness": "opencode"},
+                token="t",
+                api_url="https://sandbox.test",
+                **kwargs,
             )
 
 
@@ -683,8 +686,15 @@ def test_fork_and_rollback_send_no_key_unless_asked():
     assert keys == [None, None, "k1", "k2"]
 
 
-def test_create_agent_sandbox_refuses_an_idempotency_key():
-    from pydo.sandbox import UnsupportedError
-
-    with pytest.raises(UnsupportedError):
-        Sandbox.create(agent={"name": "x"}, idempotency_key="k", **CONN)
+@responses.activate
+def test_create_agent_sandbox_sends_an_idempotency_key():
+    responses.add(
+        responses.POST,
+        API + "/v2/sandboxes",
+        json={"sandbox": raw("sb-1")},
+        status=201,
+    )
+    Sandbox.create(agent={"harness": "opencode"}, idempotency_key="k", **CONN)
+    Sandbox.create(agent={"harness": "opencode"}, **CONN)
+    keys = [c.request.headers.get("Idempotency-Key") for c in responses.calls]
+    assert keys[0] == "k" and keys[1] and keys[1] != "k"

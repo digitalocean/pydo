@@ -1,13 +1,13 @@
-"""Pause and resume an agent session through the harness API, reading its status as it goes.
+"""Pause and resume an agent sandbox, reading its state as it goes.
 
     python examples/agent_sandbox/11_lifecycle.py
 
-You should see the status `SESSION_STATUS_READY`, then `SESSION_STATUS_PAUSED` with
-`pause_reason: manual`, then ready again after `wait_until_ready()`, then `destroyed`.
+You should see the state `SANDBOX_STATE_RUNNING`, then `SANDBOX_STATE_PAUSED`, then running
+again, a command that still runs, then `destroyed`.
 
-`box.agent.pause()` and `box.agent.resume()` are the harness API, so they work on every
-session. `box.pause()` and `box.resume()` are the same calls. A paused session keeps its state; a resumed one may take a few seconds
-to be ready. `box.status` is the record from the last read: call `box.agent.refresh()` to update it.
+`box.pause()` and `box.resume()` are the sandbox API (`box.agent.pause()` and `resume()` are the
+same calls). A paused sandbox keeps its state and its agent. `box.status` is the record from the
+last call: `box.get_info()` reads it again.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
@@ -19,15 +19,13 @@ box = Sandbox.create(agent=Agent("opencode", model="anthropic-claude-sonnet-5.5"
 try:
     print("created :", box.status)
 
-    box.agent.pause()
-    info = box.agent.refresh()  # fetches the record again
-    print("paused  :", info.status, "| pause_reason:", info.get("pause_reason"))
+    box.pause()
+    print("paused  :", box.get_info().state)  # fetches the record again
 
-    box.agent.resume()
-    box.agent.wait_until_ready()  # polls until SESSION_STATUS_READY
+    box.resume()
     print("resumed :", box.status)
 
-    print("exec    :", box.agent.exec("echo", "still here").stdout.strip())
+    print("exec    :", box.exec("echo still here").stdout.strip())
 finally:
     box.kill()
     box.close()

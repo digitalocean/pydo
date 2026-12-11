@@ -1,11 +1,12 @@
-"""Create an agent sandbox, read its ids, run a command through the harness, destroy it.
+"""Create an agent sandbox, read its ids, run a command in it, destroy it.
 
     python examples/agent_sandbox/01_create_and_kill.py
 
-You should see the session and sandbox ids, `kind: session`, the output of `echo`,
-then `destroyed`. Nothing is left behind.
+You should see the session and sandbox ids (the same id), `kind: session`, the output of
+`echo`, then `destroyed`. Nothing is left behind.
 
-`Sandbox.create(agent=...)` starts a Hosted Agents session instead of a bare sandbox.
+`Sandbox.create(agent=...)` is `POST /v2/sandboxes` with an `agent` object: an ordinary
+sandbox with the agent running in it. Every sandbox call works on it, such as `box.exec`.
 This script does not send the agent a prompt, so it spends no model budget.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
@@ -16,17 +17,14 @@ from pydo.sandbox import Agent
 
 agent = Agent("opencode", model="anthropic-claude-sonnet-5.5")
 
-# The `with` block destroys the session, its sandbox and its saved config when it ends.
+# The `with` block deletes the sandbox, and with it the agent, when it ends.
 with Sandbox.create(agent=agent) as box:
     print("session :", box.session_id)
     print("sandbox :", box.sandbox_id)
     print("kind    :", box.kind)
 
-    # box.agent is the Hosted Agents API: exec runs in the session's sandbox.
-    print(
-        "stdout  :",
-        box.agent.exec("echo", "hello from the agent sandbox").stdout.strip(),
-    )
-    print("status  :", box.agent.refresh().status)
+    # box.exec is the sandbox API; box.agent is the agent.
+    print("stdout  :", box.exec("echo hello from the agent sandbox").stdout.strip())
+    print("status  :", box.get_info().state)
 
 print("destroyed")

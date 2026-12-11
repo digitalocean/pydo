@@ -5,9 +5,9 @@
 This calls the model, so it spends inference budget. Set MODEL to choose one and REPO
 to clone another repository.
 
-`box.exec` runs as the `agent` user, the same user the agent runs as, so the clone
-under /workspace is writable by the agent. (A root exec would leave it read-only to the
-agent.) Pass `user="root"` to `box.exec` when you need root.
+`box.exec` runs as root, and the agent does not, so a plain `git clone` would leave
+/workspace/app read-only to the agent. The script runs the clone as the agent user with
+`runuser -u agent --`, so the agent can write the files it is asked to change.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
@@ -26,7 +26,7 @@ agent = Agent(
 )
 
 with Sandbox.create(agent=agent) as box:
-    box.exec(f"git clone {REPO} /workspace/app", check=True)
+    box.exec(f"runuser -u agent -- git clone {REPO} /workspace/app", check=True)
     print(box.exec("ls -ld /workspace/app").stdout.strip())
 
     result = box.agent.run(

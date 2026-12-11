@@ -1,35 +1,35 @@
-"""List your agent sessions, and destroy the old ones that are still alive if you say so.
+"""List your agent sandboxes, and delete the old ones that are still alive if you say so.
 
     python examples/agent_sandbox/13_cleanup.py                      # dry run
     MAX_AGE_HOURS=24 DELETE=1 python examples/agent_sandbox/13_cleanup.py
 
-You should see one line per session: id, status and age, then a count of the sessions older
-than MAX_AGE_HOURS (default 24) that are not already destroyed. Nothing is destroyed unless DELETE=1.
+You should see one line per agent sandbox: id, state and age, then a count of the ones older
+than MAX_AGE_HOURS (default 24). Nothing is deleted unless DELETE=1.
 
-It sees every session your token can see, including other people's on a shared team, so read
-the dry run before you destroy. A session with the status SESSION_STATUS_DESTROYED needs
-nothing more, so this script skips it.
+It sees every agent sandbox your token can see, including other people's on a shared team, so
+read the dry run before you delete. The age comes from the sandbox record, which the session list
+does not carry, so the script reads each one with `get_info()`. An age of `?` means that record
+could not be read: the session outlived its sandbox.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
 
 import os
-import re
 from datetime import datetime, timedelta, timezone
 
 from pydo import Sandbox
+from pydo.sandbox import SandboxError
 
 max_age = timedelta(hours=float(os.environ.get("MAX_AGE_HOURS", "24")))
 now = datetime.now(timezone.utc)
 
 
 def created_at(box):
-    """The session's creation time, or None. The API sends nanoseconds; Python reads microseconds."""
-    raw = (box.agent.info or {}).get("created_at")
-    if not raw:
+    """The sandbox's creation time, or None when it cannot be read (it may be gone)."""
+    try:
+        return box.get_info().created_at
+    except SandboxError:
         return None
-    raw = re.sub(r"(\.\d{6})\d*", r"\1", raw.replace("Z", "+00:00"))
-    return datetime.fromisoformat(raw)
 
 
 old = []
@@ -40,16 +40,15 @@ try:
         print(
             f"{box.session_id}  {box.status}  age {now - created if created else '?'}"
         )
-        alive = box.status != "SESSION_STATUS_DESTROYED"
-        if alive and created and now - created > max_age:
+        if created and now - created > max_age:
             old.append(box)
 
-    print(f"\n{len(sessions)} session(s), {len(old)} alive and older than {max_age}.")
+    print(f"\n{len(sessions)} agent sandbox(es), {len(old)} older than {max_age}.")
     if os.environ.get("DELETE") == "1":
         for box in old:
-            print("destroyed:", box.session_id, box.kill())
+            print("deleted:", box.session_id, box.kill())
     elif old:
-        print("Run again with DELETE=1 to destroy them.")
+        print("Run again with DELETE=1 to delete them.")
 finally:
     if sessions:
-        sessions[0].close()  # the sessions share one connection
+        sessions[0].close()  # the sandboxes share one connection

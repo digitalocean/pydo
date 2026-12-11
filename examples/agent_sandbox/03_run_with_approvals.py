@@ -8,6 +8,8 @@ REJECT=1 to reject every request, to see the agent cope with a refusal.
 The permissions say what needs a person: `git` commands are allowed, `rm -rf` is denied,
 and anything else asks. `on_approval` gets each request; a request you leave unanswered
 stays pending, and `box.agent.approve(request_id)` answers it later from any process.
+`run` sends the prompt (`POST agent/runs`), reads the events of that run (`GET agent/events`) and
+answers approvals (`POST agent/approvals/{id}`).
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """

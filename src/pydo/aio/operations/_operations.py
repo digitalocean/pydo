@@ -824,11 +824,14 @@ from ...operations._operations import (
     build_sandboxes_delete_snapshot_request,
     build_sandboxes_delete_template_request,
     build_sandboxes_delete_workspace_request,
+    build_sandboxes_get_agent_events_request,
     build_sandboxes_get_commands_stream_request,
+    build_sandboxes_get_exec_stream_request,
     build_sandboxes_get_file_info_request,
     build_sandboxes_get_files_download_request,
     build_sandboxes_get_files_exists_request,
     build_sandboxes_get_files_upload_request,
+    build_sandboxes_get_files_watch_request,
     build_sandboxes_get_ingress_request,
     build_sandboxes_get_request,
     build_sandboxes_get_snapshot_request,
@@ -836,14 +839,19 @@ from ...operations._operations import (
     build_sandboxes_get_template_request,
     build_sandboxes_get_workspace_request,
     build_sandboxes_list_commands_request,
+    build_sandboxes_list_execs_request,
     build_sandboxes_list_files_request,
     build_sandboxes_list_request,
     build_sandboxes_list_snapshots_request,
     build_sandboxes_list_template_builds_request,
     build_sandboxes_list_templates_request,
     build_sandboxes_list_workspaces_request,
+    build_sandboxes_post_agent_approvals_request,
+    build_sandboxes_post_agent_cancel_request,
+    build_sandboxes_post_agent_runs_request,
     build_sandboxes_post_commands_signal_request,
     build_sandboxes_post_commands_stdin_request,
+    build_sandboxes_post_exec_kill_request,
     build_sandboxes_post_exec_resize_request,
     build_sandboxes_post_exec_stdin_request,
     build_sandboxes_post_files_download_cancel_request,
@@ -261339,8 +261347,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Create a Sandbox.
 
-        Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
-        with ``Location`` set to the new sandbox.
+        Create a sandbox from a template. Optionally set ``agent`` to start a managed
+        coding agent in the sandbox (requires an agent-capable template). A
+        successful create responds ``201 Created``\\ , with ``Location`` set to the new
+        sandbox.
 
         Optional ``mounts`` attach Spaces/S3 FUSE mounts after boot and before the
         create call returns (cap 8).
@@ -261373,6 +261383,135 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       enabled size. Required.
                     "template": "str",  # The name of the template to create the sandbox from.
                       Required.
+                    "agent": {
+                        "harness": "str",  # The agent to run: ``claude-code``"" ,
+                          ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" , ``openhands``""
+                          , ``crewai``"" , ``langgraph`` or ``codex-agentapi``. ``hermes`` and
+                          ``openhands`` do not pause when idle: pause or delete the sandbox when it is
+                          not in use. ``openhands`` and ``crewai`` are available to enrolled teams
+                          only. ``crewai`` and ``langgraph`` run the code that ``framework`` names.
+                          ``codex-agentapi`` runs its agent loop at OpenAI, so its sandbox cannot be
+                          snapshotted, forked or rolled back ("" ``FAILED_PRECONDITION``"" ). Required.
+                        "framework": {
+                            "repo": "str",  # The full ``https://github.com/`` clone URL.
+                              Required.
+                            "repo_sha": "str",  # The exact 40-character commit to check
+                              out. Branch and tag names are refused. Required.
+                            "object": "str",  # Optional. For harness ``crewai`` only.
+                              The ``module:attr`` naming the Crew, when the checkout has no
+                              ``crewai.json``.
+                            "subdir": "str"  # Optional. Optional. The repository
+                              directory that holds the agent.
+                        },
+                        "inputs": {
+                            "defaults": {
+                                "str": {}  # Optional. Inputs merged under every
+                                  turn.
+                            },
+                            "prompt_key": "str",  # Optional. The input a turn's text
+                              fills. Required with ``schema``.
+                            "schema": {
+                                "str": {
+                                    "type": "str",  # One of ``string``"" ,
+                                      ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                    "required": bool  # Optional. Refuse a turn
+                                      that leaves the input unset.
+                                }
+                            }
+                        },
+                        "model": "str",  # Optional. The model the agent uses, as a model id
+                          from the inference catalog (for example ``anthropic-claude-sonnet-4``"" ).
+                          Empty uses the agent's default.
+                        "openai_session_id": "str",  # Optional. For harness
+                          ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents API
+                          session you created for this sandbox.
+                        "permissions": {
+                            "default": "str",  # Optional. What the agent does for a tool
+                              no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                            "rules": [
+                                {
+                                    "action": "str",  # What to do for a matching
+                                      tool call: ``allow``"" , ``ask`` or ``deny``. Required.
+                                    "tool": "str",  # The tool, for example
+                                      ``bash`` or ``file.read``. Required.
+                                    "enforcement": "str",  # Optional. How
+                                      strictly the agent enforces the rule: ``strict`` or
+                                      ``best-effort``. Empty means ``strict``.
+                                    "match": {
+                                        "str": "str"  # Optional. Optional
+                                          argument matchers: argument name to a glob of its value.
+                                    }
+                                }
+                            ]
+                        },
+                        "runtime_config": {},  # Optional. For harness ``codex-agentapi``
+                          only. The OpenAI Agents API create-session body ("" ``agent``"" ,
+                          ``environment``"" , ``input``"" ), stored and passed on unchanged.
+                        "secrets": {
+                            "str": {
+                                "oauth": {
+                                    "provider": "str",  # The provider, for
+                                      example ``github``. Your team must have connected it. Required.
+                                    "actor": "str"  # Optional. Optional. The
+                                      label of a specific connection of that provider. Empty uses your
+                                      team's default connection for it.
+                                },
+                                "scheme": "str",  # Optional. With ``url`` only. How
+                                  the proxy sends the credential: ``bearer`` (an ``Authorization:
+                                  Bearer`` header, the default) or ``raw``.
+                                "url": "str",  # Optional. With ``value`` only. The
+                                  agent gets a placeholder instead of the value, and the sandbox's
+                                  egress proxy sends the real credential only on requests to this
+                                  ``https://`` URL (its host, and its path as a prefix).
+                                "value": "str"  # Optional. The credential itself.
+                            }
+                        },
+                        "skills": [
+                            {
+                                "description": "str",  # Short description of when
+                                  the agent should use the skill. Required.
+                                "instructions": "str",  # Full markdown instructions
+                                  for the skill. Required.
+                                "name": "str",  # Skill name (lowercase letters,
+                                  digits and hyphens). Required.
+                                "allowed_tools": [
+                                    "str"  # Optional. Optional list of tool
+                                      names this skill is allowed to invoke.
+                                ],
+                                "license": "str",  # Optional. Optional SPDX license
+                                  identifier.
+                                "metadata": {
+                                    "str": "str"  # Optional. Optional key-value
+                                      metadata for the skill.
+                                }
+                            }
+                        ],
+                        "system_prompt": "str",  # Optional. Standing instructions given to
+                          the agent at session start.
+                        "tools": [
+                            {
+                                "name": "str",  # Name of an inline MCP server, or a
+                                  DigitalOcean catalog ref (for example ``do.actions``"" ). Required.
+                                "auth": {
+                                    "header": "str",  # HTTP header name (for
+                                      example ``Authorization``"" ). Required.
+                                    "secret": "str"  # Name of a secret declared
+                                      in ``agent.secrets`` or ``env_vars``. Required.
+                                },
+                                "preload_tools": [
+                                    "str"  # Optional. Catalog refs only. Tool
+                                      names to preload into the agent's context.
+                                ],
+                                "tools": [
+                                    "str"  # Optional. Tool names or toolbelt
+                                      refs to expose from this server. Empty exposes every tool the
+                                      server offers.
+                                ],
+                                "url": "str"  # Optional. HTTPS URL of an inline MCP
+                                  server. Omit for a catalog ref.
+                            }
+                        ]
+                    },
                     "allow_internet_access": bool,  # Optional. Let the sandbox reach the
                       internet. When unset or true and ``network`` is omitted, egress is unrestricted.
                       When false and ``network`` is omitted, the sandbox can reach only the platform
@@ -261437,7 +261576,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
                       sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
                       must match the snapshot's source sandbox. ``env_vars`` must be empty: the
-                      snapshot keeps its environment.
+                      snapshot keeps its environment. Cannot be combined with ``agent``"" ,
+                      ``workspace_id``"" , or ``mounts``. A snapshot of a sandbox created with an agent
+                      cannot be restored ("" ``FAILED_PRECONDITION``"" ); those snapshots are for
+                      rollback only.
                     "workspace_id": "str"  # Optional. The ID of a persistent workspace to attach
                       to the sandbox. The workspace must be ``WORKSPACE_STATE_AVAILABLE``. Create one
                       with ``POST /v2/sandboxes/workspaces``.
@@ -261497,8 +261639,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Create a Sandbox.
 
-        Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
-        with ``Location`` set to the new sandbox.
+        Create a sandbox from a template. Optionally set ``agent`` to start a managed
+        coding agent in the sandbox (requires an agent-capable template). A
+        successful create responds ``201 Created``\\ , with ``Location`` set to the new
+        sandbox.
 
         Optional ``mounts`` attach Spaces/S3 FUSE mounts after boot and before the
         create call returns (cap 8).
@@ -261578,8 +261722,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Create a Sandbox.
 
-        Create a sandbox from a template. A successful create responds ``201 Created``\\ ,
-        with ``Location`` set to the new sandbox.
+        Create a sandbox from a template. Optionally set ``agent`` to start a managed
+        coding agent in the sandbox (requires an agent-capable template). A
+        successful create responds ``201 Created``\\ , with ``Location`` set to the new
+        sandbox.
 
         Optional ``mounts`` attach Spaces/S3 FUSE mounts after boot and before the
         create call returns (cap 8).
@@ -261609,6 +261755,135 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       enabled size. Required.
                     "template": "str",  # The name of the template to create the sandbox from.
                       Required.
+                    "agent": {
+                        "harness": "str",  # The agent to run: ``claude-code``"" ,
+                          ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" , ``openhands``""
+                          , ``crewai``"" , ``langgraph`` or ``codex-agentapi``. ``hermes`` and
+                          ``openhands`` do not pause when idle: pause or delete the sandbox when it is
+                          not in use. ``openhands`` and ``crewai`` are available to enrolled teams
+                          only. ``crewai`` and ``langgraph`` run the code that ``framework`` names.
+                          ``codex-agentapi`` runs its agent loop at OpenAI, so its sandbox cannot be
+                          snapshotted, forked or rolled back ("" ``FAILED_PRECONDITION``"" ). Required.
+                        "framework": {
+                            "repo": "str",  # The full ``https://github.com/`` clone URL.
+                              Required.
+                            "repo_sha": "str",  # The exact 40-character commit to check
+                              out. Branch and tag names are refused. Required.
+                            "object": "str",  # Optional. For harness ``crewai`` only.
+                              The ``module:attr`` naming the Crew, when the checkout has no
+                              ``crewai.json``.
+                            "subdir": "str"  # Optional. Optional. The repository
+                              directory that holds the agent.
+                        },
+                        "inputs": {
+                            "defaults": {
+                                "str": {}  # Optional. Inputs merged under every
+                                  turn.
+                            },
+                            "prompt_key": "str",  # Optional. The input a turn's text
+                              fills. Required with ``schema``.
+                            "schema": {
+                                "str": {
+                                    "type": "str",  # One of ``string``"" ,
+                                      ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                    "required": bool  # Optional. Refuse a turn
+                                      that leaves the input unset.
+                                }
+                            }
+                        },
+                        "model": "str",  # Optional. The model the agent uses, as a model id
+                          from the inference catalog (for example ``anthropic-claude-sonnet-4``"" ).
+                          Empty uses the agent's default.
+                        "openai_session_id": "str",  # Optional. For harness
+                          ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents API
+                          session you created for this sandbox.
+                        "permissions": {
+                            "default": "str",  # Optional. What the agent does for a tool
+                              no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                            "rules": [
+                                {
+                                    "action": "str",  # What to do for a matching
+                                      tool call: ``allow``"" , ``ask`` or ``deny``. Required.
+                                    "tool": "str",  # The tool, for example
+                                      ``bash`` or ``file.read``. Required.
+                                    "enforcement": "str",  # Optional. How
+                                      strictly the agent enforces the rule: ``strict`` or
+                                      ``best-effort``. Empty means ``strict``.
+                                    "match": {
+                                        "str": "str"  # Optional. Optional
+                                          argument matchers: argument name to a glob of its value.
+                                    }
+                                }
+                            ]
+                        },
+                        "runtime_config": {},  # Optional. For harness ``codex-agentapi``
+                          only. The OpenAI Agents API create-session body ("" ``agent``"" ,
+                          ``environment``"" , ``input``"" ), stored and passed on unchanged.
+                        "secrets": {
+                            "str": {
+                                "oauth": {
+                                    "provider": "str",  # The provider, for
+                                      example ``github``. Your team must have connected it. Required.
+                                    "actor": "str"  # Optional. Optional. The
+                                      label of a specific connection of that provider. Empty uses your
+                                      team's default connection for it.
+                                },
+                                "scheme": "str",  # Optional. With ``url`` only. How
+                                  the proxy sends the credential: ``bearer`` (an ``Authorization:
+                                  Bearer`` header, the default) or ``raw``.
+                                "url": "str",  # Optional. With ``value`` only. The
+                                  agent gets a placeholder instead of the value, and the sandbox's
+                                  egress proxy sends the real credential only on requests to this
+                                  ``https://`` URL (its host, and its path as a prefix).
+                                "value": "str"  # Optional. The credential itself.
+                            }
+                        },
+                        "skills": [
+                            {
+                                "description": "str",  # Short description of when
+                                  the agent should use the skill. Required.
+                                "instructions": "str",  # Full markdown instructions
+                                  for the skill. Required.
+                                "name": "str",  # Skill name (lowercase letters,
+                                  digits and hyphens). Required.
+                                "allowed_tools": [
+                                    "str"  # Optional. Optional list of tool
+                                      names this skill is allowed to invoke.
+                                ],
+                                "license": "str",  # Optional. Optional SPDX license
+                                  identifier.
+                                "metadata": {
+                                    "str": "str"  # Optional. Optional key-value
+                                      metadata for the skill.
+                                }
+                            }
+                        ],
+                        "system_prompt": "str",  # Optional. Standing instructions given to
+                          the agent at session start.
+                        "tools": [
+                            {
+                                "name": "str",  # Name of an inline MCP server, or a
+                                  DigitalOcean catalog ref (for example ``do.actions``"" ). Required.
+                                "auth": {
+                                    "header": "str",  # HTTP header name (for
+                                      example ``Authorization``"" ). Required.
+                                    "secret": "str"  # Name of a secret declared
+                                      in ``agent.secrets`` or ``env_vars``. Required.
+                                },
+                                "preload_tools": [
+                                    "str"  # Optional. Catalog refs only. Tool
+                                      names to preload into the agent's context.
+                                ],
+                                "tools": [
+                                    "str"  # Optional. Tool names or toolbelt
+                                      refs to expose from this server. Empty exposes every tool the
+                                      server offers.
+                                ],
+                                "url": "str"  # Optional. HTTPS URL of an inline MCP
+                                  server. Omit for a catalog ref.
+                            }
+                        ]
+                    },
                     "allow_internet_access": bool,  # Optional. Let the sandbox reach the
                       internet. When unset or true and ``network`` is omitted, egress is unrestricted.
                       When false and ``network`` is omitted, the sandbox can reach only the platform
@@ -261673,7 +261948,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                       ``COMPLETE`` snapshot of your team (see the sandbox snapshot endpoints). The
                       sandbox resumes the captured memory and boot disk. ``template`` and ``size_slug``
                       must match the snapshot's source sandbox. ``env_vars`` must be empty: the
-                      snapshot keeps its environment.
+                      snapshot keeps its environment. Cannot be combined with ``agent``"" ,
+                      ``workspace_id``"" , or ``mounts``. A snapshot of a sandbox created with an agent
+                      cannot be restored ("" ``FAILED_PRECONDITION``"" ); those snapshots are for
+                      rollback only.
                     "workspace_id": "str"  # Optional. The ID of a persistent workspace to attach
                       to the sandbox. The workspace must be ``WORKSPACE_STATE_AVAILABLE``. Create one
                       with ``POST /v2/sandboxes/workspaces``.
@@ -267824,6 +268102,172 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         return cast(JSON, deserialized)  # type: ignore
 
+    @distributed_trace_async
+    async def list_execs(self, sandbox_id: str, **kwargs: Any) -> JSON:
+        """List Sandbox Execs.
+
+        List the PTY execs started with ``keep_alive`` that are still running. Execs
+        started without ``keep_alive`` are not listed.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "execs": [
+                        {
+                            "exec_id": "str",  # The ID of the keep-alive exec. Required.
+                            "argv": [
+                                "str"  # Optional. The argv the exec was started
+                                  with.
+                            ],
+                            "started_at": "2020-02-20 00:00:00",  # Optional. When the
+                              exec started.
+                            "workdir": "str"  # Optional. Working directory of the exec.
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_list_execs_request(
+            sandbox_id=sandbox_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
     @overload
     async def create_exec(
         self,
@@ -267839,7 +268283,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Start a command in a sandbox and stream output as Server-Sent Events. Set
         ``pty`` to allocate a pseudo-terminal. When ``pty`` or ``keep_stdin_open`` is set,
         the stream begins with event ``started`` containing ``exec_id`` for later
-        resize and stdin writes.
+        resize and stdin writes. With ``pty`` and ``keep_alive``\\ , closing the stream
+        detaches instead of ending the PTY; reattach with
+        ``GET .../exec/{exec_id}/stream`` and end it with
+        ``POST .../exec/{exec_id}/kill``.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
@@ -267865,6 +268312,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the exec.
                     },
+                    "keep_alive": bool,  # Optional. When true (requires ``pty``"" ), closing the
+                      stream detaches instead of ending the PTY. Reattach with ``GET
+                      .../exec/{exec_id}/stream``"" ; end it with ``POST .../exec/{exec_id}/kill``.
+                      ``timeout_seconds``"" , when set, is the PTY's lifetime (at most 4 hours); zero
+                      means 4 hours. The PTY keeps its slot against the per-sandbox PTY limit until it
+                      ends.
                     "keep_stdin_open": bool,  # Optional. When true, stdin stays open for later
                       stdin writes after the start stream half-closes.
                     "pty": {
@@ -267947,7 +268400,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Start a command in a sandbox and stream output as Server-Sent Events. Set
         ``pty`` to allocate a pseudo-terminal. When ``pty`` or ``keep_stdin_open`` is set,
         the stream begins with event ``started`` containing ``exec_id`` for later
-        resize and stdin writes.
+        resize and stdin writes. With ``pty`` and ``keep_alive``\\ , closing the stream
+        detaches instead of ending the PTY; reattach with
+        ``GET .../exec/{exec_id}/stream`` and end it with
+        ``POST .../exec/{exec_id}/kill``.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
@@ -268025,7 +268481,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         Start a command in a sandbox and stream output as Server-Sent Events. Set
         ``pty`` to allocate a pseudo-terminal. When ``pty`` or ``keep_stdin_open`` is set,
         the stream begins with event ``started`` containing ``exec_id`` for later
-        resize and stdin writes.
+        resize and stdin writes. With ``pty`` and ``keep_alive``\\ , closing the stream
+        detaches instead of ending the PTY; reattach with
+        ``GET .../exec/{exec_id}/stream`` and end it with
+        ``POST .../exec/{exec_id}/kill``.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
@@ -268048,6 +268507,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the exec.
                     },
+                    "keep_alive": bool,  # Optional. When true (requires ``pty``"" ), closing the
+                      stream detaches instead of ending the PTY. Reattach with ``GET
+                      .../exec/{exec_id}/stream``"" ; end it with ``POST .../exec/{exec_id}/kill``.
+                      ``timeout_seconds``"" , when set, is the PTY's lifetime (at most 4 hours); zero
+                      means 4 hours. The PTY keeps its slot against the per-sandbox PTY limit until it
+                      ends.
                     "keep_stdin_open": bool,  # Optional. When true, stdin stays open for later
                       stdin writes after the start stream half-closes.
                     "pty": {
@@ -268148,6 +268613,162 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
             content_type=content_type,
             json=_json,
             content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def post_exec_kill(
+        self, sandbox_id: str, exec_id: str, **kwargs: Any
+    ) -> JSON:
+        """Kill a Sandbox Exec.
+
+        Send ``SIGKILL`` to a PTY exec started with ``keep_alive`` and free its PTY
+        slot. An attached stream ends with ``exit``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :type exec_id: str
+        :return: JSON or JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_post_exec_kill_request(
+            sandbox_id=sandbox_id,
+            exec_id=exec_id,
             headers=_headers,
             params=_params,
         )
@@ -268705,6 +269326,1217 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         _request = build_sandboxes_post_exec_stdin_request(
             sandbox_id=sandbox_id,
             exec_id=exec_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_exec_stream(
+        self, sandbox_id: str, exec_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Attach to a Sandbox Exec.
+
+        Stream output of a PTY exec started with ``keep_alive`` as Server-Sent
+        Events, from now on (output written while detached is not replayed). The
+        stream begins with event ``started`` containing ``exec_id`` and ends with
+        ``exit`` when the process ends. A newer attach on the same ``exec_id`` ends
+        this stream without an exit event.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :type exec_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "error": {
+                        "details": [
+                            {
+                                "type_url": "str",  # Optional. A streaming transport
+                                  error from the gateway.
+                                "value": bytes("bytes", encoding="utf-8")  #
+                                  Optional. A streaming transport error from the gateway.
+                            }
+                        ],
+                        "grpc_code": 0,  # Optional. A streaming transport error from the
+                          gateway.
+                        "http_code": 0,  # Optional. A streaming transport error from the
+                          gateway.
+                        "http_status": "str",  # Optional. A streaming transport error from
+                          the gateway.
+                        "message": "str"  # Optional. A streaming transport error from the
+                          gateway.
+                    },
+                    "result": {
+                        "exit": {
+                            "duration_ms": "str",  # Optional. How long the process ran,
+                              in milliseconds. Encoded as a string per protobuf JSON.
+                            "error": "str",  # Optional. Error message when the process
+                              did not exit cleanly.
+                            "exit_code": 0,  # Optional. Process exit code.
+                            "status": "str"  # Optional. Exit status string from the
+                              guest.
+                        },
+                        "keepalive": {},  # Optional. An empty keepalive event on the exec
+                          stream.
+                        "started": {
+                            "exec_id": "str"  # Optional. The ID of the started exec
+                              session.
+                        },
+                        "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
+                          Base64-encoded stderr chunk.
+                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                          Base64-encoded stdout chunk.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_exec_stream_request(
+            sandbox_id=sandbox_id,
+            exec_id=exec_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_agent_events(
+        self,
+        sandbox_id: str,
+        *,
+        replay_only: bool = False,
+        replay_from: Optional[str] = None,
+        cursor: Optional[str] = None,
+        device_id: Optional[str] = None,
+        last_event_id: Optional[str] = None,
+        x_device_uuid: Optional[str] = None,
+        **kwargs: Any
+    ) -> Optional[JSON]:
+        """Stream Agent Events.
+
+        Open a ``text/event-stream`` of the managed coding agent's canonical events
+        for a sandbox created with ``agent``. Each frame is ``event: <type>`` plus a
+        ``data:`` line holding a JSON event envelope; comment lines (\\ ``: keepalive``\\ )
+        arrive about every 15s and must be ignored.
+
+        Delivery is at-least-once: clients MUST de-duplicate and order by
+        ``event_id`` (a ULID), never by ``seq``. Pass ``Last-Event-ID`` (or ``cursor``\\ ) to
+        resume. With ``replay_only=true``\\ , the stream writes a bounded transcript
+        slice and closes.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :keyword replay_only: Write the selected history and then close the stream, rather than going
+         live. Default value is False.
+        :paramtype replay_only: bool
+        :keyword replay_from: Event-id pagination cursor for the ``replay_only`` lane only; return
+         events after this one. Default value is None.
+        :paramtype replay_from: str
+        :keyword cursor: Query-param equivalent of ``Last-Event-ID`` for clients that cannot set
+         request headers. Default value is None.
+        :paramtype cursor: str
+        :keyword device_id: Query-param equivalent of ``X-Device-UUID``. Default value is None.
+        :paramtype device_id: str
+        :keyword last_event_id: The last event this client rendered. Marks the request a reconnect so
+         the stream serves strictly what follows it. Default value is None.
+        :paramtype last_event_id: str
+        :keyword x_device_uuid: Optional hardware device id. Recorded on HITL decisions and identifies
+         one client install on the event stream. Default value is None.
+        :paramtype x_device_uuid: str
+        :return: JSON object or None
+        :rtype: JSON or None
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_agent_events_request(
+            sandbox_id=sandbox_id,
+            replay_only=replay_only,
+            replay_from=replay_from,
+            cursor=cursor,
+            device_id=device_id,
+            last_event_id=last_event_id,
+            x_device_uuid=x_device_uuid,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        deserialized = None
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+            response_headers["Cache-Control"] = self._deserialize(
+                "str", response.headers.get("Cache-Control")
+            )
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
+
+        return deserialized  # type: ignore
+
+    @overload
+    async def post_agent_runs(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start an Agent Run.
+
+        Send a user message into the managed coding agent of a sandbox created with
+        ``agent``. The agent observes the message on its next turn and emits events
+        on ``GET .../agent/events``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "text": "str"  # The user message to deliver into the session. Required and
+                      non-empty. Required.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "run_id": "str"  # Optional. The run id the input was attributed to. Clients
+                      can correlate against the run.started event on the stream. May be empty if OHR
+                      returned no run id.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_agent_runs(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start an Agent Run.
+
+        Send a user message into the managed coding agent of a sandbox created with
+        ``agent``. The agent observes the message on its next turn and emits events
+        on ``GET .../agent/events``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "run_id": "str"  # Optional. The run id the input was attributed to. Clients
+                      can correlate against the run.started event on the stream. May be empty if OHR
+                      returned no run id.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_agent_runs(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start an Agent Run.
+
+        Send a user message into the managed coding agent of a sandbox created with
+        ``agent``. The agent observes the message on its next turn and emits events
+        on ``GET .../agent/events``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "text": "str"  # The user message to deliver into the session. Required and
+                      non-empty. Required.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "run_id": "str"  # Optional. The run id the input was attributed to. Clients
+                      can correlate against the run.started event on the stream. May be empty if OHR
+                      returned no run id.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_agent_runs_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def post_agent_approvals(
+        self,
+        sandbox_id: str,
+        request_id_parameter: str,
+        body: JSON,
+        *,
+        x_device_uuid: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> Optional[JSON]:
+        # pylint: disable=line-too-long
+        """Resolve an Agent Approval.
+
+        Record the user's decision on a pending human-in-the-loop request from the
+        managed coding agent of a sandbox created with ``agent``. Returns ``204 No
+        Content`` on success.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param request_id_parameter: The human-in-the-loop request identifier from an agent event.
+         Required.
+        :type request_id_parameter: str
+        :param body: Required.
+        :type body: JSON
+        :keyword x_device_uuid: Optional hardware device id. Recorded on HITL decisions and identifies
+         one client install on the event stream. Default value is None.
+        :paramtype x_device_uuid: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object or None
+        :rtype: JSON or None
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "outcome": "HITL_OUTCOME_UNSPECIFIED",  # Default value is
+                      "HITL_OUTCOME_UNSPECIFIED". HITLOutcome is the user's decision on a HITL request.
+                      DEFER backs off this attempt without treating it as a rejection. Known values
+                      are: "HITL_OUTCOME_UNSPECIFIED", "HITL_OUTCOME_APPROVE", "HITL_OUTCOME_REJECT",
+                      and "HITL_OUTCOME_DEFER".
+                    "reason": "str",  # Optional. Optional free-text reason. Captured in the
+                      audit trail; not interpreted.
+                    "source": "RESOLUTION_SOURCE_UNSPECIFIED"  # Optional. Default value is
+                      "RESOLUTION_SOURCE_UNSPECIFIED". How a HITL resolution was triggered. Defaults to
+                      RESOLUTION_SOURCE_OUT_OF_BAND when omitted. Known values are:
+                      "RESOLUTION_SOURCE_UNSPECIFIED", "RESOLUTION_SOURCE_INLINE_KEYSTROKE", and
+                      "RESOLUTION_SOURCE_OUT_OF_BAND".
+                }
+
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_agent_approvals(
+        self,
+        sandbox_id: str,
+        request_id_parameter: str,
+        body: IO[bytes],
+        *,
+        x_device_uuid: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> Optional[JSON]:
+        """Resolve an Agent Approval.
+
+        Record the user's decision on a pending human-in-the-loop request from the
+        managed coding agent of a sandbox created with ``agent``. Returns ``204 No
+        Content`` on success.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param request_id_parameter: The human-in-the-loop request identifier from an agent event.
+         Required.
+        :type request_id_parameter: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword x_device_uuid: Optional hardware device id. Recorded on HITL decisions and identifies
+         one client install on the event stream. Default value is None.
+        :paramtype x_device_uuid: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object or None
+        :rtype: JSON or None
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_agent_approvals(
+        self,
+        sandbox_id: str,
+        request_id_parameter: str,
+        body: Union[JSON, IO[bytes]],
+        *,
+        x_device_uuid: Optional[str] = None,
+        **kwargs: Any
+    ) -> Optional[JSON]:
+        # pylint: disable=line-too-long
+        """Resolve an Agent Approval.
+
+        Record the user's decision on a pending human-in-the-loop request from the
+        managed coding agent of a sandbox created with ``agent``. Returns ``204 No
+        Content`` on success.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param request_id_parameter: The human-in-the-loop request identifier from an agent event.
+         Required.
+        :type request_id_parameter: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :keyword x_device_uuid: Optional hardware device id. Recorded on HITL decisions and identifies
+         one client install on the event stream. Default value is None.
+        :paramtype x_device_uuid: str
+        :return: JSON object or None
+        :rtype: JSON or None
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "outcome": "HITL_OUTCOME_UNSPECIFIED",  # Default value is
+                      "HITL_OUTCOME_UNSPECIFIED". HITLOutcome is the user's decision on a HITL request.
+                      DEFER backs off this attempt without treating it as a rejection. Known values
+                      are: "HITL_OUTCOME_UNSPECIFIED", "HITL_OUTCOME_APPROVE", "HITL_OUTCOME_REJECT",
+                      and "HITL_OUTCOME_DEFER".
+                    "reason": "str",  # Optional. Optional free-text reason. Captured in the
+                      audit trail; not interpreted.
+                    "source": "RESOLUTION_SOURCE_UNSPECIFIED"  # Optional. Default value is
+                      "RESOLUTION_SOURCE_UNSPECIFIED". How a HITL resolution was triggered. Defaults to
+                      RESOLUTION_SOURCE_OUT_OF_BAND when omitted. Known values are:
+                      "RESOLUTION_SOURCE_UNSPECIFIED", "RESOLUTION_SOURCE_INLINE_KEYSTROKE", and
+                      "RESOLUTION_SOURCE_OUT_OF_BAND".
+                }
+
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_post_agent_approvals_request(
+            sandbox_id=sandbox_id,
+            request_id_parameter=request_id_parameter,
+            x_device_uuid=x_device_uuid,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [204, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        deserialized = None
+        response_headers = {}
+        if response.status_code == 204:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
+
+        return deserialized  # type: ignore
+
+    @overload
+    async def post_agent_cancel(
+        self,
+        sandbox_id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Cancel an Agent Run.
+
+        Stop the agent turn in flight for a sandbox created with ``agent``. Pass
+        ``run_id`` from the runs response to name the turn; an empty body cancels
+        whichever turn is in flight.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "run_id": "str"  # Optional. Turn id returned by POST /input. Omit it to
+                      cancel whichever turn is in flight.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "outcome": "str",  # acked means the agent accepted the interrupt. no_turn
+                      means nothing addressable was running. unsupported means this agent cannot be
+                      interrupted. Required. Known values are: "acked", "no_turn", and "unsupported".
+                    "run_id": "str"  # Optional. The turn the cancel was aimed at. Omitted when
+                      an unnamed cancel found no turn.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def post_agent_cancel(
+        self,
+        sandbox_id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Cancel an Agent Run.
+
+        Stop the agent turn in flight for a sandbox created with ``agent``. Pass
+        ``run_id`` from the runs response to name the turn; an empty body cancels
+        whichever turn is in flight.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "outcome": "str",  # acked means the agent accepted the interrupt. no_turn
+                      means nothing addressable was running. unsupported means this agent cannot be
+                      interrupted. Required. Known values are: "acked", "no_turn", and "unsupported".
+                    "run_id": "str"  # Optional. The turn the cancel was aimed at. Omitted when
+                      an unnamed cancel found no turn.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def post_agent_cancel(
+        self,
+        sandbox_id: str,
+        body: Optional[Union[JSON, IO[bytes]]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Cancel an Agent Run.
+
+        Stop the agent turn in flight for a sandbox created with ``agent``. Pass
+        ``run_id`` from the runs response to name the turn; an empty body cancels
+        whichever turn is in flight.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "run_id": "str"  # Optional. Turn id returned by POST /input. Omit it to
+                      cancel whichever turn is in flight.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "outcome": "str",  # acked means the agent accepted the interrupt. no_turn
+                      means nothing addressable was running. unsupported means this agent cannot be
+                      interrupted. Required. Known values are: "acked", "no_turn", and "unsupported".
+                    "run_id": "str"  # Optional. The turn the cancel was aimed at. Omitted when
+                      an unnamed cancel found no turn.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_sandboxes_post_agent_cancel_request(
+            sandbox_id=sandbox_id,
             content_type=content_type,
             json=_json,
             content=_content,
@@ -272508,6 +274340,230 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_files_watch(
+        self,
+        sandbox_id: str,
+        *,
+        path: Optional[str] = None,
+        recursive: Optional[bool] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Watch a Directory.
+
+        Stream the changes under a directory in the sandbox until the client
+        disconnects. The response is a stream of newline-delimited JSON objects,
+        each ``{"result": {...}}``. The first event is ``started``\\ , sent once the
+        watcher is armed: changes made after it are reported, so make the changes
+        you want to observe after you have received it. After that, each ``change``
+        event carries ``name``\\ , the path of the changed entry relative to the
+        watched directory, and ``type``\\ : one of ``FILE_EVENT_TYPE_CREATE``\\ ,
+        ``FILE_EVENT_TYPE_WRITE``\\ , ``FILE_EVENT_TYPE_REMOVE``\\ ,
+        ``FILE_EVENT_TYPE_RENAME`` or ``FILE_EVENT_TYPE_CHMOD``. A single operation can
+        produce several events (creating a file with content is CREATE then
+        WRITE). ``keepalive`` events keep an idle stream open through proxies and
+        carry no data.
+
+        With ``recursive``\\ , directories below the path are watched too, including ones
+        created after the watch began. Symlinks are not followed. Changes made
+        while no client is connected are not replayed: after a disconnect,
+        reconnect and list the directory again before relying on new events.
+
+        The watch works on a running or a paused sandbox; a paused sandbox
+        resumes. It ends when the client disconnects, the sandbox is stopped, or
+        the guest fails. A sandbox runs a limited number of watches at once; over
+        the limit the request answers ``429``. A path on a network file system
+        cannot be watched and answers ``400``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :keyword path: The directory to watch, relative to the workspace or absolute inside it. Default
+         value is None.
+        :paramtype path: str
+        :keyword recursive: Also watch the directories below ``path``\\ , including ones created later.
+         Default value is None.
+        :paramtype recursive: bool
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "error": {
+                        "details": [
+                            {
+                                "type_url": "str",  # Optional. A streaming transport
+                                  error from the gateway.
+                                "value": bytes("bytes", encoding="utf-8")  #
+                                  Optional. A streaming transport error from the gateway.
+                            }
+                        ],
+                        "grpc_code": 0,  # Optional. A streaming transport error from the
+                          gateway.
+                        "http_code": 0,  # Optional. A streaming transport error from the
+                          gateway.
+                        "http_status": "str",  # Optional. A streaming transport error from
+                          the gateway.
+                        "message": "str"  # Optional. A streaming transport error from the
+                          gateway.
+                    },
+                    "result": {
+                        "change": {
+                            "name": "str",  # Optional. Path of the changed entry,
+                              relative to the watched directory.
+                            "type": "str"  # Optional. What happened to a path under a
+                              watched directory. Known values are: "FILE_EVENT_TYPE_UNSPECIFIED",
+                              "FILE_EVENT_TYPE_CREATE", "FILE_EVENT_TYPE_WRITE",
+                              "FILE_EVENT_TYPE_REMOVE", "FILE_EVENT_TYPE_RENAME", and
+                              "FILE_EVENT_TYPE_CHMOD".
+                        },
+                        "keepalive": {},  # Optional. Sent while the directory is idle so the
+                          stream stays open.
+                        "started": {}  # Optional. The watcher is armed; changes made after
+                          this event are reported.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_files_watch_request(
+            sandbox_id=sandbox_id,
+            path=path,
+            recursive=recursive,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )

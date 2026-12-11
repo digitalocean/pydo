@@ -8,8 +8,9 @@ You should see the trigger id and its next run, then `paused`, `active` and `del
 and returns a handle: `t.pause()`, `t.resume()`, `t.delete()`, `t.executions.list()`, and for a
 webhook `t.url`, `t.secret` and `t.rotate_secret()`. A trigger's sessions get no managed
 inference key, so the agent brings its own: set MODEL_ACCESS_KEY. A run has no person to ask,
-so the agent needs `permissions` that never ask (the API refuses a fresh trigger without them). To run an existing
-session on a schedule instead, call `box.trigger(...)`; to be told when a run finishes,
+so the agent needs `permissions` that never ask (the API refuses a fresh trigger without them).
+Triggers are the Hosted Agents triggers API: the sandbox API has none. To run an existing
+agent sandbox on a schedule instead, call `box.trigger(...)`; to be told when a run finishes,
 pass `output=Email("you@example.com")` or `output=Slack(webhook_url)`.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.

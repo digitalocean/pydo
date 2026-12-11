@@ -394,7 +394,7 @@ same = Sandbox.create(idempotency_key="order-1234")   # same sandbox, not a seco
 forks = sb.fork(1, idempotency_key="fork-1234")
 ```
 
-`Sandbox.create` and `Workspace.create` send a new random key on every call, so a retry inside one call is already safe. Pass your own `idempotency_key` to make a retry safe across calls or processes. Within 24 hours the same key and arguments return the first result; the same key with different arguments raises `InvalidRequestError` (422, `idempotency_key_reused`). `fork` and `rollback` send no key unless you pass one, because a replayed fork returns the earlier forks instead of starting new ones. The example creates twice with one key, reuses the key with a different body, forks twice with one key and prints what it saw.
+`Sandbox.create` (with `agent=` too) and `Workspace.create` send a new random key on every call, so a retry inside one call is already safe. Pass your own `idempotency_key` to make a retry safe across calls or processes. Within 24 hours the same key and arguments return the first result; the same key with different arguments raises `InvalidRequestError` (422, `idempotency_key_reused`). `fork` and `rollback` send no key unless you pass one, because a replayed fork returns the earlier forks instead of starting new ones. The example creates twice with one key, reuses the key with a different body, forks twice with one key and prints what it saw.
 
 ## What works today / known issues
 

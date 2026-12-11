@@ -16,8 +16,8 @@ import it where you use it.
     sandbox.resume()
     sandbox.kill()
 
-``Sandbox.create(agent=Agent(...))`` creates an agent session instead and returns an
-:class:`AgentSandbox`; ``box.agent`` is its Hosted Agents API.
+``Sandbox.create(agent=Agent(...))`` creates the sandbox with an agent running in it and
+returns an :class:`AgentSandbox`: every sandbox call works on it, and ``box.agent`` is the agent.
 
 The async twin is :mod:`pydo.aio.sandbox`.
 """

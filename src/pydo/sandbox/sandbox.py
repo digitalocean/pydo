@@ -24,9 +24,6 @@ import uuid
 from datetime import datetime
 from typing import Any, Iterator, List, Mapping, Optional, Sequence, Union, overload
 
-from pydo.agents.custom_models import SessionStatus
-from pydo.agents.session import AgentSession
-
 from . import _agent
 from . import _exec as _e
 from . import _metrics as _m
@@ -188,10 +185,18 @@ class Sandbox:
         *,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
+        template: Optional[str] = None,
+        size: Optional[str] = None,
+        allow_internet_access: Optional[bool] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
         image: Union[str, ImageBase, None] = None,
         environment: Optional[str] = None,
         egress: Optional[Egress] = None,
         secrets: Optional[Mapping[str, Union[str, Secret]]] = None,
+        network: Optional[Mapping[str, Any]] = None,
+        workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
+        idempotency_key: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> AgentSandbox: ...
@@ -223,11 +228,13 @@ class Sandbox:
     ) -> Union["Sandbox", AgentSandbox]:
         """Creates a sandbox. Returns once it is running.
 
-        Without ``agent`` or ``manifest`` it calls the sandbox API and returns a
-        bare :class:`Sandbox`. With one it creates an agent session through the
-        Hosted Agents API and returns an :class:`~pydo.sandbox.AgentSandbox`.
+        Without ``agent`` or ``manifest`` it returns a bare :class:`Sandbox`. With one it
+        creates the sandbox with that agent running in it (the same ``POST /v2/sandboxes``,
+        with an ``agent`` object) and returns an :class:`~pydo.sandbox.AgentSandbox`. The
+        template defaults to the one that carries the agent, such as ``coding-claude-code``.
 
-        :keyword template: The template to create the sandbox from. Defaults to ``coding-base``.
+        :keyword template: The template to create the sandbox from. Defaults to ``coding-base``,
+            or ``coding-<harness>`` with an agent.
         :keyword size: A size slug. Defaults to ``mars-2vcpu-4gb``.
         :keyword allow_internet_access: ``False`` limits egress to the platform
             file-transfer host. Defaults to unrestricted.
@@ -235,31 +242,38 @@ class Sandbox:
         :keyword image: What to boot from: an ``Image`` or a saved template name. The same as ``template``.
         :keyword environment: A ready-made environment by name. Only ``"coding"`` exists.
         :keyword egress: ``"none"``, ``[]`` or ``"unrestricted"``. A bare sandbox has
-            no host allowlist; an agent takes a host list or ``{"allow_hosts": [...], "allow_ips": [...]}``.
-        :keyword secrets: Credentials as environment variables. A ``Secret`` bound to hosts is refused.
+            no host allowlist; an agent takes a host list or ``{"allow_hosts": [...], "allow_ips": [...]}``,
+            sent as ``network``.
+        :keyword secrets: Credentials as environment variables. With an agent they go in
+            ``agent.secrets``, and ``Secret(value, url=...)`` binds one to a URL. A ``Secret`` bound to ``hosts`` is refused.
         :keyword restore_from_snapshot_id: Start from a ``COMPLETE`` snapshot of your
             team. ``size`` must match the snapshot's source sandbox (pass it if the
-            source did not use the default) and ``env_vars`` must be empty. Not on an agent sandbox.
+            source did not use the default) and ``env_vars`` must be empty. Not with an agent.
         :keyword network: Create-time egress: a mapping with ``allow_hosts`` (such as
             ``api.github.com`` or ``*.example.com``), ``allow_ips`` (exact addresses),
             ``vpc_uuid`` and ``subnet_uuid``. At least one of the first three is
             required and it cannot be combined with ``allow_internet_access=False`` or ``egress``.
-            Not on an agent sandbox.
         :keyword mounts: Spaces or S3 buckets mounted with FUSE before create returns.
             A list of up to 8 mappings with ``path`` (a plain absolute path below
             ``/workspace``), ``bucket`` (the name only), ``endpoint`` (an ``https://``
             URL), ``access_key`` and ``secret_key``, and optionally ``prefix`` and
             ``read_only``. The keys are used for the mount only and are never
-            returned. Cannot be combined with ``restore_from_snapshot_id``. Not on an agent sandbox.
+            returned. Cannot be combined with ``restore_from_snapshot_id`` or an agent.
         :keyword workspace_id: Attach a persistent workspace (see
             :class:`~pydo.sandbox.Workspace`) at ``/workspace``. It must be available.
-            Cannot be combined with ``restore_from_snapshot_id`` or ``mounts``. Not on an agent sandbox.
+            Cannot be combined with ``restore_from_snapshot_id`` or ``mounts``.
         :keyword ingress_ports: Guest ports the sandbox may publish as preview URLs, for
             :meth:`expose`. At most 5, each from 1024 to 65535, no duplicates. Leave it out for
             the defaults (8642, 8080, 9090, 8000, 9000); a list replaces them. Fixed for the
             life of the sandbox. The ``openhands`` template publishes none.
-        :keyword agent: The agent to run: an :class:`~pydo.sandbox.Agent`.
-        :keyword manifest: The whole agent spec, as YAML text or a mapping. Not with ``agent``.
+        :keyword agent: The agent to run: an :class:`~pydo.sandbox.Agent`. ``Agent.env`` joins ``env_vars``.
+        :keyword manifest: The whole agent spec, as YAML text (needs PyYAML) or a mapping. Not with
+            ``agent``, and none of the other create options go with it. Its keys are split into the
+            ``agent`` object (``harness``, ``model``, ``permissions``, ``secrets``, ``system_prompt``,
+            ``skills``, ``tools``, ``framework``, ``inputs``, ``runtime_config``, ``openai_session_id``)
+            and the create fields (``template``, ``size``, ``env`` or ``env_vars``, ``egress``,
+            ``network``, ``allow_internet_access``, ``workspace_id``, ``ingress_ports``). Any other key
+            raises :class:`~pydo.sandbox.UnsupportedError`, naming it.
         :keyword idempotency_key: Makes a retried call safe: within 24 hours the same
             key and arguments return the first result, and the same key with
             different arguments raises :class:`~pydo.sandbox.InvalidRequestError`
@@ -270,22 +284,33 @@ class Sandbox:
         """
         refuse_unknown(unsupported, "Sandbox.create")
         if agent is not None or manifest is not None:
-            if (
-                restore_from_snapshot_id is not None
-                or network is not None
-                or mounts is not None
-                or workspace_id is not None
-                or ingress_ports is not None
-                or idempotency_key is not None
-            ):
+            if restore_from_snapshot_id is not None or mounts is not None:
                 raise UnsupportedError(
-                    "Sandbox.create: `restore_from_snapshot_id`, `network`, "
-                    "`mounts`, `workspace_id`, `ingress_ports` and `idempotency_key` are not supported on an agent sandbox"
+                    "Sandbox.create: `restore_from_snapshot_id` and `mounts` cannot be "
+                    "combined with an agent"
                 )
+            if name is not None:
+                raise UnsupportedError(
+                    "Sandbox.create: `name` is not supported yet: the sandbox API has no name field"
+                )
+            body = _agent.agent_create_body(
+                agent,
+                manifest,
+                template=template,
+                size=size,
+                allow_internet_access=allow_internet_access,
+                env_vars=env_vars,
+                image=image,
+                environment=environment,
+                egress=egress,
+                secrets=secrets,
+                network=network,
+                workspace_id=workspace_id,
+                ingress_ports=ingress_ports,
+            )
             return cls._create_agent(
-                agent, manifest, name, template, size, allow_internet_access, env_vars,
-                image, environment, egress, secrets, token, api_url,
-            )  # fmt: skip
+                body, idempotency_key or str(uuid.uuid4()), token, api_url
+            )
         if name is not None:
             raise UnsupportedError(
                 "Sandbox.create: `name` is not supported on a bare sandbox yet: "
@@ -336,66 +361,35 @@ class Sandbox:
 
     @classmethod
     def _create_agent(
-        cls, agent, manifest, name, template, size, allow_internet_access, env_vars,
-        image, environment, egress, secrets, token, api_url,
-    ) -> AgentSandbox:  # fmt: skip
-        where = "Sandbox.create"
-        if name is not None:
-            raise UnsupportedError(
-                "Sandbox.create: `name` is not supported yet: the sessions API this SDK calls names the session itself"
-            )
-        bare = {
-            "template": template,
-            "size": size,
-            "allow_internet_access": allow_internet_access,
-            "env_vars": env_vars,
-        }
-        clash = [k for k, v in bare.items() if v is not None]
-        if clash:
-            raise SandboxError(
-                "%s: `manifest` and `agent` cannot be combined with %s"
-                % (where, ", ".join(clash))
-            )
-        if agent is not None and manifest is not None:
-            raise SandboxError("%s: pass `agent` or `manifest`, not both" % where)
-        layered = {
-            "image": image,
-            "environment": environment,
-            "egress": egress,
-            "secrets": secrets,
-        }
-        layers = [k for k, v in layered.items() if v is not None]
-        if manifest is not None and layers:
-            raise SandboxError(
-                "%s: a `manifest` holds the whole spec, so put %s in it, or use `agent`"
-                % (where, ", ".join(layers))
-            )
-        if agent is not None:
-            manifest = _agent.manifest_from_agent(agent, where)
-            _agent.apply_sandbox_layer(
-                manifest, image, environment, egress, secrets, where
-            )
-        _agent.assert_agent_manifest(manifest, where + "(manifest)")
+        cls,
+        body: dict,
+        idempotency_key: str,
+        token: Optional[str],
+        api_url: Optional[str],
+    ) -> AgentSandbox:
+        """Creates the sandbox with its agent and waits until it runs. One that does not start is deleted."""
         client = _make_client(token, api_url)
         try:
-            handle = via_harness(client.agents.start, _agent.manifest_text(manifest))
-            return cls._ready(client, handle)
+            bare = cls(
+                client,
+                to_info(
+                    _call(
+                        client.sandboxes.create, body, idempotency_key=idempotency_key
+                    )
+                ),
+            )
         except BaseException:
             client.close()
             raise
-
-    @staticmethod
-    def _ready(client: Any, session: AgentSession) -> AgentSandbox:
-        """Waits for a new session to be ready. One that fails to start is destroyed."""
-        box = AgentSandbox(client, session)
+        box = AgentSandbox(client, bare)
         try:
-            if session.status != SessionStatus.READY:
-                via_harness(session.wait_until_ready)
+            bare.wait_until_running()
         except BaseException:
             try:
                 box.kill()
             except Exception:  # pylint: disable=broad-except
                 pass
+            client.close()
             raise
         return box
 
@@ -410,9 +404,9 @@ class Sandbox:
     ) -> Union["Sandbox", AgentSandbox]:
         """Fetches a sandbox by id through the sandbox API and returns a bare ``Sandbox``.
 
-        With ``kind="session"`` it fetches an agent session through the harness
-        API only and returns an :class:`~pydo.sandbox.AgentSandbox`. The kind picks
-        the API: nothing tries the other one or falls back to it.
+        With ``kind="session"`` it returns an :class:`~pydo.sandbox.AgentSandbox` for the
+        sandbox instead, the same as :meth:`get_session`. The sandbox API does not say
+        whether a sandbox has an agent: ``box.agent`` calls on one without fail with 404.
         """
         _check_kind(kind, "Sandbox.get")
         if kind == "session":
@@ -434,15 +428,13 @@ class Sandbox:
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> AgentSandbox:
-        """Fetches an agent session by session id, through the harness API. Returns an :class:`~pydo.sandbox.AgentSandbox`."""
+        """Fetches an agent sandbox by id (its session id is the sandbox id). Returns an :class:`~pydo.sandbox.AgentSandbox`."""
         if not session_id or not str(session_id).strip():
             raise SandboxError("`session_id` is required")
         client = _make_client(token, api_url)
         try:
-            session = via_harness(client.agents.sessions.get, session_id)
-            return AgentSandbox(
-                client, AgentSession(client.agents.sessions, session_id, raw=session)
-            )
+            bare = cls(client, to_info(_call(client.sandboxes.get, session_id)))
+            return AgentSandbox(client, bare)
         except BaseException:
             client.close()
             raise
@@ -523,10 +515,11 @@ class Sandbox:
         Iterate the result to walk every page, or call
         :meth:`SandboxPaginator.next_items` for one page at a time.
 
-        With ``kind="session"`` it lists agent sessions through the harness API
-        only, and returns an iterator of :class:`~pydo.sandbox.AgentSandbox`;
-        ``status`` and ``search`` filter them, and ``state``, ``limit`` and
-        ``next_token`` are not taken.
+        With ``kind="session"`` it lists only the sandboxes that have an agent, through the
+        Hosted Agents session list (the sandbox list does not say which they are), and
+        returns an iterator of :class:`~pydo.sandbox.AgentSandbox`; ``status`` (a session
+        status such as ``SESSION_STATUS_READY``) and ``search`` filter them, and ``state``,
+        ``limit`` and ``next_token`` are not taken.
         """
         _check_kind(kind, "Sandbox.list")
         if kind == "session":
@@ -955,20 +948,32 @@ def _bare_template(
     return resolved if resolved is not None else template
 
 
+#: How a session status reads as a sandbox state, for a box built from the session list.
+_SESSION_STATE = {
+    "SESSION_STATUS_READY": _t.RUNNING,
+    "SESSION_STATUS_DETACHED": _t.RUNNING,
+    "SESSION_STATUS_UPDATING": _t.RUNNING,
+    "SESSION_STATUS_PAUSED": _t.PAUSED,
+    "SESSION_STATUS_PROVISIONING": _t.CREATING,
+}
+
+
 def _list_sessions(
     client: Any, status: Optional[str], search: Optional[str]
 ) -> Iterator[AgentSandbox]:
-    """Walks the team's sessions. The yielded sandboxes share one connection: closing any of them closes it."""
+    """Walks the team's agent sessions. The yielded sandboxes share one connection: closing any of them closes it."""
     token = None
     while True:
         page = via_harness(
             client.agents.sessions.list, page_token=token, status=status, name=search
         )
         for item in (page or {}).get("sessions") or []:
-            session = AgentSession(
-                client.agents.sessions, item.get("session_id"), raw=item
-            )
-            yield AgentSandbox(client, session)
+            sandbox_id = item.get("sandbox_id") or item.get("session_id")
+            if not sandbox_id:
+                continue
+            state = _SESSION_STATE.get(item.get("status"), "SANDBOX_STATE_UNSPECIFIED")
+            info = to_info({"sandbox": {"sandbox_id": sandbox_id, "state": state}})
+            yield AgentSandbox(client, Sandbox(client, info))
         token = (page or {}).get("next_page_token")
         if not token:
             return
