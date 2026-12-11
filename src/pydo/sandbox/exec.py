@@ -26,14 +26,26 @@ prefer :meth:`Exec.run` over ``commands.run`` for short commands.
 import codecs
 import threading
 from collections import deque
-from typing import Any, Callable, Deque, Iterator, Mapping, Optional, Union
+from typing import Any, Callable, Deque, Iterator, List, Mapping, Optional, Union
 
 from azure.core.exceptions import ServiceResponseTimeoutError
 
 from . import _exec as _e
-from ._exec import Command, ExecEvent, ExecResult
-from ._transport import call as _call, open_exec
-from .errors import TRANSPORT_ERRORS, SandboxError, build_error, transport_error
+from ._exec import Command, ExecEvent, ExecInfo, ExecResult
+from ._transport import (
+    call as _call,
+    kill_exec,
+    list_execs,
+    open_exec,
+    open_exec_attach,
+)
+from .errors import (
+    TRANSPORT_ERRORS,
+    NotFoundError,
+    SandboxError,
+    build_error,
+    transport_error,
+)
 
 
 class Exec:
@@ -114,6 +126,7 @@ class Exec:
         stdin: Any = None,
         keep_stdin_open: bool = True,
         pty: Any = None,
+        keep_alive: bool = False,
     ) -> "ExecSession":
         """Starts a process for interactive use and returns its session.
 
@@ -122,12 +135,27 @@ class Exec:
         :keyword pty: ``True`` or a mapping of ``rows``, ``cols`` and ``term`` to
             run on a PTY. With a PTY, ``command`` may be omitted for the guest's
             default shell.
+        :keyword keep_alive: With a PTY, close the stream without ending the
+            process. Reattach with :meth:`attach`, list with :meth:`list`, and
+            end with :meth:`kill`.
         """
         argv = _e.argv_for(command, pty=bool(pty) or pty == {})
         body = _e.exec_body(
-            argv, cwd, env_vars, timeout_seconds, keep_stdin_open, pty, stdin
+            argv,
+            cwd,
+            env_vars,
+            timeout_seconds,
+            keep_stdin_open,
+            pty,
+            stdin,
+            keep_alive,
         )
-        session = ExecSession(self._client, self._sandbox_id, _open(self, body))
+        session = ExecSession(
+            self._client,
+            self._sandbox_id,
+            _open(self, body),
+            tolerate_stream_end=bool(body.get("keep_alive")),
+        )
         if body.get("keep_stdin_open") or "pty" in body:
             try:
                 session._read_started()  # pylint: disable=protected-access
@@ -135,6 +163,35 @@ class Exec:
                 session.close()
                 raise
         return session
+
+    def list(self) -> List[ExecInfo]:
+        """Lists keep_alive PTY execs that are still running."""
+        # pylint: disable=protected-access
+        raw = list_execs(self._client, self._sandbox_id) or {}
+        return [_e.to_exec_info(item) for item in (raw.get("execs") or [])]
+
+    def attach(self, exec_id: str) -> "ExecSession":
+        """Reattaches to a keep_alive PTY and streams its output from now on."""
+        exec_id = _e.require_exec_id(exec_id)
+        session = ExecSession(
+            self._client,
+            self._sandbox_id,
+            _open_attach(self, exec_id),
+            tolerate_stream_end=True,
+        )
+        session.exec_id = exec_id
+        try:
+            session._read_started()  # pylint: disable=protected-access
+        except BaseException:
+            session.close()
+            raise
+        return session
+
+    def kill(self, exec_id: str) -> None:
+        """Sends SIGKILL to a keep_alive PTY and frees its slot."""
+        exec_id = _e.require_exec_id(exec_id)
+        # pylint: disable=protected-access
+        kill_exec(self._client, self._sandbox_id, exec_id)
 
 
 def _open(exec_: Exec, body: Any) -> Any:
@@ -153,6 +210,33 @@ def _open(exec_: Exec, body: Any) -> Any:
     return response
 
 
+def _open_attach(exec_: Exec, exec_id: str) -> Any:
+    # pylint: disable=protected-access
+    response = open_exec_attach(exec_._client, exec_._sandbox_id, exec_id)
+    if response.status_code >= 400:
+        try:
+            response.read()
+            try:
+                parsed = response.json()
+            except Exception:  # pylint: disable=broad-except
+                parsed = None
+            err = build_error(
+                response.status_code, parsed, None, response.headers
+            )
+            if isinstance(err, NotFoundError):
+                raise NotFoundError(
+                    "exec %s not found or already exited: output can only be "
+                    "read while a keep_alive PTY runs" % exec_id,
+                    status=err.status,
+                    code=err.code,
+                    request_id=err.request_id,
+                )
+            raise err
+        finally:
+            response.close()
+    return response
+
+
 class ExecSession:
     """A process started with :meth:`Exec.start`: read its output, write its stdin.
 
@@ -161,11 +245,20 @@ class ExecSession:
     process may keep running.
     """
 
-    def __init__(self, client: Any, sandbox_id: str, response: Any) -> None:
+    def __init__(
+        self,
+        client: Any,
+        sandbox_id: str,
+        response: Any,
+        *,
+        tolerate_stream_end: bool = False,
+    ) -> None:
         self._client = client
         self._sandbox_id = sandbox_id
         self._response = response
         self._closed = False
+        # keep_alive detach ends the stream without an exit event.
+        self._tolerate_stream_end = tolerate_stream_end
         self._buffer: Deque[ExecEvent] = deque()
         self._source = self._read()
         self._offset = 0
@@ -193,7 +286,8 @@ class ExecSession:
 
         ``started`` (with stdin or PTY), ``stdout``, ``stderr`` and a final
         ``exit``. Keepalives are dropped. A stream that ends before an ``exit``
-        event raises, because the outcome is unknown.
+        event raises, unless this session was started with ``keep_alive`` or
+        via :meth:`Exec.attach` (detach / newer attach).
         """
         while self._buffer:
             yield self._buffer.popleft()
@@ -284,7 +378,7 @@ class ExecSession:
                     if event.type == "exit":
                         exited = True
                         return
-            if not exited and not self._closed:
+            if not exited and not self._closed and not self._tolerate_stream_end:
                 raise SandboxError(_e.STREAM_ENDED)
         except ServiceResponseTimeoutError as err:
             raise _e.stalled_error() from err

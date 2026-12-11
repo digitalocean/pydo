@@ -1,5 +1,8 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name
-"""Mocked tests for sandbox ingress ports and preview URLs (``pydo.sandbox``), through the real pipeline."""
+"""Mocked tests for sandbox ingress ports and preview URLs (``pydo.sandbox``).
+
+Through the real pipeline.
+"""
 
 import json
 
@@ -16,7 +19,11 @@ from pydo.sandbox import (
 
 API = "https://sandbox.test"
 CONN = {"token": "test-token", "api_url": API}
-SBX = {"sandbox_id": "sb-1", "template": "coding-base", "state": "SANDBOX_STATE_RUNNING"}
+SBX = {
+    "sandbox_id": "sb-1",
+    "template": "coding-base",
+    "state": "SANDBOX_STATE_RUNNING",
+}
 
 
 def ingress(state="INGRESS_URL_STATE_READY", port=3000):
@@ -69,7 +76,16 @@ def test_create_leaves_ingress_ports_out_by_default(rsps):
 
 @pytest.mark.parametrize(
     "ports",
-    [[80], [1023], [65536], [3000.5], [True], [3000, 3000], [3000, 3001, 3002, 3003, 3004, 3005], [8443]],
+    [
+        [80],
+        [1023],
+        [65536],
+        [3000.5],
+        [True],
+        [3000, 3000],
+        [3000, 3001, 3002, 3003, 3004, 3005],
+        [8443],
+    ],
 )
 def test_create_refuses_bad_ports_before_any_request(rsps, ports):
     with pytest.raises(SandboxError):
@@ -117,7 +133,10 @@ def test_expose_refuses_a_bad_port_and_reports_api_errors(rsps):
     add_ingress(
         rsps,
         4000,
-        {"id": "bad_request", "message": "port 4000 is not one of the sandbox's ingress_ports"},
+        {
+            "id": "bad_request",
+            "message": "port 4000 is not one of the sandbox's ingress_ports",
+        },
         status=400,
     )
     with pytest.raises(SandboxError, match="ingress_ports"):
