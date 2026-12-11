@@ -28,23 +28,18 @@ class _BoundSandbox:
         """:meth:`Sandbox.create`: a bare sandbox, or with ``agent`` or ``manifest`` an agent sandbox."""
         return await Sandbox.create(**{**self._conn, **options})
 
-    async def get(
-        self, sandbox_id: str, *, kind: Optional[str] = None
-    ) -> Union[Sandbox, AgentSandbox]:
-        return await Sandbox.get(sandbox_id, kind=kind, **self._conn)
-
-    async def get_session(self, session_id: str) -> AgentSandbox:
-        return await Sandbox.get_session(session_id, **self._conn)
+    async def get(self, sandbox_id: str) -> Union[Sandbox, AgentSandbox]:
+        return await Sandbox.get(sandbox_id, **self._conn)
 
     async def trigger(self, name: str, prompt: str, **options: Any) -> Any:
         """:meth:`Sandbox.trigger`: runs an agent on a schedule or from a webhook."""
         return await Sandbox.trigger(name, prompt, **{**self._conn, **options})
 
-    async def connect(self, sandbox_id: str) -> Sandbox:
+    async def connect(self, sandbox_id: str) -> Union[Sandbox, AgentSandbox]:
         return await Sandbox.connect(sandbox_id, **self._conn)
 
     def list(self, **options: Any) -> Any:
-        """:meth:`Sandbox.list`: sandboxes, or with ``kind="session"`` agent sessions."""
+        """:meth:`Sandbox.list`: AgentSandbox items for sandboxes with an agent, else Sandbox."""
         return Sandbox.list(**{**self._conn, **options})
 
     async def kill(self, sandbox_id: str) -> bool:

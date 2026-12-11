@@ -141,7 +141,7 @@ Try this: start `python3 -i` instead of `cat` and send it a line of code.
 ```python
 sbx = Sandbox.create()
 Sandbox.list()                 # iterate every page of your sandboxes
-Sandbox.get(sbx.sandbox_id)    # fetch by id
+Sandbox.get(sbx.sandbox_id)    # fetch by id  (an AgentSandbox if it was created with an agent)
 sbx.pause(); sbx.resume()
 Sandbox.connect(sbx.sandbox_id)  # fetch, and resume if paused
 sbx.get_info(); sbx.is_running()

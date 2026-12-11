@@ -288,7 +288,7 @@ class AgentHandle:
 
 
 class AgentSandbox:
-    """A sandbox with an agent in it, from ``Sandbox.create(agent=...)`` or ``Sandbox.get_session(id)``.
+    """A sandbox with an agent in it, from ``Sandbox.create(agent=...)``.
 
     ``kind`` is ``"session"``. It wraps a bare :class:`~pydo.sandbox.Sandbox`, so every
     sandbox call works on it: ``box.exec``, ``box.files``, ``box.commands``, ``box.pause()``,

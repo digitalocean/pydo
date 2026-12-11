@@ -27,23 +27,18 @@ class _BoundSandbox:
         """:meth:`Sandbox.create`: a bare sandbox, or with ``agent`` or ``manifest`` an agent sandbox."""
         return Sandbox.create(**{**self._conn, **options})
 
-    def get(
-        self, sandbox_id: str, *, kind: Optional[str] = None
-    ) -> Union[Sandbox, AgentSandbox]:
-        return Sandbox.get(sandbox_id, kind=kind, **self._conn)
-
-    def get_session(self, session_id: str) -> AgentSandbox:
-        return Sandbox.get_session(session_id, **self._conn)
+    def get(self, sandbox_id: str) -> Union[Sandbox, AgentSandbox]:
+        return Sandbox.get(sandbox_id, **self._conn)
 
     def trigger(self, name: str, prompt: str, **options: Any) -> Any:
         """:meth:`Sandbox.trigger`: runs an agent on a schedule or from a webhook."""
         return Sandbox.trigger(name, prompt, **{**self._conn, **options})
 
-    def connect(self, sandbox_id: str) -> Sandbox:
+    def connect(self, sandbox_id: str) -> Union[Sandbox, AgentSandbox]:
         return Sandbox.connect(sandbox_id, **self._conn)
 
     def list(self, **options: Any) -> Any:
-        """:meth:`Sandbox.list`: sandboxes, or with ``kind="session"`` agent sessions."""
+        """:meth:`Sandbox.list`: AgentSandbox items for sandboxes with an agent, else Sandbox."""
         return Sandbox.list(**{**self._conn, **options})
 
     def kill(self, sandbox_id: str) -> bool:

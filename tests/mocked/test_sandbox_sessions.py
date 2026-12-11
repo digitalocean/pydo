@@ -56,6 +56,7 @@ SESSION = {
     "config_id": "cfg-1",
 }
 AGENT = Agent("opencode", model="anthropic-claude-sonnet-5.5")
+SANDBOX_AGENT = {**SANDBOX, "agent": {"harness": "opencode", "model": "m"}}
 
 
 @pytest.fixture(autouse=True)
@@ -722,9 +723,9 @@ def test_harness_errors_without_a_response_map_to_sandbox_errors():
     )
 
 
-def test_get_session_on_a_refused_host_is_a_sandbox_error():
+def test_get_on_a_refused_host_is_a_sandbox_error():
     with pytest.raises(SandboxError) as err:
-        Sandbox.get_session("sb-1", token="t", api_url="https://127.0.0.1:1")
+        Sandbox.get("sb-1", token="t", api_url="https://127.0.0.1:1")
     assert type(err.value).__module__.startswith("pydo.sandbox")
 
 
@@ -770,40 +771,55 @@ def test_leaving_the_with_block_kills_the_sandbox(rsps):
 # -- get, list and kind ---------------------------------------------------
 
 
-def test_get_by_kind(rsps):
+def test_get_with_an_agent_returns_an_agent_sandbox_without_extra_requests(rsps):
+    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX_AGENT})
+    found = Sandbox.get("sb-1", **CONN)
+    assert isinstance(found, AgentSandbox)
+    assert (found.kind, found.session_id, found.sandbox_id) == (
+        "session",
+        "sb-1",
+        "sb-1",
+    )
+    assert found.status == "SANDBOX_STATE_RUNNING"
+    assert found.info.agent == {"harness": "opencode", "model": "m"}
+    assert type(found.agent).__name__ == "AgentHandle"
+    assert [c.request.url for c in rsps.calls] == [BOX]
+
+
+def test_get_without_an_agent_returns_a_bare_sandbox(rsps):
     rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX})
-    assert Sandbox.get("sb-1", **CONN).kind == "sandbox"
-    for found in (
-        Sandbox.get("sb-1", kind="session", **CONN),
-        Sandbox.get_session("sb-1", **CONN),
-    ):
-        assert (found.kind, found.session_id, found.sandbox_id) == (
-            "session",
-            "sb-1",
-            "sb-1",
-        )
-        assert found.status == "SANDBOX_STATE_RUNNING"
-    assert [c.request.url for c in rsps.calls] == [BOX] * 3
+    found = Sandbox.get("sb-1", **CONN)
+    assert not isinstance(found, AgentSandbox)
+    assert (found.kind, found.info.agent) == ("sandbox", None)
+    assert [c.request.url for c in rsps.calls] == [BOX]
 
 
-def test_an_unknown_kind_fails_before_any_request(rsps):
-    with pytest.raises(SandboxError, match="kind"):
-        Sandbox.get("x", kind="vm", **CONN)
-    with pytest.raises(SandboxError, match="kind"):
-        Sandbox.list(kind="vm", **CONN)
-    with pytest.raises(SandboxError, match="session"):
-        Sandbox.get_session(" ", **CONN)
-    assert not rsps.calls
+def test_secrets_never_land_on_the_info(rsps):
+    agent = {"harness": "x", "secrets": {"K": "v"}, "runtime_config": {"a": 1}}
+    rsps.add(responses.GET, BOX, json={"sandbox": {**SANDBOX, "agent": agent}})
+    assert Sandbox.get("sb-1", **CONN).info.agent == {"harness": "x"}
 
 
-def test_list_returns_every_sandbox_and_kind_session_is_unsupported(rsps):
-    with pytest.raises(UnsupportedError, match="get_session"):
-        Sandbox.list(kind="session", **CONN)
+def test_connect_returns_an_agent_sandbox_only_with_an_agent(rsps):
+    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX_AGENT})
+    assert isinstance(Sandbox.connect("sb-1", **CONN), AgentSandbox)
+    rsps.replace(responses.GET, BOX, json={"sandbox": SANDBOX})
+    assert not isinstance(Sandbox.connect("sb-1", **CONN), AgentSandbox)
+    assert all("/agent" not in c.request.url for c in rsps.calls)
+
+
+def test_list_mixes_agent_and_bare_sandboxes(rsps):
     with pytest.raises(TypeError):
         Sandbox.list(status="x", **CONN)  # pylint: disable=unexpected-keyword-arg
-    rsps.add(responses.GET, SANDBOXES, json={"sandboxes": [SANDBOX]})
-    assert [s.kind for s in Sandbox.list(**CONN)] == ["sandbox"]
-    assert not [c for c in rsps.calls if "/v2/agents" in c.request.url]
+    other = {**SANDBOX, "sandbox_id": "sb-2"}
+    rsps.add(responses.GET, SANDBOXES, json={"sandboxes": [SANDBOX_AGENT, other]})
+    items = list(Sandbox.list(**CONN))
+    assert [(type(s).__name__, s.sandbox_id) for s in items] == [
+        ("AgentSandbox", "sb-1"),
+        ("Sandbox", "sb-2"),
+    ]
+    assert items[0].info.agent["harness"] == "opencode"
+    assert [c.request.url.split("?")[0] for c in rsps.calls] == [SANDBOXES]
 
 
 # -- a bare sandbox has no agent -----------------------------------------
@@ -990,13 +1006,12 @@ def test_trigger_create_checks_its_options(box, rsps):
 
 def test_the_client_binds_the_connection_for_every_form(rsps):
     rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
-    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX})
+    rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX_AGENT})
     rsps.add(responses.GET, SANDBOXES, json={"sandboxes": [SANDBOX]})
     rsps.add(responses.POST, TRIGGERS, json=CREATED, status=201)
     client = SandboxClient(**CONN)
     assert client.Sandbox.create(agent=AGENT).kind == "session"
-    assert client.Sandbox.get("sb-1", kind="session").kind == "session"
-    assert client.Sandbox.get_session("sb-1").kind == "session"
+    assert client.Sandbox.get("sb-1").kind == "session"
     assert [b.kind for b in client.Sandbox.list()] == ["sandbox"]
     client.Sandbox.trigger("t", "p", agent=AGENT, cron="* * * * *")
     assert all(

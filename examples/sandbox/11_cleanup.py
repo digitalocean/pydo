@@ -6,6 +6,9 @@
 
 You should see one line per old sandbox, or "nothing to clean up".
 
+`Sandbox.list()` returns an AgentSandbox for a sandbox created with an agent and a bare Sandbox for
+the rest. Both have `kill()`, so the loop handles them the same; the line shows which is which.
+
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
 
@@ -24,7 +27,9 @@ old = [s for s in Sandbox.list() if s.info.created_at and s.info.created_at < cu
 # 3. Print each one. Delete it only when DELETE=1.
 for sbx in old:
     age = datetime.now(timezone.utc) - sbx.info.created_at
-    print(f"{sbx.sandbox_id}  {sbx.state}  {sbx.template}  age {age}")
+    agent = sbx.info.agent  # set only for a sandbox created with an agent
+    kind = f"agent:{agent['harness']}" if agent else "bare"
+    print(f"{sbx.sandbox_id}  {sbx.state}  {sbx.template}  {kind}  age {age}")
     if delete:
         print("  deleted" if sbx.kill() else "  already gone")
 

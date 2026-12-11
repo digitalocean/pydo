@@ -282,7 +282,7 @@ async def _maybe_await(value: Any) -> Any:
 
 
 class AgentSandbox:
-    """A sandbox with an agent in it, from ``Sandbox.create(agent=...)`` or ``Sandbox.get_session(id)`` (async).
+    """A sandbox with an agent in it, from ``Sandbox.create(agent=...)`` (async).
 
     ``kind`` is ``"session"``. It wraps a bare :class:`~pydo.aio.sandbox.Sandbox`, so every
     sandbox call works on it. ``box.agent`` is the agent. ``kill()`` deletes the sandbox,

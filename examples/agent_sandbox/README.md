@@ -13,7 +13,7 @@ It is the same `Sandbox` class as the bare-sandbox examples in [`../sandbox`](..
 | `box.agent` | raises `UnsupportedError` | the agent: `run`, `send`, `events`, `history`, `approve`, `cancel`, ... |
 | `box.exec`, `box.files`, ... | the sandbox API | the same: every sandbox call works on an agent sandbox |
 | `kill()` | deletes the sandbox | deletes the sandbox, which ends the agent |
-| Find by id | `Sandbox.get(id)` | `Sandbox.get_session(id)` or `Sandbox.get(id, kind="session")` |
+| Find by id | `Sandbox.get(id)` | `Sandbox.get(id)` (an `AgentSandbox` when the sandbox has an agent, else a `Sandbox`) |
 
 Status: pre-release. The examples were checked against an internal test API. The Hosted Agents API is still used for triggers only (see [Known limits](#known-limits)).
 
@@ -95,13 +95,13 @@ Try this: print `box.exec("uname -a").stdout`, or pass `manifest={"harness": "op
 
 ```python
 for sbx in Sandbox.list():
-    print(sbx.sandbox_id, sbx.template, sbx.state)
+    print(sbx.sandbox_id, sbx.template, sbx.state, sbx.kind)   # "session" or "sandbox"
 
-box = Sandbox.get(sandbox_id, kind="session")   # or Sandbox.get_session(sandbox_id)
+box = Sandbox.get(sandbox_id)   # AgentSandbox if it has an agent, else a bare Sandbox
 box.kill()                                       # False when it is already gone
 ```
 
-`Sandbox.list()` returns every sandbox, agent ones included, as bare `Sandbox` objects; the list does not say which have an agent, and `Sandbox.list(kind="session")` raises `UnsupportedError`. `Sandbox.get(id, kind="session")` reads `GET /v2/sandboxes/{id}` and returns an `AgentSandbox`: the session id is the sandbox id. Using `box.agent` on a sandbox without an agent fails with 404. The script lists first and deletes only when you pass both `SESSION_ID` and `DESTROY=1`. Expect one line per sandbox, then `no such sandbox: 404`.
+`Sandbox.list()` and `Sandbox.get(id)` return an `AgentSandbox` for a sandbox that has an agent and a bare `Sandbox` for the rest, read from the record (`info.agent`), with no extra request. The session id is the sandbox id. The script lists first and deletes only when you pass both `SESSION_ID` and `DESTROY=1`. Expect one line per sandbox, then `no such sandbox: 404`.
 
 Try this: `SESSION_ID=<id> DESTROY=1 python examples/agent_sandbox/02_find_and_destroy.py`
 
@@ -182,7 +182,7 @@ except UnsupportedError as err:
     print(err.message)
 ```
 
-Every failure is a `SandboxError`. The script provokes seven, most of them without a request: `.agent` on a bare sandbox, `kind="nope"`, `box.delete(purge_history=True)`, `timeout=` on create (a "not built yet" option), a manifest key that has no place in the create body, `agent` with `manifest`, and a `NotFoundError` for a sandbox that does not exist, which carries `status` 404 and a `request_id`. The spec's names are aliases: `StateError` is `ConflictError`, `AuthError` is `AuthenticationError`, `NotSupportedError` is `UnsupportedError`, and the script checks it with `is` and `isinstance`.
+Every failure is a `SandboxError`. The script provokes six, most of them without a request: `.agent` on a bare sandbox, `box.delete(purge_history=True)`, `timeout=` on create (a "not built yet" option), a manifest key that has no place in the create body, `agent` with `manifest`, and a `NotFoundError` for a sandbox that does not exist, which carries `status` 404 and a `request_id`. The spec's names are aliases: `StateError` is `ConflictError`, `AuthError` is `AuthenticationError`, `NotSupportedError` is `UnsupportedError`, and the script checks it with `is` and `isinstance`.
 
 Try this: catch `SandboxError` once and branch on `err.status`.
 
@@ -191,7 +191,7 @@ Try this: catch `SandboxError` once and branch on `err.status`.
 ```python
 client = SandboxClient(token=os.environ["DIGITALOCEAN_ACCESS_TOKEN"], api_url=os.environ.get("DIGITALOCEAN_API_URL"))
 box = client.Sandbox.create(agent=agent)
-client.Sandbox.get_session(box.session_id)
+client.Sandbox.get(box.session_id)
 client.Sandbox.list()
 ```
 
@@ -248,14 +248,14 @@ for sbx in Sandbox.list():
         sbx.kill()
 ```
 
-The script prints each sandbox's id, template, state and age, and counts the ones older than `MAX_AGE_HOURS` (default 24). It deletes nothing unless you set `DELETE=1`. The list holds agent sandboxes and bare ones with no marker, so this deletes both kinds, and it sees every sandbox your token can see, including your teammates', so read the dry run first.
+The script prints each sandbox's id, template, state, kind and age, and counts the ones older than `MAX_AGE_HOURS` (default 24). It deletes nothing unless you set `DELETE=1`. The list holds `AgentSandbox` and bare `Sandbox` objects (`box.kind` says which), and this deletes both kinds, and it sees every sandbox your token can see, including your teammates', so read the dry run first.
 
 Try this: `MAX_AGE_HOURS=72 python examples/agent_sandbox/13_cleanup.py`
 
 ## 14. Attach by id
 
 ```python
-second = Sandbox.get_session(first.session_id)
+second = Sandbox.get(first.session_id)   # an AgentSandbox
 second.kill()    # True
 first.kill()     # False: already gone
 ```
@@ -282,7 +282,6 @@ Try this: run `box.exec("id")` and compare it with `box.exec("runuser -u agent -
 | --- | --- | --- |
 | `box.exec` user | The sandbox exec runs as root, and the agent runs as the `agent` user, so files `box.exec` creates under `/workspace` may not be writable by the agent | Wrap the command: `runuser -u agent -- <command>` |
 | Triggers | Still the Hosted Agents API (`/v2/agents/triggers`), bound to the sandbox id as the session id | Use `box.trigger(...)` and `Trigger` as before |
-| `Sandbox.list(kind="session")` | `UnsupportedError`: `GET /v2/sandboxes` lists agent and bare sandboxes together, with no marker | Use `Sandbox.list()`, then `Sandbox.get_session(id)` |
 | `box.agent.*` beyond the agent routes (`checkpoint`, `update_config`, `refresh`, ...) | Not available: `box.agent` has only `run`, `send`, `events`, `history`, `approve`, `reject`, `defer`, `resolve_approval`, `on_approval`, `cancel`, `pause`, `resume`, `destroy` | Use the sandbox calls (`box.get_info()`, `box.create_snapshot()`, `box.rollback()`, `box.expose()`, `box.files`) |
 | `box.agent.history` | Reads the transcript forward (`after=`); `before=` raises `UnsupportedError` | Page with `next_after` |
 | Leaving `box.agent.events()` early | Closing the stream from a timer makes azure-core log "Unable to stream download" and may raise inside the loop | Catch `(SandboxError, OSError, ValueError, AttributeError)` as example 10 does |

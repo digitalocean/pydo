@@ -3,11 +3,11 @@
     python examples/agent_sandbox/13_cleanup.py                      # dry run
     MAX_AGE_HOURS=24 DELETE=1 python examples/agent_sandbox/13_cleanup.py
 
-You should see one line per sandbox: id, template, state and age, then a count of the ones older
+You should see one line per sandbox: id, template, state, kind and age, then a count of the ones older
 than MAX_AGE_HOURS (default 24). Nothing is deleted unless DELETE=1.
 
-`Sandbox.list()` returns agent sandboxes and bare ones together, with no marker, so this deletes
-both kinds. It sees every sandbox your token can see, including other people's on a shared team,
+`Sandbox.list()` returns an AgentSandbox for each sandbox with an agent and a bare Sandbox for the
+rest, and this deletes both kinds (`box.kind` tells them apart). It sees every sandbox your token can see, including other people's on a shared team,
 so read the dry run before you delete.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
@@ -28,7 +28,7 @@ try:
     for box in sessions:
         created = box.info.created_at
         print(
-            f"{box.sandbox_id}  {box.template}  {box.state}  age {now - created if created else '?'}"
+            f"{box.sandbox_id}  {box.template}  {box.state}  {box.kind}  age {now - created if created else '?'}"
         )
         if created and now - created > max_age:
             old.append(box)

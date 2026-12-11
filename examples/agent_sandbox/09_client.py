@@ -26,7 +26,9 @@ box = client.Sandbox.create(
 try:
     print("created :", box.session_id, box.kind)
 
-    same = client.Sandbox.get_session(box.session_id)  # a second handle on the sandbox
+    same = client.Sandbox.get(
+        box.session_id
+    )  # a second handle: an AgentSandbox, as it has an agent
     print("found   :", same.session_id, same.status)
     same.close()  # closes its connection only; the sandbox stays
 

@@ -39,12 +39,6 @@ with Sandbox.create() as sbx:
     except UnsupportedError as err:
         show("bare sandbox .agent.run", err)
 
-# `kind` is checked before any request.
-try:
-    Sandbox.get("x", kind="nope")
-except SandboxError as err:
-    show("bad kind", err)
-
 # No API purges an agent's records, so purge_history is refused before any request.
 with Sandbox.create(agent=agent) as box:
     try:
@@ -72,7 +66,7 @@ except SandboxError as err:
 
 # 404 from the API: no such sandbox. It carries the status and a request id.
 try:
-    Sandbox.get_session("00000000-0000-0000-0000-000000000000")
+    Sandbox.get("00000000-0000-0000-0000-000000000000")
 except NotFoundError as err:
     print(f"no such sandbox: status={err.status} request_id={err.request_id}")
 

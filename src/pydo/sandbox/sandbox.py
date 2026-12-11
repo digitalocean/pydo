@@ -66,9 +66,6 @@ from .types import (
     to_info,
 )
 
-#: What ``Sandbox.get`` and ``Sandbox.list`` take as ``kind``.
-_KINDS = ("sandbox", "session")
-
 
 def _make_client(
     token: Optional[str],
@@ -83,11 +80,6 @@ def _make_client(
     # Kept so a fork can open its own connection: it must outlive this one.
     client._sandbox_conn = (resolved, url)  # pylint: disable=protected-access
     return client
-
-
-def _check_kind(kind: Any, where: str) -> None:
-    if kind is not None and kind not in _KINDS:
-        raise SandboxError('%s: `kind` must be "sandbox" or "session"' % where)
 
 
 class _NoAgent:
@@ -398,43 +390,19 @@ class Sandbox:
         cls,
         sandbox_id: str,
         *,
-        kind: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> Union["Sandbox", AgentSandbox]:
-        """Fetches a sandbox by id through the sandbox API and returns a bare ``Sandbox``.
+        """Fetches a sandbox by id through the sandbox API.
 
-        With ``kind="session"`` it returns an :class:`~pydo.sandbox.AgentSandbox` for the
-        sandbox instead, the same as :meth:`get_session`. The sandbox API does not say
-        whether a sandbox has an agent: ``box.agent`` calls on one without fail with 404.
+        Returns an :class:`~pydo.sandbox.AgentSandbox` when the record has an ``agent``
+        (read from the response, with no extra request), otherwise a bare ``Sandbox``.
         """
-        _check_kind(kind, "Sandbox.get")
-        if kind == "session":
-            return cls.get_session(sandbox_id, token=token, api_url=api_url)
         client = _make_client(token, api_url)
         try:
-            return cls(
+            return _wrap(
                 client, to_info(_call(client.sandboxes.get, require_id(sandbox_id)))
             )
-        except BaseException:
-            client.close()
-            raise
-
-    @classmethod
-    def get_session(
-        cls,
-        session_id: str,
-        *,
-        token: Optional[str] = None,
-        api_url: Optional[str] = None,
-    ) -> AgentSandbox:
-        """Fetches an agent sandbox by id (its session id is the sandbox id). Returns an :class:`~pydo.sandbox.AgentSandbox`."""
-        if not session_id or not str(session_id).strip():
-            raise SandboxError("`session_id` is required")
-        client = _make_client(token, api_url)
-        try:
-            bare = cls(client, to_info(_call(client.sandboxes.get, session_id)))
-            return AgentSandbox(client, bare)
         except BaseException:
             client.close()
             raise
@@ -490,8 +458,8 @@ class Sandbox:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-    ) -> "Sandbox":
-        """Fetches a sandbox by id and resumes it if it is paused."""
+    ) -> Union["Sandbox", AgentSandbox]:
+        """Fetches a sandbox by id (an ``AgentSandbox`` if it has an agent) and resumes it if it is paused."""
         sandbox = cls.get(sandbox_id, token=token, api_url=api_url)
         if sandbox.state == _t.PAUSED:
             sandbox.resume()
@@ -501,7 +469,6 @@ class Sandbox:
     def list(
         cls,
         *,
-        kind: Optional[str] = None,
         state: Optional[SandboxState] = None,
         limit: Optional[int] = None,
         next_token: Optional[str] = None,
@@ -513,17 +480,9 @@ class Sandbox:
         Iterate the result to walk every page, or call
         :meth:`SandboxPaginator.next_items` for one page at a time.
 
-        ``kind="session"`` is not supported: the list holds agent sandboxes together with
-        bare ones and does not say which is which. Use :meth:`get_session` (or
-        ``get(id, kind="session")``) to get an :class:`~pydo.sandbox.AgentSandbox` by id.
+        Each item is an :class:`~pydo.sandbox.AgentSandbox` when its record has an ``agent``,
+        otherwise a bare ``Sandbox``.
         """
-        _check_kind(kind, "Sandbox.list")
-        if kind == "session":
-            raise UnsupportedError(
-                'Sandbox.list: kind="session" is not supported: Sandbox.list() returns every '
-                "sandbox, agent ones included. Use Sandbox.get_session(id) or "
-                'Sandbox.get(id, kind="session") to get an AgentSandbox.'
-            )
         return SandboxPaginator(
             _make_client(token, api_url),
             state=state,
@@ -857,6 +816,15 @@ class Sandbox:
             self.close()
 
 
+def _wrap(client: Any, info: SandboxInfo) -> Union["Sandbox", AgentSandbox]:
+    """An ``AgentSandbox`` when the record carries an ``agent``, else a bare ``Sandbox``.
+
+    Read from the record: no extra request.
+    """
+    bare = Sandbox(client, info)
+    return AgentSandbox(client, bare) if info.agent else bare
+
+
 class SandboxPaginator:
     """One page at a time via :meth:`next_items`, or every sandbox by iterating."""
 
@@ -884,7 +852,7 @@ class SandboxPaginator:
         """The token that resumes after the last page read, if there is one."""
         return self._token
 
-    def next_items(self) -> List[Sandbox]:
+    def next_items(self) -> List[Union[Sandbox, AgentSandbox]]:
         """Reads the next page."""
         if not self.has_next:
             raise SandboxError("no more sandboxes to list")
@@ -900,7 +868,7 @@ class SandboxPaginator:
         # ``with`` block closes only that one.
         conn = getattr(self._client, "_sandbox_conn", None)
         sandboxes = [
-            Sandbox(
+            _wrap(
                 _make_client(*conn) if conn else self._client,
                 to_info({"sandbox": item}),
             )
@@ -910,7 +878,7 @@ class SandboxPaginator:
             self._client.close()  # it served only the pages
         return sandboxes
 
-    def __iter__(self) -> Iterator[Sandbox]:
+    def __iter__(self) -> Iterator[Union[Sandbox, AgentSandbox]]:
         while self.has_next:
             yield from self.next_items()
 

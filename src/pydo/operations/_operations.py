@@ -131,9 +131,9 @@ def build_actor_limits_update_request(actor_id: str, **kwargs: Any) -> HttpReque
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_provider_credentials_create_request(
+def build_provider_credentials_create_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -196,9 +196,9 @@ def build_provider_credentials_get_request(id: str, **kwargs: Any) -> HttpReques
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_provider_credentials_update_request(
+def build_provider_credentials_update_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -224,9 +224,9 @@ def build_provider_credentials_update_request(
     return HttpRequest(method="PATCH", url=_url, headers=_headers, **kwargs)
 
 
-def build_provider_credentials_delete_request(
+def build_provider_credentials_delete_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -1954,9 +1954,9 @@ def build_one_clicks_list_request(
     )
 
 
-def build_one_clicks_install_kubernetes_request(
+def build_one_clicks_install_kubernetes_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -2821,9 +2821,9 @@ def build_harness_validate_session_policy_request(  # pylint: disable=name-too-l
     )
 
 
-def build_harness_list_session_sandbox_sizes_request(
+def build_harness_list_session_sandbox_sizes_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -4123,9 +4123,9 @@ def build_harness_post_trigger_webhook_request(  # pylint: disable=name-too-long
     )
 
 
-def build_harness_list_webhook_providers_request(
+def build_harness_list_webhook_providers_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -5285,9 +5285,9 @@ def build_apps_get_metrics_bandwidth_daily_request(  # pylint: disable=name-too-
     )
 
 
-def build_apps_list_metrics_bandwidth_daily_request(
+def build_apps_list_metrics_bandwidth_daily_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -7694,9 +7694,9 @@ def build_dedicated_inferences_list_request(
     )
 
 
-def build_dedicated_inferences_create_request(
+def build_dedicated_inferences_create_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -7893,9 +7893,9 @@ def build_dedicated_inferences_delete_tokens_request(  # pylint: disable=name-to
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_dedicated_inferences_list_sizes_request(
+def build_dedicated_inferences_list_sizes_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -8635,9 +8635,9 @@ def build_droplets_destroy_retry_with_associated_resources_request(  # pylint: d
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_droplets_list_neighbors_ids_request(
+def build_droplets_list_neighbors_ids_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -9921,9 +9921,9 @@ def build_insights_list_alert_instances_request(  # pylint: disable=name-too-lon
     )
 
 
-def build_insights_get_alert_instance_request(
+def build_insights_get_alert_instance_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -10123,9 +10123,9 @@ def build_insights_create_dashboard_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_insights_get_dashboard_schema_request(
+def build_insights_get_dashboard_schema_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -10251,9 +10251,9 @@ def build_insights_list_log_export_destinations_request(  # pylint: disable=name
     )
 
 
-def build_insights_create_log_export_destination_request(
+def build_insights_create_log_export_destination_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -10444,9 +10444,9 @@ def build_insights_list_log_export_policies_request(  # pylint: disable=name-too
     )
 
 
-def build_insights_create_log_export_policy_request(
+def build_insights_create_log_export_policy_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -10564,9 +10564,9 @@ def build_insights_list_notification_channels_request(  # pylint: disable=name-t
     )
 
 
-def build_insights_create_notification_channel_request(
+def build_insights_create_notification_channel_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -12090,9 +12090,9 @@ def build_kubernetes_add_registries_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_kubernetes_remove_registries_request(
+def build_kubernetes_remove_registries_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -12980,9 +12980,9 @@ def build_monitoring_list_alert_policy_request(  # pylint: disable=name-too-long
     )
 
 
-def build_monitoring_create_alert_policy_request(
+def build_monitoring_create_alert_policy_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -14516,9 +14516,9 @@ def build_monitoring_get_database_mysql_schema_latency_request(  # pylint: disab
     )
 
 
-def build_monitoring_create_destination_request(
+def build_monitoring_create_destination_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -14539,9 +14539,9 @@ def build_monitoring_create_destination_request(
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_monitoring_list_destinations_request(
+def build_monitoring_list_destinations_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -15517,9 +15517,9 @@ def build_projects_assign_resources_request(
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_projects_list_resources_default_request(
+def build_projects_list_resources_default_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -15533,9 +15533,9 @@ def build_projects_list_resources_default_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_projects_assign_resources_default_request(
+def build_projects_assign_resources_default_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -15677,9 +15677,9 @@ def build_registries_get_docker_credentials_request(  # pylint: disable=name-too
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_registries_get_subscription_request(
+def build_registries_get_subscription_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -15693,9 +15693,9 @@ def build_registries_get_subscription_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_registries_update_subscription_request(
+def build_registries_update_subscription_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -16102,9 +16102,9 @@ def build_registry_get_subscription_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_registry_update_subscription_request(
+def build_registry_update_subscription_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -17356,6 +17356,32 @@ def build_sandboxes_get_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
+def build_sandboxes_update_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    content_type: Optional[str] = kwargs.pop(
+        "content_type", _headers.pop("Content-Type", None)
+    )
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    if content_type is not None:
+        _headers["Content-Type"] = _SERIALIZER.header(
+            "content_type", content_type, "str"
+        )
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="PATCH", url=_url, headers=_headers, **kwargs)
+
+
 def build_sandboxes_delete_request(sandbox_id: str, **kwargs: Any) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
@@ -18346,11 +18372,7 @@ def build_sandboxes_post_files_upload_part_upload_urls_request(  # pylint: disab
 
 
 def build_sandboxes_get_files_watch_request(
-    sandbox_id: str,
-    *,
-    path: Optional[str] = None,
-    recursive: Optional[bool] = None,
-    **kwargs: Any,
+    sandbox_id: str, *, path: str, recursive: Optional[bool] = None, **kwargs: Any
 ) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
     _params = case_insensitive_dict(kwargs.pop("params", {}) or {})
@@ -18366,8 +18388,7 @@ def build_sandboxes_get_files_watch_request(
     _url: str = _url.format(**path_format_arguments)  # type: ignore
 
     # Construct parameters
-    if path is not None:
-        _params["path"] = _SERIALIZER.query("path", path, "str")
+    _params["path"] = _SERIALIZER.query("path", path, "str")
     if recursive is not None:
         _params["recursive"] = _SERIALIZER.query("recursive", recursive, "bool")
 
@@ -18579,9 +18600,9 @@ def build_security_list_settings_request(
     )
 
 
-def build_security_update_settings_plan_request(
+def build_security_update_settings_plan_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -18602,9 +18623,9 @@ def build_security_update_settings_plan_request(
     return HttpRequest(method="PUT", url=_url, headers=_headers, **kwargs)
 
 
-def build_security_create_suppression_request(
+def build_security_create_suppression_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -19433,9 +19454,9 @@ def build_vector_databases_delete_request(id: str, **kwargs: Any) -> HttpRequest
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_vector_databases_list_backups_request(
+def build_vector_databases_list_backups_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -19526,9 +19547,9 @@ def build_vector_databases_get_credentials_request(  # pylint: disable=name-too-
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_vector_databases_post_resize_request(
+def build_vector_databases_post_resize_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -19554,9 +19575,9 @@ def build_vector_databases_post_resize_request(
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_vector_databases_update_tags_request(
+def build_vector_databases_update_tags_request(  # pylint: disable=name-too-long
     id: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -21739,9 +21760,9 @@ def build_genai_list_anthropic_api_keys_request(  # pylint: disable=name-too-lon
     )
 
 
-def build_genai_create_anthropic_api_key_request(
+def build_genai_create_anthropic_api_key_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22019,9 +22040,9 @@ def build_genai_list_evaluation_datasets_request(  # pylint: disable=name-too-lo
     )
 
 
-def build_genai_create_evaluation_dataset_request(
+def build_genai_create_evaluation_dataset_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22107,9 +22128,9 @@ def build_genai_get_evaluation_dataset_download_url_request(  # pylint: disable=
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_list_evaluation_metrics_request(
+def build_genai_list_evaluation_metrics_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -22123,9 +22144,9 @@ def build_genai_list_evaluation_metrics_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_custom_evaluation_metric_request(
+def build_genai_create_custom_evaluation_metric_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22195,9 +22216,9 @@ def build_genai_delete_custom_evaluation_metric_request(  # pylint: disable=name
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_run_evaluation_test_case_request(
+def build_genai_run_evaluation_test_case_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22301,9 +22322,9 @@ def build_genai_get_evaluation_run_prompt_results_request(  # pylint: disable=na
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_list_evaluation_test_cases_request(
+def build_genai_list_evaluation_test_cases_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -22317,9 +22338,9 @@ def build_genai_list_evaluation_test_cases_request(
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_evaluation_test_case_request(
+def build_genai_create_evaluation_test_case_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22600,9 +22621,9 @@ def build_genai_list_knowledge_bases_request(
     )
 
 
-def build_genai_create_knowledge_base_request(
+def build_genai_create_knowledge_base_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22813,9 +22834,9 @@ def build_genai_get_knowledge_base_request(uuid: str, **kwargs: Any) -> HttpRequ
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_update_knowledge_base_request(
+def build_genai_update_knowledge_base_request(  # pylint: disable=name-too-long
     uuid: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -22841,9 +22862,9 @@ def build_genai_update_knowledge_base_request(
     return HttpRequest(method="PUT", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_delete_knowledge_base_request(
+def build_genai_delete_knowledge_base_request(  # pylint: disable=name-too-long
     uuid: str, **kwargs: Any
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -22908,9 +22929,9 @@ def build_genai_list_model_evaluation_metrics_request(  # pylint: disable=name-t
     )
 
 
-def build_genai_list_model_evaluation_presets_request(
+def build_genai_list_model_evaluation_presets_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     accept = _headers.pop("Accept", "application/json")
@@ -23025,9 +23046,9 @@ def build_genai_list_model_evaluation_runs_request(  # pylint: disable=name-too-
     )
 
 
-def build_genai_create_model_evaluation_run_request(
+def build_genai_create_model_evaluation_run_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -23674,9 +23695,9 @@ def build_genai_delete_model_router_request(uuid: str, **kwargs: Any) -> HttpReq
     return HttpRequest(method="DELETE", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_oauth2_dropbox_tokens_request(
+def build_genai_create_oauth2_dropbox_tokens_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -23747,9 +23768,9 @@ def build_genai_list_openai_api_keys_request(
     )
 
 
-def build_genai_create_openai_api_key_request(
+def build_genai_create_openai_api_key_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24116,9 +24137,9 @@ def build_genai_create_scenario_set_upload_presigned_urls_request(  # pylint: di
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_genai_create_generated_scenario_set_request(
+def build_genai_create_generated_scenario_set_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24315,9 +24336,9 @@ def build_genai_list_scenarios_request(
     )
 
 
-def build_genai_create_scheduled_indexing_request(
+def build_genai_create_scheduled_indexing_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24429,9 +24450,9 @@ def build_genai_list_simulation_runs_request(
     )
 
 
-def build_genai_create_simulation_run_request(
+def build_genai_create_simulation_run_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -24865,9 +24886,9 @@ def build_genai_list_evaluation_test_cases_by_workspace_request(  # pylint: disa
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_inference_create_chat_completion_request(
+def build_inference_create_chat_completion_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -25007,9 +25028,9 @@ def build_inference_create_response_request(**kwargs: Any) -> HttpRequest:
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
-def build_inference_create_async_invoke_request(
+def build_inference_create_async_invoke_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -25114,9 +25135,9 @@ def build_inference_get_video_content_request(  # pylint: disable=name-too-long
     return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
 
 
-def build_inference_create_batch_file_request(
+def build_inference_create_batch_file_request(  # pylint: disable=name-too-long
     **kwargs: Any,
-) -> HttpRequest:  # pylint: disable=name-too-long
+) -> HttpRequest:
     _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
 
     content_type: Optional[str] = kwargs.pop(
@@ -285421,6 +285442,155 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               "SANDBOX_STATE_PAUSED", and "SANDBOX_STATE_CREATING".
                             "template": "str",  # The name of the template the sandbox
                               was created from. Required.
+                            "agent": {
+                                "harness": "str",  # The agent to run:
+                                  ``claude-code``"" , ``opencode``"" , ``codex``"" , ``cursor``"" ,
+                                  ``hermes``"" , ``openhands``"" , ``crewai``"" , ``langgraph`` or
+                                  ``codex-agentapi``. ``hermes`` and ``openhands`` do not pause when
+                                  idle: pause or delete the sandbox when it is not in use.
+                                  ``openhands`` and ``crewai`` are available to enrolled teams only.
+                                  ``crewai`` and ``langgraph`` run the code that ``framework`` names.
+                                  ``codex-agentapi`` runs its agent loop at OpenAI, so its sandbox
+                                  cannot be snapshotted, forked or rolled back (""
+                                  ``FAILED_PRECONDITION``"" ). Required.
+                                "framework": {
+                                    "repo": "str",  # The full
+                                      ``https://github.com/`` clone URL. Required.
+                                    "repo_sha": "str",  # The exact 40-character
+                                      commit to check out. Branch and tag names are refused. Required.
+                                    "object": "str",  # Optional. For harness
+                                      ``crewai`` only. The ``module:attr`` naming the Crew, when the
+                                      checkout has no ``crewai.json``.
+                                    "subdir": "str"  # Optional. Optional. The
+                                      repository directory that holds the agent.
+                                },
+                                "inputs": {
+                                    "defaults": {
+                                        "str": {}  # Optional. Inputs merged
+                                          under every turn.
+                                    },
+                                    "prompt_key": "str",  # Optional. The input a
+                                      turn's text fills. Required with ``schema``.
+                                    "schema": {
+                                        "str": {
+                                            "type": "str",  # One of
+                                              ``string``"" , ``integer``"" , ``number``"" , or
+                                              ``boolean``. Required.
+                                            "required": bool  # Optional.
+                                              Refuse a turn that leaves the input unset.
+                                        }
+                                    }
+                                },
+                                "model": "str",  # Optional. The model the agent
+                                  uses, as a model id from the inference catalog (for example
+                                  ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                                "openai_session_id": "str",  # Optional. For harness
+                                  ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI
+                                  Agents API session you created for this sandbox.
+                                "permissions": {
+                                    "default": "str",  # Optional. What the agent
+                                      does for a tool no rule matches: ``allow``"" , ``ask`` or
+                                      ``deny``.
+                                    "rules": [
+                                        {
+                                            "action": "str",  # What to
+                                              do for a matching tool call: ``allow``"" , ``ask`` or
+                                              ``deny``. Required.
+                                            "tool": "str",  # The tool,
+                                              for example ``bash`` or ``file.read``. Required.
+                                            "enforcement": "str",  #
+                                              Optional. How strictly the agent enforces the rule:
+                                              ``strict`` or ``best-effort``. Empty means ``strict``.
+                                            "match": {
+                                                "str": "str"  #
+                                                  Optional. Optional argument matchers: argument name
+                                                  to a glob of its value.
+                                            }
+                                        }
+                                    ]
+                                },
+                                "runtime_config": {},  # Optional. For harness
+                                  ``codex-agentapi`` only. The OpenAI Agents API create-session body
+                                  ("" ``agent``"" , ``environment``"" , ``input``"" ), stored and
+                                  passed on unchanged.
+                                "secrets": {
+                                    "str": {
+                                        "oauth": {
+                                            "provider": "str",  # The
+                                              provider, for example ``github``. Your team must have
+                                              connected it. Required.
+                                            "actor": "str"  # Optional.
+                                              Optional. The label of a specific connection of that
+                                              provider. Empty uses your team's default connection for
+                                              it.
+                                        },
+                                        "scheme": "str",  # Optional. With
+                                          ``url`` only. How the proxy sends the credential: ``bearer``
+                                          (an ``Authorization: Bearer`` header, the default) or
+                                          ``raw``.
+                                        "url": "str",  # Optional. With
+                                          ``value`` only. The agent gets a placeholder instead of the
+                                          value, and the sandbox's egress proxy sends the real
+                                          credential only on requests to this ``https://`` URL (its
+                                          host, and its path as a prefix).
+                                        "value": "str"  # Optional. The
+                                          credential itself.
+                                    }
+                                },
+                                "skills": [
+                                    {
+                                        "description": "str",  # Short
+                                          description of when the agent should use the skill. Required.
+                                        "instructions": "str",  # Full
+                                          markdown instructions for the skill. Required.
+                                        "name": "str",  # Skill name
+                                          (lowercase letters, digits and hyphens). Required.
+                                        "allowed_tools": [
+                                            "str"  # Optional. Optional
+                                              list of tool names this skill is allowed to invoke.
+                                        ],
+                                        "license": "str",  # Optional.
+                                          Optional SPDX license identifier.
+                                        "metadata": {
+                                            "str": "str"  # Optional.
+                                              Optional key-value metadata for the skill.
+                                        }
+                                    }
+                                ],
+                                "system_prompt": "str",  # Optional. Standing
+                                  instructions given to the agent at session start.
+                                "tools": [
+                                    {
+                                        "name": "str",  # Name of an inline
+                                          MCP server, or a DigitalOcean catalog ref (for example
+                                          ``do.actions``"" ). Required.
+                                        "auth": {
+                                            "header": "str",  # HTTP
+                                              header name (for example ``Authorization``"" ). Required.
+                                            "secret": "str"  # Name of a
+                                              secret declared in ``agent.secrets`` or ``env_vars``.
+                                              Required.
+                                        },
+                                        "preload_tools": [
+                                            "str"  # Optional. Catalog
+                                              refs only. Tool names to preload into the agent's
+                                              context.
+                                        ],
+                                        "tools": [
+                                            "str"  # Optional. Tool names
+                                              or toolbelt refs to expose from this server. Empty
+                                              exposes every tool the server offers.
+                                        ],
+                                        "url": "str"  # Optional. HTTPS URL
+                                          of an inline MCP server. Omit for a catalog ref.
+                                    }
+                                ]
+                            },
+                            "expires_at": "2020-02-20 00:00:00",  # Optional. When the
+                              sandbox will be automatically deleted, running or paused. Set while state
+                              is ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                              ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back
+                              do not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                             "ingress_ports": [
                                 0  # Optional. Guest ports the sandbox may publish as
                                   preview URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ).
@@ -285428,6 +285598,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                   ``openhands``"" ) or when it was created before ports were recorded.
                                   Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                             ],
+                            "max_timeout_seconds": 0,  # Optional. How long the sandbox
+                              may live, in seconds, before it is automatically deleted, if configured
+                              at creation. Pausing and resuming do not change it.
                             "restored_from_snapshot_id": "str",  # Optional. The snapshot
                               the sandbox was started from, if any.
                             "size_slug": "str",  # Optional. The size of the sandbox, as
@@ -285737,6 +285910,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           9119, 18000, 49983, 50051) are refused. Fixed for the life of the sandbox.
                           The ``openhands`` template publishes none.
                     ],
+                    "max_timeout_seconds": 0,  # Optional. Optional lifetime of the sandbox in
+                      seconds (between 60 and 86400, for example 3600), counted from when it becomes
+                      ready. When reached, the sandbox is automatically deleted, whether it is running
+                      or paused. Traffic, pausing, resuming and rolling back do not extend it; ``PATCH
+                      /v2/sandboxes/{sandbox_id}`` with a new ``max_timeout_seconds`` does, on a
+                      running or paused sandbox. A forked sandbox gets its own ``max_timeout_seconds``
+                      lifetime, counted from when it becomes ready. When omitted, no max-timeout
+                      applies.
                     "mounts": [
                         {
                             "access_key": "str",  # Optional. Access key for the bucket.
@@ -285809,6 +285990,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -285816,6 +286138,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -285893,6 +286218,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -285900,6 +286366,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -286109,6 +286578,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           9119, 18000, 49983, 50051) are refused. Fixed for the life of the sandbox.
                           The ``openhands`` template publishes none.
                     ],
+                    "max_timeout_seconds": 0,  # Optional. Optional lifetime of the sandbox in
+                      seconds (between 60 and 86400, for example 3600), counted from when it becomes
+                      ready. When reached, the sandbox is automatically deleted, whether it is running
+                      or paused. Traffic, pausing, resuming and rolling back do not extend it; ``PATCH
+                      /v2/sandboxes/{sandbox_id}`` with a new ``max_timeout_seconds`` does, on a
+                      running or paused sandbox. A forked sandbox gets its own ``max_timeout_seconds``
+                      lifetime, counted from when it becomes ready. When omitted, no max-timeout
+                      applies.
                     "mounts": [
                         {
                             "access_key": "str",  # Optional. Access key for the bucket.
@@ -286181,6 +286658,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -286188,6 +286806,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -289157,6 +289778,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -289164,6 +289926,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -289255,6 +290020,823 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    def update(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any,
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Sandbox.
+
+        Update mutable settings on a running or paused durable sandbox. Every field
+        is optional. Setting ``max_timeout_seconds`` updates the sandbox's lifetime
+        limit and resets ``expires_at`` to now + ``max_timeout_seconds``\\ ; omitting it
+        leaves the current timeout unchanged. A body that sets no fields is
+        rejected.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "max_timeout_seconds": 0  # Optional. New lifetime in seconds for a running
+                      or paused durable sandbox (between 60 and 86400, for example 3600). When set,
+                      resets ``expires_at`` to now + ``max_timeout_seconds``. When omitted, the current
+                      timeout is left unchanged.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    def update(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any,
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Sandbox.
+
+        Update mutable settings on a running or paused durable sandbox. Every field
+        is optional. Setting ``max_timeout_seconds`` updates the sandbox's lifetime
+        limit and resets ``expires_at`` to now + ``max_timeout_seconds``\\ ; omitting it
+        leaves the current timeout unchanged. A body that sets no fields is
+        rejected.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace
+    def update(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Sandbox.
+
+        Update mutable settings on a running or paused durable sandbox. Every field
+        is optional. Setting ``max_timeout_seconds`` updates the sandbox's lifetime
+        limit and resets ``expires_at`` to now + ``max_timeout_seconds``\\ ; omitting it
+        leaves the current timeout unchanged. A body that sets no fields is
+        rejected.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "max_timeout_seconds": 0  # Optional. New lifetime in seconds for a running
+                      or paused durable sandbox (between 60 and 86400, for example 3600). When set,
+                      resets ``expires_at`` to now + ``max_timeout_seconds``. When omitted, the current
+                      timeout is left unchanged.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409, 422
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_update_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409, 422]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 422:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -289608,6 +291190,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -289615,6 +291338,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -289775,6 +291501,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -289782,6 +291649,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -290442,6 +292312,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -290449,6 +292460,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -290526,6 +292540,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -290533,6 +292688,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -290612,6 +292770,147 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           and "SANDBOX_STATE_CREATING".
                         "template": "str",  # The name of the template the sandbox was
                           created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
                         "ingress_ports": [
                             0  # Optional. Guest ports the sandbox may publish as preview
                               URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
@@ -290619,6 +292918,9 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``openhands``"" ) or when it was created before ports were recorded.
                               Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
                         ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
                         "restored_from_snapshot_id": "str",  # Optional. The snapshot the
                           sandbox was started from, if any.
                         "size_slug": "str",  # Optional. The size of the sandbox, as a size
@@ -298560,7 +300862,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         self,
         sandbox_id: str,
         *,
-        path: Optional[str] = None,
+        path: str,
         recursive: Optional[bool] = None,
         **kwargs: Any,
     ) -> JSON:
@@ -298577,24 +300879,33 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``FILE_EVENT_TYPE_WRITE``\\ , ``FILE_EVENT_TYPE_REMOVE``\\ ,
         ``FILE_EVENT_TYPE_RENAME`` or ``FILE_EVENT_TYPE_CHMOD``. A single operation can
         produce several events (creating a file with content is CREATE then
-        WRITE). ``keepalive`` events keep an idle stream open through proxies and
-        carry no data.
+        WRITE), and writes made in quick succession to the same file can be
+        reported as one WRITE. Moving an entry is a RENAME for the old name
+        followed by a CREATE for the new name; the RENAME event does not carry the
+        new name. ``keepalive`` events, sent about every 15 seconds while the
+        directory is idle, keep the stream open through proxies and carry no data.
 
         With ``recursive``\\ , directories below the path are watched too, including ones
         created after the watch began. Symlinks are not followed. Changes made
         while no client is connected are not replayed: after a disconnect,
         reconnect and list the directory again before relying on new events.
 
-        The watch works on a running or a paused sandbox; a paused sandbox
-        resumes. It ends when the client disconnects, the sandbox is stopped, or
-        the guest fails. A sandbox runs a limited number of watches at once; over
-        the limit the request answers ``429``. A path on a network file system
-        cannot be watched and answers ``400``.
+        The watch ends when the client disconnects, and shortly after the sandbox
+        is deleted or its guest fails. A sandbox runs a limited number of watches at
+        once; over the limit the request answers ``429``. A path that is not a
+        directory, or is on a network file system, answers ``400``. ``404`` means the
+        path does not exist. ``409`` means the sandbox cannot watch directories, for example because it
+        was
+        created from a template image built before watching was supported; create a
+        new sandbox from an updated template. ``503`` means the watch could not be
+        started, because the sandbox's data path was unavailable or did not answer in
+        time; retry. A failure after the stream has started ends it with an ``error``
+        object, for example when directory events were lost; reopen the watch.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :keyword path: The directory to watch, relative to the workspace or absolute inside it. Default
-         value is None.
+        :keyword path: The directory to watch, relative to the workspace or absolute inside it.
+         Required.
         :paramtype path: str
         :keyword recursive: Also watch the directories below ``path``\\ , including ones created later.
          Default value is None.
@@ -298642,7 +300953,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           this event are reported.
                     }
                 }
-                # response body for status code(s): 400, 403, 404, 409
+                # response body for status code(s): 400, 403, 404, 409, 503
                 response == {
                     "id": "str",  # A short, stable ID for the error, for example ``not_found``.
                       Required.
@@ -298687,7 +300998,7 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [200, 400, 403, 404, 409]:
+        if response.status_code not in [200, 400, 403, 404, 409, 503]:
             if _stream:
                 response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -298759,6 +301070,22 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )

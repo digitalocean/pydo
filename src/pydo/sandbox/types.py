@@ -38,6 +38,10 @@ class SandboxInfo:
     restored_from_snapshot_id: Optional[str] = None
     #: The persistent workspace attached to the sandbox, if any.
     workspace_id: Optional[str] = None
+    #: The managed agent the sandbox was created with (``harness``, ``model``,
+    #: ``permissions``, ``skills``, ``tools`` and the rest), or ``None`` for a bare
+    #: sandbox. The API never returns its ``secrets`` or ``runtime_config``.
+    agent: Optional[Mapping[str, Any]] = None
 
 
 @dataclass
@@ -67,6 +71,14 @@ def to_info(body: Any) -> SandboxInfo:
     if not raw or not raw.get("sandbox_id"):
         raise SandboxError("the API response did not include the sandbox")
     created = raw.get("created_at")
+    agent = raw.get("agent")
+    if isinstance(agent, Mapping):
+        # Defensive: these two are never in the response, and never kept if they are.
+        agent = {
+            k: v for k, v in agent.items() if k not in ("secrets", "runtime_config")
+        }
+    else:
+        agent = None
     return SandboxInfo(
         sandbox_id=raw["sandbox_id"],
         template=raw.get("template") or "",
@@ -75,6 +87,7 @@ def to_info(body: Any) -> SandboxInfo:
         created_at=_parse_time(created) if created else None,
         restored_from_snapshot_id=raw.get("restored_from_snapshot_id"),
         workspace_id=raw.get("workspace_id"),
+        agent=agent or None,
     )
 
 

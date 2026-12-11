@@ -51,6 +51,7 @@ SANDBOX = {
     "state": "SANDBOX_STATE_RUNNING",
 }
 AGENT = Agent("opencode", model="anthropic-claude-sonnet-5.5")
+SANDBOX_AGENT = {**SANDBOX, "agent": {"harness": "opencode", "model": "m"}}
 
 
 def http_error(status, message="failed"):
@@ -636,31 +637,64 @@ async def test_async_with_kills_the_sandbox_and_closes_the_client(install):
 # -- get, list, kind ------------------------------------------------------
 
 
-async def test_get_by_kind_and_list_session_is_unsupported(install):
-    client = install()
-    assert (await Sandbox.get("sb-1")).kind == "sandbox"
-    for found in (
-        await Sandbox.get("sb-1", kind="session"),
-        await Sandbox.get_session("sb-1"),
-    ):
-        assert (found.kind, found.sandbox_id, found.status) == (
-            "session",
-            "sb-1",
-            "SANDBOX_STATE_RUNNING",
-        )
-    with pytest.raises(UnsupportedError, match="get_session"):
-        Sandbox.list(kind="session")
-    assert not client.agents.sessions.calls
+def requests_made(client):
+    return client.requested, client.agents.sessions.calls
 
 
-async def test_an_unknown_kind_fails_before_any_request(monkeypatch):
-    monkeypatch.setattr(
-        sandbox_module, "_make_client", lambda *_: pytest.fail("client")
+async def test_get_with_an_agent_returns_an_agent_sandbox_without_extra_requests(
+    install,
+):
+    client = install(routes={"get": (200, {"sandbox": SANDBOX_AGENT})})
+    found = await Sandbox.get("sb-1")
+    assert isinstance(found, AgentSandbox)
+    assert (found.kind, found.sandbox_id, found.status) == (
+        "session",
+        "sb-1",
+        "SANDBOX_STATE_RUNNING",
     )
-    with pytest.raises(SandboxError, match="kind"):
-        await Sandbox.get("x", kind="vm")
-    with pytest.raises(SandboxError, match="kind"):
-        Sandbox.list(kind="vm")
+    assert found.info.agent == {"harness": "opencode", "model": "m"}
+    assert found.agent is not None and type(found.agent).__name__ == "AgentHandle"
+    assert [c[0] for c in client.sandboxes.calls] == ["get"]
+    assert requests_made(client) == ([], [])
+
+
+async def test_get_without_an_agent_returns_a_bare_sandbox(install):
+    client = install()
+    found = await Sandbox.get("sb-1")
+    assert not isinstance(found, AgentSandbox)
+    assert (found.kind, found.info.agent) == ("sandbox", None)
+    assert requests_made(client) == ([], [])
+
+
+async def test_secrets_never_land_on_the_info(install):
+    agent = {"harness": "x", "secrets": {"K": "v"}, "runtime_config": {"a": 1}}
+    install(routes={"get": (200, {"sandbox": {**SANDBOX, "agent": agent}})})
+    found = await Sandbox.get("sb-1")
+    assert found.info.agent == {"harness": "x"}
+
+
+async def test_list_mixes_agent_and_bare_sandboxes(install):
+    other = {**SANDBOX, "sandbox_id": "sb-2"}
+    client = install(
+        routes={"list": (200, {"sandboxes": [SANDBOX_AGENT, other]})},
+    )
+    items = [s async for s in Sandbox.list()]
+    assert [(type(s).__name__, s.sandbox_id) for s in items] == [
+        ("AgentSandbox", "sb-1"),
+        ("Sandbox", "sb-2"),
+    ]
+    assert items[0].info.agent["harness"] == "opencode"
+    assert requests_made(client) == ([], [])
+
+
+async def test_connect_returns_an_agent_sandbox_only_with_an_agent(install):
+    client = install(routes={"get": (200, {"sandbox": SANDBOX_AGENT})})
+    found = await Sandbox.connect("sb-1")
+    assert isinstance(found, AgentSandbox)
+    client = install()
+    found = await Sandbox.connect("sb-1")
+    assert not isinstance(found, AgentSandbox)
+    assert requests_made(client) == ([], [])
 
 
 async def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(install):
@@ -802,10 +836,7 @@ async def test_the_client_binds_the_connection_for_every_form(monkeypatch, insta
     )
     bound = SandboxClient(token="t", api_url="https://x")
     assert (await bound.Sandbox.create(agent=AGENT)).kind == "session"
-    assert (await bound.Sandbox.get("sb-1", kind="session")).kind == "session"
-    assert (await bound.Sandbox.get_session("sb-1")).kind == "session"
-    with pytest.raises(UnsupportedError):
-        bound.Sandbox.list(kind="session")
+    assert (await bound.Sandbox.get("sb-1")).kind == "sandbox"
     await bound.Sandbox.trigger("t", "p", agent=AGENT, cron="* * * * *")
     assert set(seen) == {("t", "https://x")}
 
