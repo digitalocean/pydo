@@ -282,3 +282,26 @@ async def test_wait_until_running_polls(fake):
     sb = await Sandbox.get("sb-1")
     await sb.wait_until_running(poll_interval=0.001)
     assert sb.state == "SANDBOX_STATE_RUNNING"
+
+
+async def test_idempotency_key_on_create_fork_and_rollback(fake):
+    clients = fake(
+        {
+            "create": [(201, {"sandbox": raw("sb-1")})],
+            "post_rollback": [(200, {"sandbox": raw("sb-1")})],
+            "post_fork": [(201, {"forks": []})],
+        }
+    )
+    sb = await Sandbox.create()
+    await Sandbox.create(idempotency_key="mine")
+    await sb.rollback("snap-1")
+    await sb.fork(1)
+    await sb.rollback("snap-1", idempotency_key="k1")
+    await sb.fork(1, idempotency_key="k2")
+    keys = {}
+    for client in clients:
+        for name, _args, kwargs in client.sandboxes.calls:
+            keys.setdefault(name, []).append(kwargs.get("idempotency_key"))
+    assert len(keys["create"][0]) == 36 and keys["create"][1] == "mine"
+    assert keys["post_rollback"] == [None, "k1"]
+    assert keys["post_fork"] == [None, "k2"]

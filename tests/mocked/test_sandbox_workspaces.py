@@ -224,3 +224,15 @@ def test_client_binds_the_connection(rsps):
     assert rsps.calls[0].request.headers["Authorization"] == "Bearer test-token"
     rsps.add(responses.DELETE, BASE + "/w-1", status=204)
     assert client.Workspace.delete("w-1") is True
+
+
+@responses.activate
+def test_create_sends_an_idempotency_key_by_default_and_honors_yours():
+    import re
+
+    responses.add(responses.POST, BASE, json={"workspace": ws()}, status=201)
+    Workspace.create(1, **CONN)
+    Workspace.create(1, idempotency_key="mine", **CONN)
+    first, second = (c.request.headers.get("Idempotency-Key") for c in responses.calls)
+    assert re.match(r"^[0-9a-f-]{36}$", first)
+    assert second == "mine"

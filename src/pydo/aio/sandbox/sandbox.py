@@ -18,6 +18,7 @@ Hand-written; preserved across ``make generate``. The async twin of
 
 import asyncio
 import time
+import uuid
 from datetime import datetime
 from typing import (
     Any,
@@ -179,6 +180,7 @@ class Sandbox:
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        idempotency_key: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox": ...
@@ -215,6 +217,7 @@ class Sandbox:
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        idempotency_key: Optional[str] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
         name: Optional[str] = None,
@@ -236,10 +239,11 @@ class Sandbox:
                 or mounts is not None
                 or workspace_id is not None
                 or ingress_ports is not None
+                or idempotency_key is not None
             ):
                 raise UnsupportedError(
                     "Sandbox.create: `restore_from_snapshot_id`, `network`, "
-                    "`mounts`, `workspace_id` and `ingress_ports` are not supported on an agent sandbox"
+                    "`mounts`, `workspace_id`, `ingress_ports` and `idempotency_key` are not supported on an agent sandbox"
                 )
             return await cls._create_agent(
                 agent, manifest, name, template, size, allow_internet_access, env_vars,
@@ -277,9 +281,18 @@ class Sandbox:
             workspace_id,
             ingress_ports,
         )
+        # One key per call, the same on every retry of it.
+        idempotency_key = idempotency_key or str(uuid.uuid4())
         client = _make_client(token, api_url)
         try:
-            return cls(client, to_info(await _call(client.sandboxes.create, body)))
+            return cls(
+                client,
+                to_info(
+                    await _call(
+                        client.sandboxes.create, body, idempotency_key=idempotency_key
+                    )
+                ),
+            )
         except BaseException:
             await client.close()
             raise
@@ -542,12 +555,19 @@ class Sandbox:
         """True when the sandbox is running right now. Reads the API."""
         return (await self.get_info()).state == _t.RUNNING
 
-    async def rollback(self, snapshot_id: str) -> SandboxInfo:
+    async def rollback(
+        self, snapshot_id: str, *, idempotency_key: Optional[str] = None
+    ) -> SandboxInfo:
         """Restores this sandbox to one of its own ``COMPLETE`` snapshots.
 
         It keeps its id and is running when this returns. Running commands end
         and in-flight file transfers are cancelled. A sandbox with a workspace
         cannot be rolled back.
+
+        :keyword idempotency_key: Makes a retried call safe: within 24 hours the same
+            key and arguments return the first result, and the same key with
+            different arguments raises :class:`~pydo.sandbox.InvalidRequestError`
+            (422). Up to 255 printable ASCII characters. No key is sent unless you pass one.
         """
         if not snapshot_id or not str(snapshot_id).strip():
             raise SandboxError("Sandbox.rollback: `snapshot_id` is required")
@@ -556,26 +576,38 @@ class Sandbox:
                 self._client.sandboxes.post_rollback,
                 self.sandbox_id,
                 {"snapshot_id": snapshot_id},
+                idempotency_key=idempotency_key,
             )
         )
         return self.info
 
-    async def fork(self, count: int = 1) -> List[ForkResult]:
+    async def fork(
+        self, count: int = 1, *, idempotency_key: Optional[str] = None
+    ) -> List[ForkResult]:
         """Starts ``count`` (1 to 4, default 1) new sandboxes from the current state of this one.
 
         The source must be running or paused. The results come back in order:
         check each ``error``, because one fork can fail while the others start.
         Every fork starts from one snapshot that you own: delete it when you no
         longer need it, it counts against your snapshot quota. A retry creates
-        new forks. Each started fork has its own connection, so it outlives this
+        new forks, unless you pass ``idempotency_key``: then a retry with the same
+        key and count returns the first forks. Each started fork has its own connection, so it outlives this
         sandbox's.
+
+        :keyword idempotency_key: Makes a retried call safe: within 24 hours the same
+            key and arguments return the first result, and the same key with
+            different arguments raises :class:`~pydo.sandbox.InvalidRequestError`
+            (422). Up to 255 printable ASCII characters. No key is sent unless you pass one.
         """
         if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 4:
             raise SandboxError(
                 "Sandbox.fork: `count` must be a whole number from 1 to 4"
             )
         body = await _call(
-            self._client.sandboxes.post_fork, self.sandbox_id, {"count": count}
+            self._client.sandboxes.post_fork,
+            self.sandbox_id,
+            {"count": count},
+            idempotency_key=idempotency_key,
         )
         conn = getattr(self._client, "_sandbox_conn", None)
         results: List[ForkResult] = []

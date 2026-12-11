@@ -139,9 +139,15 @@ class _BoundWorkspace:
         self._conn = {"token": token, "api_url": api_url}
 
     async def create(
-        self, size_limit_gib: int, *, name: Optional[str] = None
+        self,
+        size_limit_gib: int,
+        *,
+        name: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Workspace:
-        return await Workspace.create(size_limit_gib, name=name, **self._conn)
+        return await Workspace.create(
+            size_limit_gib, name=name, idempotency_key=idempotency_key, **self._conn
+        )
 
     async def get(self, workspace_id: str) -> Workspace:
         return await Workspace.get(workspace_id, **self._conn)

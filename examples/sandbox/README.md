@@ -70,6 +70,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
 | [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
 | [`25_preview_url.py`](25_preview_url.py) | `ingress_ports` and `sandbox.expose(port)`: open a web server in the sandbox through its HTTPS preview URL |
+| [`26_idempotency.py`](26_idempotency.py) | `idempotency_key`: a retried create or fork returns the first result; a different body with the same key fails with 422 |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -384,6 +385,16 @@ sbx.files.download("/workspace/big.bin", "copy.bin")
 ```
 
 Moves a file of up to 50 GiB in or out of a sandbox. The file goes to and from DigitalOcean Spaces in parts, so it is streamed from and to disk and never held in memory, and the API token is never sent to Spaces. The source is a path, bytes or a seekable binary file; the destination is a path or a binary file. `concurrency` (default 4) sets how many parts are sent at once, `on_progress(done, total)` reports bytes, `is_archive=True` extracts a tar at the path and `as_archive=True` downloads a directory as a tar. A failed transfer is canceled, and the error's `transfer_id` names it for support. A download is renamed into place only when its SHA-256 matches. The example writes 40 MiB of random bytes (`SIZE_MIB` changes it), uploads it, checks its size inside the sandbox, downloads it and compares the hashes, then prints `round trip OK`. `pydo.aio` has the same names with `await`.
+
+## 26. Idempotency key
+
+```python
+sb = Sandbox.create(idempotency_key="order-1234")
+same = Sandbox.create(idempotency_key="order-1234")   # same sandbox, not a second one
+forks = sb.fork(1, idempotency_key="fork-1234")
+```
+
+`Sandbox.create` and `Workspace.create` send a new random key on every call, so a retry inside one call is already safe. Pass your own `idempotency_key` to make a retry safe across calls or processes. Within 24 hours the same key and arguments return the first result; the same key with different arguments raises `InvalidRequestError` (422, `idempotency_key_reused`). `fork` and `rollback` send no key unless you pass one, because a replayed fork returns the earlier forks instead of starting new ones. The example creates twice with one key, reuses the key with a different body, forks twice with one key and prints what it saw.
 
 ## What works today / known issues
 

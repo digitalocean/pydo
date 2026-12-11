@@ -593,14 +593,24 @@ def test_a_missing_sandbox_package_only_breaks_sandbox():
 def test_restore_and_network_are_refused_on_an_agent_sandbox():
     from pydo.sandbox import UnsupportedError  # pylint: disable=import-outside-toplevel
 
-    for kwargs in ({"restore_from_snapshot_id": "snap-1"}, {"network": {"allow_hosts": ["a.example.com"]}}):
+    for kwargs in (
+        {"restore_from_snapshot_id": "snap-1"},
+        {"network": {"allow_hosts": ["a.example.com"]}},
+    ):
         with pytest.raises(UnsupportedError, match="agent sandbox"):
-            Sandbox.create(manifest="name: x", token="t", api_url="https://sandbox.test", **kwargs)
+            Sandbox.create(
+                manifest="name: x", token="t", api_url="https://sandbox.test", **kwargs
+            )
 
 
 def test_egress_none_cannot_be_combined_with_network():
     with pytest.raises(SandboxError, match="network"):
-        Sandbox.create(egress="none", network={"allow_hosts": ["a.example.com"]}, token="t", api_url="https://sandbox.test")
+        Sandbox.create(
+            egress="none",
+            network={"allow_hosts": ["a.example.com"]},
+            token="t",
+            api_url="https://sandbox.test",
+        )
 
 
 @responses.activate
@@ -627,3 +637,54 @@ def test_fork_defaults_to_one_copy():
     sb = Sandbox.create(**CONN)
     assert len(sb.fork()) == 1
     assert json.loads(responses.calls[1].request.body) == {"count": 1}
+
+
+UUID_RE = r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+
+
+@responses.activate
+def test_create_sends_an_idempotency_key_by_default_and_honors_yours():
+    import re
+
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    Sandbox.create(**CONN)
+    Sandbox.create(**CONN)
+    Sandbox.create(idempotency_key="mine", **CONN)
+    first, second, third = (
+        c.request.headers.get("Idempotency-Key") for c in responses.calls
+    )
+    assert re.match(UUID_RE, first) and re.match(UUID_RE, second)
+    assert first != second
+    assert third == "mine"
+
+
+@responses.activate
+def test_fork_and_rollback_send_no_key_unless_asked():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    responses.add(
+        responses.POST,
+        API + "/v2/sandboxes/sb-1/rollback",
+        json={"sandbox": raw("sb-1")},
+        status=200,
+    )
+    responses.add(
+        responses.POST, API + "/v2/sandboxes/sb-1/fork", json={"forks": []}, status=201
+    )
+    sb = Sandbox.create(**CONN)
+    sb.rollback("snap-1")
+    sb.fork(1)
+    sb.rollback("snap-1", idempotency_key="k1")
+    sb.fork(1, idempotency_key="k2")
+    keys = [c.request.headers.get("Idempotency-Key") for c in responses.calls[1:]]
+    assert keys == [None, None, "k1", "k2"]
+
+
+def test_create_agent_sandbox_refuses_an_idempotency_key():
+    from pydo.sandbox import UnsupportedError
+
+    with pytest.raises(UnsupportedError):
+        Sandbox.create(agent={"name": "x"}, idempotency_key="k", **CONN)

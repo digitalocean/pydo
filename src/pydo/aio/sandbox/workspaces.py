@@ -23,6 +23,7 @@ reused or deleted.
 
 import asyncio
 import time
+import uuid
 from typing import Any, Optional
 
 from pydo.sandbox import _workspaces as _w
@@ -87,6 +88,7 @@ class Workspace:
         size_limit_gib: int,
         *,
         name: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Workspace":
@@ -94,11 +96,23 @@ class Workspace:
 
         :param size_limit_gib: The size limit in GiB, from 1 to 100.
         :keyword name: Optional name.
+        :keyword idempotency_key: Makes a retried create safe: within 24 hours the same
+            key and arguments return the first workspace, and the same key with
+            different arguments raises :class:`~pydo.sandbox.InvalidRequestError`
+            (422). Defaults to a new random UUID per call, sent again on every retry of that call.
         """
         body = _w.create_body(size_limit_gib, name)
+        idempotency_key = idempotency_key or str(uuid.uuid4())
         client = _make_client(token, api_url)
         try:
-            res = await _call(client.sandboxes.create_workspace, body) or {}
+            res = (
+                await _call(
+                    client.sandboxes.create_workspace,
+                    body,
+                    idempotency_key=idempotency_key,
+                )
+                or {}
+            )
             return cls(client, _w.to_workspace(res.get("workspace")))
         except BaseException:
             await client.close()

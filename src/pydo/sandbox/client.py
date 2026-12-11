@@ -137,8 +137,16 @@ class _BoundWorkspace:
     def __init__(self, token: Optional[str], api_url: Optional[str]) -> None:
         self._conn = {"token": token, "api_url": api_url}
 
-    def create(self, size_limit_gib: int, *, name: Optional[str] = None) -> Workspace:
-        return Workspace.create(size_limit_gib, name=name, **self._conn)
+    def create(
+        self,
+        size_limit_gib: int,
+        *,
+        name: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> Workspace:
+        return Workspace.create(
+            size_limit_gib, name=name, idempotency_key=idempotency_key, **self._conn
+        )
 
     def get(self, workspace_id: str) -> Workspace:
         return Workspace.get(workspace_id, **self._conn)
