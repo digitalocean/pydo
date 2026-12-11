@@ -10,6 +10,16 @@ from typing import Optional, Tuple
 from .errors import AuthenticationError
 
 DEFAULT_API_URL = "https://api.digitalocean.com"
+#: Sandbox triggers always use the Harness API in the ``mem1`` region. The region is
+#: chosen by host and is not user-selectable.
+TRIGGERS_URL = "https://api-mem1.digitalocean.com"
+
+
+def triggers_url(api_url: str) -> str:
+    """Returns the host for trigger calls: ``mem1`` for the default API URL, else ``api_url`` unchanged."""
+    if api_url.rstrip("/") == DEFAULT_API_URL:
+        return TRIGGERS_URL
+    return api_url
 
 
 def resolve(token: Optional[str], api_url: Optional[str]) -> Tuple[str, str]:

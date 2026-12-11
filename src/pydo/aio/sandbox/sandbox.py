@@ -37,7 +37,7 @@ from pydo.sandbox._metrics import Metric
 from pydo.sandbox import _snapshots as _snap
 from pydo.sandbox import types as _t
 from pydo.sandbox._agent import Agent, Manifest, WebhookTrigger
-from pydo.sandbox._connection import resolve
+from pydo.sandbox._connection import resolve, triggers_url
 from pydo.sandbox._hybrid import by_id_or_self
 from pydo.sandbox._spec import (
     Egress,
@@ -85,8 +85,9 @@ def _make_client(
     from pydo.aio import Client  # pylint: disable=import-outside-toplevel
 
     resolved, url = resolve(token, api_url)
-    # The Hosted Agents API is on the same origin; agent sessions use it.
-    client = Client(resolved, endpoint=url, agents_endpoint=url)
+    # Only triggers use the Harness API: they go to the mem1 host when the API URL is
+    # the default, and to a custom URL as given. Sandbox calls keep `url`.
+    client = Client(resolved, endpoint=url, agents_endpoint=triggers_url(url))
     # Kept so a fork can open its own connection: it must outlive this one.
     client._sandbox_conn = (resolved, url)  # pylint: disable=protected-access
     return client

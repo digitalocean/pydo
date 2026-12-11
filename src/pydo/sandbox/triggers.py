@@ -7,7 +7,9 @@
 ``box.trigger(...)`` binds the trigger to that session (reuse mode: the same
 session, resumed for each run). ``Sandbox.trigger(...)`` starts a fresh session
 per run, from an ``Agent`` or a manifest. Both call the Hosted Agents triggers
-API through :func:`create_trigger`.
+API through :func:`create_trigger`. Trigger calls go to the ``mem1`` region host
+(https://api-mem1.digitalocean.com) when the API URL is the default; a custom API URL
+is used as given. There is no region option.
 """
 
 from typing import Any, Dict

@@ -2,7 +2,11 @@
 # Copyright (c) DigitalOcean.
 # Licensed under the Apache-2.0 License.
 # ------------------------------------
-"""Triggers for agent sessions (async). See :mod:`pydo.sandbox.triggers`."""
+"""Triggers for agent sessions (async). See :mod:`pydo.sandbox.triggers`.
+
+Trigger calls go to the ``mem1`` region host (https://api-mem1.digitalocean.com) when
+the API URL is the default; a custom API URL is used as given. No region option.
+"""
 
 from typing import Any, Dict
 
