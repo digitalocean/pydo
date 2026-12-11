@@ -195,6 +195,7 @@ class Sandbox:
         network: Optional[Mapping[str, Any]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        max_timeout_seconds: Optional[int] = None,
         idempotency_key: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
@@ -257,6 +258,7 @@ class Sandbox:
                 network=network,
                 workspace_id=workspace_id,
                 ingress_ports=ingress_ports,
+                max_timeout_seconds=max_timeout_seconds,
             )
             return await cls._create_agent(
                 body, idempotency_key or str(uuid.uuid4()), token, api_url

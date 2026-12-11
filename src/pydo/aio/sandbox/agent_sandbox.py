@@ -365,6 +365,10 @@ class AgentSandbox:
         """Deletes the sandbox, and with it the agent. Returns ``False`` when it is already gone."""
         return await self._sandbox.kill()
 
+    async def update(self, *, max_timeout_seconds: Optional[int] = None) -> Any:
+        """Updates mutable settings on a running or paused durable sandbox."""
+        return await self._sandbox.update(max_timeout_seconds=max_timeout_seconds)
+
     async def delete(self, *, purge_history: bool = False) -> bool:
         """The same as :meth:`kill`. ``purge_history`` is refused: no API purges an agent's records yet."""
         if purge_history:
