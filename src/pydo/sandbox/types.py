@@ -42,6 +42,10 @@ class SandboxInfo:
     #: ``permissions``, ``skills``, ``tools`` and the rest), or ``None`` for a bare
     #: sandbox. The API never returns its ``secrets`` or ``runtime_config``.
     agent: Optional[Mapping[str, Any]] = None
+    #: Optional lifetime of the sandbox in seconds before it is deleted.
+    max_timeout_seconds: Optional[int] = None
+    #: When the sandbox will be deleted, running or paused.
+    expires_at: Optional[datetime] = None
 
 
 @dataclass
@@ -79,6 +83,7 @@ def to_info(body: Any) -> SandboxInfo:
         }
     else:
         agent = None
+    expires = raw.get("expires_at")
     return SandboxInfo(
         sandbox_id=raw["sandbox_id"],
         template=raw.get("template") or "",
@@ -88,6 +93,8 @@ def to_info(body: Any) -> SandboxInfo:
         restored_from_snapshot_id=raw.get("restored_from_snapshot_id"),
         workspace_id=raw.get("workspace_id"),
         agent=agent or None,
+        max_timeout_seconds=raw.get("max_timeout_seconds"),
+        expires_at=_parse_time(expires) if expires else None,
     )
 
 
@@ -108,6 +115,7 @@ def create_body(
     mounts: Optional[Sequence[Mapping[str, Any]]] = None,
     workspace_id: Optional[str] = None,
     ingress_ports: Optional[Sequence[int]] = None,
+    max_timeout_seconds: Optional[int] = None,
 ) -> dict:
     """Validates create arguments and builds the request body."""
     restore = restore_from_snapshot_id
@@ -157,6 +165,8 @@ def create_body(
         from ._ingress import check_ports  # pylint: disable=import-outside-toplevel
 
         body["ingress_ports"] = check_ports(ingress_ports)
+    if max_timeout_seconds is not None:
+        body["max_timeout_seconds"] = max_timeout_seconds
     return body
 
 
