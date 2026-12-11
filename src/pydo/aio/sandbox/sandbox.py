@@ -171,6 +171,7 @@ class Sandbox:
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        max_timeout_seconds: Optional[int] = None,
         idempotency_key: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
@@ -194,6 +195,7 @@ class Sandbox:
         network: Optional[Mapping[str, Any]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        max_timeout_seconds: Optional[int] = None,
         idempotency_key: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
@@ -216,6 +218,7 @@ class Sandbox:
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        max_timeout_seconds: Optional[int] = None,
         idempotency_key: Optional[str] = None,
         agent: Union[Agent, Mapping[str, Any], None] = None,
         manifest: Optional[Manifest] = None,
@@ -255,6 +258,7 @@ class Sandbox:
                 network=network,
                 workspace_id=workspace_id,
                 ingress_ports=ingress_ports,
+                max_timeout_seconds=max_timeout_seconds,
             )
             return await cls._create_agent(
                 body, idempotency_key or str(uuid.uuid4()), token, api_url
@@ -290,6 +294,7 @@ class Sandbox:
             mounts,
             workspace_id,
             ingress_ports,
+            max_timeout_seconds,
         )
         # One key per call, the same on every retry of it.
         idempotency_key = idempotency_key or str(uuid.uuid4())
@@ -602,6 +607,16 @@ class Sandbox:
         """Resumes a paused sandbox."""
         self.info = to_info(
             await _call(self._client.sandboxes.post_resume, self.sandbox_id)
+        )
+        return self.info
+
+    async def update(self, *, max_timeout_seconds: Optional[int] = None) -> SandboxInfo:
+        """Updates mutable settings on a running or paused durable sandbox."""
+        body: dict = {}
+        if max_timeout_seconds is not None:
+            body["max_timeout_seconds"] = max_timeout_seconds
+        self.info = to_info(
+            await _call(self._client.sandboxes.update, self.sandbox_id, body)
         )
         return self.info
 

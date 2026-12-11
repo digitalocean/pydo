@@ -864,6 +864,7 @@ from ...operations._operations import (
     build_sandboxes_post_files_upload_part_upload_urls_request,
     build_sandboxes_post_files_upload_request,
     build_sandboxes_post_fork_request,
+    build_sandboxes_update_request,
     build_sandboxes_post_pause_request,
     build_sandboxes_post_resume_request,
     build_sandboxes_post_rollback_request,
@@ -266931,6 +266932,55 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         if cls:
             return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
 
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def update(self, sandbox_id: str, body: JSON, **kwargs: Any) -> JSON:
+        """Update a Sandbox.
+
+        Update mutable settings on a running or paused durable sandbox.
+        """
+        error_map: MutableMapping = {
+            401: ClientAuthenticationError,
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", "application/json")
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_update_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=body,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        pipeline_response: PipelineResponse = await self._client._pipeline.run(  # pylint: disable=protected-access
+            _request, stream=False, **kwargs
+        )
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            map_error(
+                status_code=response.status_code,
+                response=response,
+                error_map=error_map,
+            )
+            raise HttpResponseError(response=response)
+
+        deserialized = response.json() if response.content else None
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), {})  # type: ignore
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
