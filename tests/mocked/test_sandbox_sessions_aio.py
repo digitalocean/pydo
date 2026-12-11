@@ -577,26 +577,23 @@ async def test_agent_pause_resume_and_destroy_are_the_sandboxes(box):
     assert names[-3:] == ["post_pause", "post_resume", "delete"]
 
 
-async def test_other_agent_calls_are_the_hosted_agents_session_api(box):
-    sessions = box._client.agents.sessions
-    assert (await box.agent.refresh())["status"] == "SESSION_STATUS_READY"
-    result = await box.agent.checkpoint(label="x")
-    assert result["checkpoint"]["checkpoint_id"] == "cp-1"
-    assert ("checkpoint", "sb-1", {"label": "x", "timeout": None}) in sessions.calls
+async def test_the_handle_has_only_agent_routes_and_sandbox_calls(box):
     assert box.agent() is box.agent
-    assert "sb-1" in box.agent.port_forward(8080)
-    assert box.agent.session_id == "sb-1"
+    for name in ("refresh", "checkpoint", "update_config", "upload_file", "exec"):
+        with pytest.raises(AttributeError):
+            getattr(box.agent, name)
 
 
 async def test_errors_are_sandbox_errors_by_status(install):
-    sessions = FakeSessions(failures={"get": http_error(404, "gone")})
     install(
-        sessions=sessions,
-        routes={"post_agent_runs": (409, {"id": "conflict", "message": "busy"})},
+        routes={
+            "post_agent_runs": (409, {"id": "conflict", "message": "busy"}),
+            "post_agent_cancel": (404, {"id": "not_found", "message": "gone"}),
+        }
     )
     box = await Sandbox.create(agent=AGENT)
     with pytest.raises(NotFoundError) as gone:
-        await box.agent.refresh()
+        await box.agent.cancel()
     assert gone.value.status == 404
     with pytest.raises(StateError):
         await box.agent.send("x")
@@ -639,7 +636,7 @@ async def test_async_with_kills_the_sandbox_and_closes_the_client(install):
 # -- get, list, kind ------------------------------------------------------
 
 
-async def test_get_and_list_by_kind(install):
+async def test_get_by_kind_and_list_session_is_unsupported(install):
     client = install()
     assert (await Sandbox.get("sb-1")).kind == "sandbox"
     for found in (
@@ -651,13 +648,9 @@ async def test_get_and_list_by_kind(install):
             "sb-1",
             "SANDBOX_STATE_RUNNING",
         )
-    listed = [
-        b.sandbox_id
-        async for b in Sandbox.list(kind="session", status="SESSION_STATUS_READY")
-    ]
-    assert listed == ["sb-1", "sb-2"]
-    assert client.agents.sessions.calls[-2][1]["status"] == "SESSION_STATUS_READY"
-    assert client.agents.sessions.calls[-1][1]["page_token"] == "p2"
+    with pytest.raises(UnsupportedError, match="get_session"):
+        Sandbox.list(kind="session")
+    assert not client.agents.sessions.calls
 
 
 async def test_an_unknown_kind_fails_before_any_request(monkeypatch):
@@ -668,10 +661,6 @@ async def test_an_unknown_kind_fails_before_any_request(monkeypatch):
         await Sandbox.get("x", kind="vm")
     with pytest.raises(SandboxError, match="kind"):
         Sandbox.list(kind="vm")
-    with pytest.raises(SandboxError, match="not sessions"):
-        Sandbox.list(kind="session", limit=1)
-    with pytest.raises(SandboxError, match="need kind"):
-        Sandbox.list(search="x")
 
 
 async def test_a_bare_sandbox_has_an_agent_that_raises_on_any_use(install):
@@ -815,10 +804,8 @@ async def test_the_client_binds_the_connection_for_every_form(monkeypatch, insta
     assert (await bound.Sandbox.create(agent=AGENT)).kind == "session"
     assert (await bound.Sandbox.get("sb-1", kind="session")).kind == "session"
     assert (await bound.Sandbox.get_session("sb-1")).kind == "session"
-    assert [b.kind async for b in bound.Sandbox.list(kind="session")] == [
-        "session",
-        "session",
-    ]
+    with pytest.raises(UnsupportedError):
+        bound.Sandbox.list(kind="session")
     await bound.Sandbox.trigger("t", "p", agent=AGENT, cron="* * * * *")
     assert set(seen) == {("t", "https://x")}
 

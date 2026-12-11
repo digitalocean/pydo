@@ -12,9 +12,7 @@ Two halves, both on ``/v2/sandboxes/{sandbox_id}``:
 * ``box.agent.<call>`` is the agent: ``run``, ``send``, ``events``, ``history``,
   ``approve``, ``reject``, ``defer`` and ``cancel`` use the ``agent/`` routes.
 
-The sandbox id is also the agent's session id. The calls the ``agent/`` routes do not
-cover (``checkpoint``, ``update_config``, ``upload_file`` and so on) are the Hosted
-Agents session API, called with that id.
+The sandbox id is also the agent's session id (triggers bind to it).
 
 .. code-block:: python
 
@@ -26,18 +24,15 @@ Agents session API, called with that id.
 import threading
 from typing import Any, Callable, Dict, List, Optional
 
-from pydo.agents.session import AgentEventType, AgentSession, RunResult
+from pydo.agents.session import AgentEventType, RunResult
 from pydo.agents.custom_sessions import HarnessEventStream
 from pydo.custom_extensions import SSEStream
 
 from . import _agent
 from ._agent import AgentHistory, ApprovalRequest, RunCollector
 from ._transport import call as _call, open_agent_events
-from .errors import SandboxError, UnsupportedError, from_harness_error, via_harness
+from .errors import SandboxError, UnsupportedError, from_harness_error
 from .triggers import create_trigger
-
-#: ``box.agent`` names the harness session calls under the spec's names.
-_ALIASES = {"checkpoint": "create_checkpoint", "port_forward": "port_forward_url"}
 
 
 class AgentEvents:
@@ -90,17 +85,12 @@ class AgentHandle:
 
     ``run``, ``send``, ``events``, ``history``, ``cancel``, ``approve``, ``reject``
     and ``defer`` use the sandbox's ``agent/`` routes. ``pause``, ``resume`` and
-    ``destroy`` are the sandbox's own. Every other call (``checkpoint``, ``fork``,
-    ``rollback``, ``refresh``, ``wait_until_ready``, ``update_config``,
-    ``upload_file``, ``download_file``, ``port_forward``, ...) is the Hosted Agents
-    session API with the sandbox id as the session id. Their errors are sandbox
-    errors, by HTTP status.
+    ``destroy`` are the sandbox's own. Errors are sandbox errors, by HTTP status.
     """
 
     def __init__(self, box: "AgentSandbox") -> None:
         self._box = box
         self._handler: Optional[Callable[[ApprovalRequest], Any]] = None
-        self._session: Optional[AgentSession] = None
 
     def __call__(self, *args: Any, **kwargs: Any) -> "AgentHandle":
         """``box.agent()`` is the handle itself. Attaching an agent after create is not built."""
@@ -292,28 +282,6 @@ class AgentHandle:
                 **_agent.event_params(**params),
             )
         )
-
-    def _harness(self) -> AgentSession:
-        if self._session is None:
-            sessions = (
-                self._box._client.agents.sessions
-            )  # pylint: disable=protected-access
-            self._session = AgentSession(sessions, self._box.sandbox_id)
-        return self._session
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        member = getattr(self._harness(), _ALIASES.get(name, name))
-        if not callable(member):
-            return member
-
-        def call(*args: Any, **kwargs: Any) -> Any:
-            return via_harness(member, *args, **kwargs)
-
-        call.__name__ = name
-        call.__doc__ = member.__doc__
-        return call
 
     def __repr__(self) -> str:
         return "AgentHandle(sandbox_id=%r)" % self._box.sandbox_id

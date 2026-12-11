@@ -1,14 +1,14 @@
-"""List the team's agent sandboxes, fetch one by id, and delete it if you say so.
+"""List the team's sandboxes, fetch one as an agent sandbox by id, and delete it if you say so.
 
     python examples/agent_sandbox/02_find_and_destroy.py              # list only
     SESSION_ID=<id> DESTROY=1 python examples/agent_sandbox/02_find_and_destroy.py
 
-You should see one line per live agent sandbox: its id and its state.
+You should see one line per sandbox: its id, template and state.
 
-`Sandbox.list()` lists every sandbox and returns bare sandboxes. `kind="session"` lists only
-the ones with an agent (through the Hosted Agents session list, the only call that can tell
-them apart) and returns agent sandboxes. The session id is the sandbox id, so
-`Sandbox.get(id, kind="session")` and `Sandbox.get_session(id)` read `GET /v2/sandboxes/{id}`.
+`Sandbox.list()` returns every sandbox, agent ones included, as bare sandboxes: the list does not
+say which have an agent (`Sandbox.list(kind="session")` is not supported). The session id is the
+sandbox id, so `Sandbox.get(id, kind="session")` and `Sandbox.get_session(id)` read
+`GET /v2/sandboxes/{id}` and return an agent sandbox.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
 """
@@ -18,8 +18,8 @@ import os
 from pydo import Sandbox
 from pydo.sandbox import NotFoundError
 
-for box in Sandbox.list(kind="session"):
-    print(box.session_id, box.status)
+for box in Sandbox.list():
+    print(box.sandbox_id, box.template, box.state)
 
 session_id = os.environ.get("SESSION_ID")
 if session_id:

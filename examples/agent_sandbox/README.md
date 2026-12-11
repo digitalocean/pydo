@@ -15,11 +15,11 @@ It is the same `Sandbox` class as the bare-sandbox examples in [`../sandbox`](..
 | `kill()` | deletes the sandbox | deletes the sandbox, which ends the agent |
 | Find by id | `Sandbox.get(id)` | `Sandbox.get_session(id)` or `Sandbox.get(id, kind="session")` |
 
-Status: pre-release. The examples were checked against an internal test API. The Hosted Agents API is still used for triggers, `Sandbox.list(kind="session")` and the session calls the `agent/` routes do not cover (see [Known limits](#known-limits)).
+Status: pre-release. The examples were checked against an internal test API. The Hosted Agents API is still used for triggers only (see [Known limits](#known-limits)).
 
 ## Set up
 
-You need Python 3.8 or newer, a DigitalOcean API token that can use sandboxes and Hosted Agents, and the address of the API you test against.
+You need Python 3.8 or newer, a DigitalOcean API token that can use sandboxes (and Hosted Agents triggers, for example 04), and the address of the API you test against.
 
 Install from this repository (a clone of `pydo`, on the `feat/agent-sandbox` branch):
 
@@ -94,14 +94,14 @@ Try this: print `box.exec("uname -a").stdout`, or pass `manifest={"harness": "op
 ## 2. Find and delete
 
 ```python
-for box in Sandbox.list(kind="session"):
-    print(box.session_id, box.status)
+for sbx in Sandbox.list():
+    print(sbx.sandbox_id, sbx.template, sbx.state)
 
-box = Sandbox.get(session_id, kind="session")   # or Sandbox.get_session(session_id)
+box = Sandbox.get(sandbox_id, kind="session")   # or Sandbox.get_session(sandbox_id)
 box.kill()                                       # False when it is already gone
 ```
 
-`Sandbox.list()` lists every sandbox as a bare `Sandbox`. `kind="session"` lists only the ones with an agent, through the Hosted Agents session list (the one call that can tell them apart); `box.status` is the sandbox state, worked out from the session status. `Sandbox.get(id, kind="session")` reads `GET /v2/sandboxes/{id}`: the session id is the sandbox id, and the API does not say whether a sandbox has an agent. The script lists first and deletes only when you pass both `SESSION_ID` and `DESTROY=1`. Expect one line per agent sandbox, then `no such sandbox: 404`.
+`Sandbox.list()` returns every sandbox, agent ones included, as bare `Sandbox` objects; the list does not say which have an agent, and `Sandbox.list(kind="session")` raises `UnsupportedError`. `Sandbox.get(id, kind="session")` reads `GET /v2/sandboxes/{id}` and returns an `AgentSandbox`: the session id is the sandbox id. Using `box.agent` on a sandbox without an agent fails with 404. The script lists first and deletes only when you pass both `SESSION_ID` and `DESTROY=1`. Expect one line per sandbox, then `no such sandbox: 404`.
 
 Try this: `SESSION_ID=<id> DESTROY=1 python examples/agent_sandbox/02_find_and_destroy.py`
 
@@ -192,7 +192,7 @@ Try this: catch `SandboxError` once and branch on `err.status`.
 client = SandboxClient(token=os.environ["DIGITALOCEAN_ACCESS_TOKEN"], api_url=os.environ.get("DIGITALOCEAN_API_URL"))
 box = client.Sandbox.create(agent=agent)
 client.Sandbox.get_session(box.session_id)
-client.Sandbox.list(kind="session")
+client.Sandbox.list()
 ```
 
 `SandboxClient` binds a token and API address once, so each call needs neither. Use it when one program talks to more than one account or API. Expect `created`, `found`, `listed  : True` and `destroyed`.
@@ -236,19 +236,19 @@ async with await Sandbox.create(agent=agent) as box:
     info = await box.get_info()
 ```
 
-`pydo.aio.sandbox` has the same names. Every call that makes a request is awaited, `Sandbox.create` needs `await` before `async with`, and `Sandbox.list(kind="session")` is an `async for`. Expect the same output as example 1.
+`pydo.aio.sandbox` has the same names. Every call that makes a request is awaited, `Sandbox.create` needs `await` before `async with`, and `Sandbox.list()` is an `async for`. Expect the same output as example 1.
 
 Try this: create three agent sandboxes with `asyncio.gather`, with an `async with` for each.
 
 ## 13. Cleanup
 
 ```python
-for box in Sandbox.list(kind="session"):
-    if old_enough(box.get_info().created_at):
-        box.kill()
+for sbx in Sandbox.list():
+    if old_enough(sbx.info.created_at):
+        sbx.kill()
 ```
 
-The script prints each agent sandbox's id, state and age, and counts the ones older than `MAX_AGE_HOURS` (default 24). It deletes nothing unless you set `DELETE=1`. It sees every agent sandbox your token can see, including your teammates', so read the dry run first. An age of `?` means the sandbox record could not be read: the session outlived its sandbox.
+The script prints each sandbox's id, template, state and age, and counts the ones older than `MAX_AGE_HOURS` (default 24). It deletes nothing unless you set `DELETE=1`. The list holds agent sandboxes and bare ones with no marker, so this deletes both kinds, and it sees every sandbox your token can see, including your teammates', so read the dry run first.
 
 Try this: `MAX_AGE_HOURS=72 python examples/agent_sandbox/13_cleanup.py`
 
@@ -281,8 +281,9 @@ Try this: run `box.exec("id")` and compare it with `box.exec("runuser -u agent -
 | Area | What happens | What to do |
 | --- | --- | --- |
 | `box.exec` user | The sandbox exec runs as root, and the agent runs as the `agent` user, so files `box.exec` creates under `/workspace` may not be writable by the agent | Wrap the command: `runuser -u agent -- <command>` |
-| Triggers, `Sandbox.list(kind="session")`, `box.agent.checkpoint`, `update_config`, `upload_file`, `download_file`, `port_forward` | Still the Hosted Agents API (`/v2/agents/...`), with the sandbox id as the session id. The sandbox API has no equivalent | Use them as before |
-| `Sandbox.list(kind="session")` | The session list can hold sessions whose sandbox is gone; `box.status` is worked out from the session status, and reading the sandbox (`get_info()`) may then fail | Handle `NotFoundError`, as example 13 does |
+| Triggers | Still the Hosted Agents API (`/v2/agents/triggers`), bound to the sandbox id as the session id | Use `box.trigger(...)` and `Trigger` as before |
+| `Sandbox.list(kind="session")` | `UnsupportedError`: `GET /v2/sandboxes` lists agent and bare sandboxes together, with no marker | Use `Sandbox.list()`, then `Sandbox.get_session(id)` |
+| `box.agent.*` beyond the agent routes (`checkpoint`, `update_config`, `refresh`, ...) | Not available: `box.agent` has only `run`, `send`, `events`, `history`, `approve`, `reject`, `defer`, `resolve_approval`, `on_approval`, `cancel`, `pause`, `resume`, `destroy` | Use the sandbox calls (`box.get_info()`, `box.create_snapshot()`, `box.rollback()`, `box.expose()`, `box.files`) |
 | `box.agent.history` | Reads the transcript forward (`after=`); `before=` raises `UnsupportedError` | Page with `next_after` |
 | Leaving `box.agent.events()` early | Closing the stream from a timer makes azure-core log "Unable to stream download" and may raise inside the loop | Catch `(SandboxError, OSError, ValueError, AttributeError)` as example 10 does |
 | Unknown approval id | `box.agent.approve("nope")` raises `NotFoundError` (the API answers 404 "hitl request not found or no longer pending") | Take the id from the `ApprovalRequest` |

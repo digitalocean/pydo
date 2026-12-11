@@ -53,7 +53,6 @@ from .errors import (
     SandboxError,
     SandboxTimeoutError,
     UnsupportedError,
-    via_harness,
 )
 from .snapshots import Snapshot, _create as _create_snapshot
 from .triggers import create_trigger
@@ -505,32 +504,24 @@ class Sandbox:
         state: Optional[SandboxState] = None,
         limit: Optional[int] = None,
         next_token: Optional[str] = None,
-        status: Optional[str] = None,
-        search: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
-    ) -> Union["SandboxPaginator", Iterator[AgentSandbox]]:
+    ) -> "SandboxPaginator":
         """Lists the team's sandboxes.
 
         Iterate the result to walk every page, or call
         :meth:`SandboxPaginator.next_items` for one page at a time.
 
-        With ``kind="session"`` it lists only the sandboxes that have an agent, through the
-        Hosted Agents session list (the sandbox list does not say which they are), and
-        returns an iterator of :class:`~pydo.sandbox.AgentSandbox`; ``status`` (a session
-        status such as ``SESSION_STATUS_READY``) and ``search`` filter them, and ``state``,
-        ``limit`` and ``next_token`` are not taken.
+        ``kind="session"`` is not supported: the list holds agent sandboxes together with
+        bare ones and does not say which is which. Use :meth:`get_session` (or
+        ``get(id, kind="session")``) to get an :class:`~pydo.sandbox.AgentSandbox` by id.
         """
         _check_kind(kind, "Sandbox.list")
         if kind == "session":
-            if state is not None or limit is not None or next_token is not None:
-                raise SandboxError(
-                    "Sandbox.list: `state`, `limit` and `next_token` are for sandboxes, not sessions"
-                )
-            return _list_sessions(_make_client(token, api_url), status, search)
-        if status is not None or search is not None:
-            raise SandboxError(
-                'Sandbox.list: `status` and `search` need kind="session"'
+            raise UnsupportedError(
+                'Sandbox.list: kind="session" is not supported: Sandbox.list() returns every '
+                "sandbox, agent ones included. Use Sandbox.get_session(id) or "
+                'Sandbox.get(id, kind="session") to get an AgentSandbox.'
             )
         return SandboxPaginator(
             _make_client(token, api_url),
@@ -946,37 +937,6 @@ def _bare_template(
     if resolved is not None and template is not None:
         raise SandboxError("Sandbox.create: pass `image` or `template`, not both")
     return resolved if resolved is not None else template
-
-
-#: How a session status reads as a sandbox state, for a box built from the session list.
-_SESSION_STATE = {
-    "SESSION_STATUS_READY": _t.RUNNING,
-    "SESSION_STATUS_DETACHED": _t.RUNNING,
-    "SESSION_STATUS_UPDATING": _t.RUNNING,
-    "SESSION_STATUS_PAUSED": _t.PAUSED,
-    "SESSION_STATUS_PROVISIONING": _t.CREATING,
-}
-
-
-def _list_sessions(
-    client: Any, status: Optional[str], search: Optional[str]
-) -> Iterator[AgentSandbox]:
-    """Walks the team's agent sessions. The yielded sandboxes share one connection: closing any of them closes it."""
-    token = None
-    while True:
-        page = via_harness(
-            client.agents.sessions.list, page_token=token, status=status, name=search
-        )
-        for item in (page or {}).get("sessions") or []:
-            sandbox_id = item.get("sandbox_id") or item.get("session_id")
-            if not sandbox_id:
-                continue
-            state = _SESSION_STATE.get(item.get("status"), "SANDBOX_STATE_UNSPECIFIED")
-            info = to_info({"sandbox": {"sandbox_id": sandbox_id, "state": state}})
-            yield AgentSandbox(client, Sandbox(client, info))
-        token = (page or {}).get("next_page_token")
-        if not token:
-            return
 
 
 def _delete(client: Any, sandbox_id: str) -> bool:

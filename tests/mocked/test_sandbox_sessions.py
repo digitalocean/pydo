@@ -670,25 +670,20 @@ def test_agent_pause_resume_and_destroy_are_the_sandboxes(box, rsps):
     assert [c.request.url for c in rsps.calls] == [BOX + "/pause", BOX + "/resume", BOX]
 
 
-def test_other_agent_calls_are_the_hosted_agents_session_api(box, rsps):
-    rsps.add(responses.GET, SESSIONS + "/sb-1", json={"session": SESSION})
-    rsps.add(
-        responses.POST,
-        SESSIONS + "/sb-1/checkpoints",
-        json={"checkpoint": {"checkpoint_id": "cp-1"}},
-    )
-    assert box.agent.refresh().status == "SESSION_STATUS_READY"
-    assert box.agent().refresh.__name__ == "refresh"
-    assert box.agent.checkpoint(label="x").checkpoint.checkpoint_id == "cp-1"
-    assert "sb-1" in box.agent.port_forward(8080)
-    assert box.agent.session_id == "sb-1"
+def test_the_handle_has_only_agent_routes_and_sandbox_calls(box):
+    assert box.agent() is box.agent
+    for name in ("refresh", "checkpoint", "update_config", "upload_file", "exec"):
+        with pytest.raises(AttributeError):
+            getattr(box.agent, name)
 
 
 def test_errors_are_sandbox_errors_by_status(box, rsps):
-    rsps.add(responses.GET, SESSIONS + "/sb-1", json={"message": "gone"}, status=404)
+    rsps.add(
+        responses.POST, AGENT_API + "/cancel", json={"message": "gone"}, status=404
+    )
     rsps.add(responses.POST, AGENT_API + "/runs", json={"message": "busy"}, status=409)
     with pytest.raises(NotFoundError) as gone:
-        box.agent.refresh()
+        box.agent.cancel()
     assert gone.value.status == 404
     with pytest.raises(StateError):
         box.agent.send("x")
@@ -801,50 +796,14 @@ def test_an_unknown_kind_fails_before_any_request(rsps):
     assert not rsps.calls
 
 
-def test_list_sessions_walks_the_pages_and_filters(rsps):
-    rsps.add(
-        responses.GET,
-        SESSIONS,
-        json={
-            "sessions": [
-                SESSION,
-                {
-                    **SESSION,
-                    "session_id": "ses-2",
-                    "sandbox_id": "sb-2",
-                    "status": "SESSION_STATUS_PAUSED",
-                },
-            ],
-            "next_page_token": "p2",
-        },
-    )
-    rsps.add(
-        responses.GET,
-        SESSIONS,
-        json={"sessions": [{**SESSION, "session_id": "sb-3", "sandbox_id": "sb-3"}]},
-    )
-    boxes = list(
-        Sandbox.list(kind="session", status="SESSION_STATUS_READY", search="x", **CONN)
-    )
-    assert [b.sandbox_id for b in boxes] == ["sb-1", "sb-2", "sb-3"]
-    assert [b.status for b in boxes] == [
-        "SANDBOX_STATE_RUNNING",
-        "SANDBOX_STATE_PAUSED",
-        "SANDBOX_STATE_RUNNING",
-    ]
-    assert all(isinstance(b, AgentSandbox) for b in boxes)
-    assert "status=SESSION_STATUS_READY" in rsps.calls[0].request.url
-    assert "name=x" in rsps.calls[0].request.url
-    assert "page_token=p2" in rsps.calls[1].request.url
-
-
-def test_list_keeps_each_kind_to_its_own_options(rsps):
-    with pytest.raises(SandboxError, match="not sessions"):
-        Sandbox.list(kind="session", limit=3, **CONN)
-    with pytest.raises(SandboxError, match="need kind"):
-        Sandbox.list(status="x", **CONN)
+def test_list_returns_every_sandbox_and_kind_session_is_unsupported(rsps):
+    with pytest.raises(UnsupportedError, match="get_session"):
+        Sandbox.list(kind="session", **CONN)
+    with pytest.raises(TypeError):
+        Sandbox.list(status="x", **CONN)  # pylint: disable=unexpected-keyword-arg
     rsps.add(responses.GET, SANDBOXES, json={"sandboxes": [SANDBOX]})
     assert [s.kind for s in Sandbox.list(**CONN)] == ["sandbox"]
+    assert not [c for c in rsps.calls if "/v2/agents" in c.request.url]
 
 
 # -- a bare sandbox has no agent -----------------------------------------
@@ -1032,13 +991,13 @@ def test_trigger_create_checks_its_options(box, rsps):
 def test_the_client_binds_the_connection_for_every_form(rsps):
     rsps.add(responses.POST, SANDBOXES, json={"sandbox": SANDBOX}, status=201)
     rsps.add(responses.GET, BOX, json={"sandbox": SANDBOX})
-    rsps.add(responses.GET, SESSIONS, json={"sessions": [SESSION]})
+    rsps.add(responses.GET, SANDBOXES, json={"sandboxes": [SANDBOX]})
     rsps.add(responses.POST, TRIGGERS, json=CREATED, status=201)
     client = SandboxClient(**CONN)
     assert client.Sandbox.create(agent=AGENT).kind == "session"
     assert client.Sandbox.get("sb-1", kind="session").kind == "session"
     assert client.Sandbox.get_session("sb-1").kind == "session"
-    assert [b.kind for b in client.Sandbox.list(kind="session")] == ["session"]
+    assert [b.kind for b in client.Sandbox.list()] == ["sandbox"]
     client.Sandbox.trigger("t", "p", agent=AGENT, cron="* * * * *")
     assert all(
         c.request.headers["Authorization"] == "Bearer test-token" for c in rsps.calls

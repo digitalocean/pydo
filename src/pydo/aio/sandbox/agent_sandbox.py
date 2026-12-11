@@ -22,17 +22,14 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Union
 
 from pydo.agents.session import AgentEventType, RunResult
 from pydo.aio.agents.custom_sessions import AsyncHarnessEventStream
-from pydo.aio.agents.session import AsyncAgentSession
 from pydo.custom_extensions import AsyncSSEStream
 from pydo.sandbox import _agent
 from pydo.sandbox._agent import AgentHistory, ApprovalRequest, RunCollector
 from pydo.sandbox.errors import SandboxError, UnsupportedError, from_harness_error
 
-from ._transport import call as _call, open_agent_events, via_harness
+from ._transport import call as _call, open_agent_events
 from .triggers import create_trigger
 
-#: ``box.agent`` names the harness session calls under the spec's names.
-_ALIASES = {"checkpoint": "create_checkpoint", "port_forward": "port_forward_url"}
 
 #: An approval handler may be a plain function or a coroutine function.
 ApprovalHandler = Callable[[ApprovalRequest], Union[Any, Awaitable[Any]]]
@@ -88,17 +85,12 @@ class AgentHandle:
 
     ``run``, ``send``, ``events``, ``history``, ``cancel``, ``approve``, ``reject``
     and ``defer`` use the sandbox's ``agent/`` routes. ``pause``, ``resume`` and
-    ``destroy`` are the sandbox's own. Every other call (``checkpoint``, ``fork``,
-    ``rollback``, ``refresh``, ``wait_until_ready``, ``update_config``,
-    ``upload_file``, ``download_file``, ``port_forward``, ...) is the Hosted Agents
-    session API with the sandbox id as the session id. Their errors are sandbox
-    errors, by HTTP status.
+    ``destroy`` are the sandbox's own. Errors are sandbox errors, by HTTP status.
     """
 
     def __init__(self, box: "AgentSandbox") -> None:
         self._box = box
         self._handler: Optional[ApprovalHandler] = None
-        self._session: Optional[AsyncAgentSession] = None
 
     def __call__(self, *args: Any, **kwargs: Any) -> "AgentHandle":
         """``box.agent()`` is the handle itself. Attaching an agent after create is not built."""
@@ -280,28 +272,6 @@ class AgentHandle:
                 **_agent.event_params(**params),
             )
         )
-
-    def _harness(self) -> AsyncAgentSession:
-        if self._session is None:
-            sessions = (
-                self._box._client.agents.sessions
-            )  # pylint: disable=protected-access
-            self._session = AsyncAgentSession(sessions, self._box.sandbox_id)
-        return self._session
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        member = getattr(self._harness(), _ALIASES.get(name, name))
-        if not inspect.iscoroutinefunction(member):
-            return member
-
-        async def call(*args: Any, **kwargs: Any) -> Any:
-            return await via_harness(member, *args, **kwargs)
-
-        call.__name__ = name
-        call.__doc__ = member.__doc__
-        return call
 
     def __repr__(self) -> str:
         return "AgentHandle(sandbox_id=%r)" % self._box.sandbox_id

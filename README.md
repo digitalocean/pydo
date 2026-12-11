@@ -337,7 +337,7 @@ with sandbox.exec.start(pty={"rows": 24, "cols": 80}) as shell:  # PTY: no comma
 | `Sandbox.create(agent=...)` or `Sandbox.create(manifest=...)` | sandbox API, `POST /v2/sandboxes` with `agent` | `AgentSandbox` (`kind == "session"`; `session_id` is the `sandbox_id`) |
 | `Sandbox.get(id)`, `Sandbox.connect(id)`, `Sandbox.list()` | sandbox API | `Sandbox` |
 | `Sandbox.get(id, kind="session")`, `Sandbox.get_session(id)` | sandbox API, `GET /v2/sandboxes/{id}` | `AgentSandbox` |
-| `Sandbox.list(kind="session")` | Hosted Agents session list (the only way to list just the agent sandboxes) | iterator of `AgentSandbox` |
+| `Sandbox.list(kind="session")` | not supported: `Sandbox.list()` already returns agent sandboxes together with bare ones, with no marker | raises `UnsupportedError` |
 
 ```python
 from pydo.sandbox import Agent, Bash, Permissions, Sandbox
@@ -363,12 +363,11 @@ The agent's own routes are on `/v2/sandboxes/{id}/agent/`:
 | `box.agent.approve`, `reject`, `defer`, `resolve_approval`, `on_approval` | `POST agent/approvals/{request_id}` |
 | `box.agent.cancel(run_id=None)` | `POST agent/cancel`; returns `{"outcome": "acked" \| "no_turn" \| "unsupported"}` |
 | `box.agent.pause`, `resume`, `destroy` | the sandbox's own pause, resume and delete |
-| `box.agent.checkpoint`, `fork`, `rollback`, `refresh`, `wait_until_ready`, `update_config`, `upload_file`, `download_file`, `exec`, `port_forward` | the Hosted Agents `AgentSession` methods, called with the sandbox id as the session id (`checkpoint` is `create_checkpoint`, `port_forward` is `port_forward_url`) |
 | `box.trigger(...)`, `Trigger`, `Sandbox.trigger(...)` | the Hosted Agents triggers API; a bound trigger uses the sandbox id as the session id |
 
 `box.status` is the sandbox state (`SANDBOX_STATE_RUNNING`), from the last call. `box.kill()` and `box.delete()` delete the sandbox and return `False` when it is gone; `delete(purge_history=True)` raises `UnsupportedError`. `box.exec` runs as root: wrap a command in `runuser -u agent --` to run it as the user the agent runs as. `box.fork()` returns agent sandboxes. A snapshot of an agent sandbox can roll it back, but cannot be restored into a new sandbox.
 
-- **`kind` on `get` and `list`:** `kind` is `"sandbox"` by default. An unknown kind raises `SandboxError` before any request. `list(kind="session")` takes `status` (a session status) and `search`; the sandbox form takes `state`, `limit` and `next_token`.
+- **`kind` on `get` and `list`:** `kind` is `"sandbox"` by default. An unknown kind raises `SandboxError` before any request. `list(kind="session")` raises `UnsupportedError`: use `list()` (which takes `state`, `limit` and `next_token`) and `get_session(id)`.
 - **Create options:** `Agent(harness, model=, env=, secrets=, permissions=)` (or a dict of those) goes into the `agent` object; `Agent.env` joins `env_vars`. `template` defaults to `coding-<harness>`. `size`, `env_vars`, `allow_internet_access`, `egress` (sent as `network`), `network`, `workspace_id`, `ingress_ports` and `idempotency_key` (a random UUID by default, as for a bare create) go to the create body. `restore_from_snapshot_id` and `mounts` raise `UnsupportedError`. A `manifest` is split into the `agent` object (`harness`, `model`, `permissions`, `secrets`, `system_prompt`, `skills`, `tools`, `framework`, `inputs`, `runtime_config`, `openai_session_id`) and the create fields (`template`, `size`, `env` or `env_vars`, `egress`, `network`, `allow_internet_access`, `workspace_id`, `ingress_ports`); any other key raises `UnsupportedError` naming it, and the other create options cannot go with it. A manifest must name an agent (`harness: opencode`), not `sandbox` or `none`: for a bare sandbox call `Sandbox.create()`.
 - **Bare sandbox:** it has an `agent` attribute, but any use of it (`sbx.agent.run(...)`, `sbx.agent("codex")`) raises `UnsupportedError` and makes no request.
 - **Approvals:** `on_approval` gets an `ApprovalRequest` (`req.id`, `req.tool`) and answers with `approve()`, `reject(reason)` or `defer()`. A request left unanswered stays pending: answer it later with `box.agent.approve(req.id)`. Unlike `AgentSession.run`, `box.agent.run` does not approve on its own. An unknown or answered id raises `NotFoundError`.
