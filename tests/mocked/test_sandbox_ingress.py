@@ -1,5 +1,8 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name,invalid-name
-"""Mocked tests for sandbox ingress ports and preview URLs (``pydo.sandbox``), through the real pipeline."""
+"""Mocked tests for sandbox ingress ports and preview URLs (``pydo.sandbox``).
+
+Through the real pipeline.
+"""
 
 import json
 
