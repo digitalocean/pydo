@@ -266,7 +266,10 @@ async def test_keep_alive_start_tolerates_a_stream_that_ends_without_exit(instal
     install(
         stream=FakeStreamResponse(
             200,
-            [line({"started": {"exec_id": "ex-ka-2"}}) + line({"stdout": b64("tick\n")})],
+            [
+                line({"started": {"exec_id": "ex-ka-2"}})
+                + line({"stdout": b64("tick\n")})
+            ],
         )
     )
     sb = await Sandbox.get(ID)
