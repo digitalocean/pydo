@@ -71,6 +71,8 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
 | [`25_preview_url.py`](25_preview_url.py) | `ingress_ports` and `sandbox.expose(port)`: open a web server in the sandbox through its HTTPS preview URL |
 | [`26_idempotency.py`](26_idempotency.py) | `idempotency_key`: a retried create or fork returns the first result; a different body with the same key fails with 422 |
+| [`27_untrusted_code.py`](27_untrusted_code.py) | Runs untrusted or LLM-generated code with `allow_internet_access=False` and an `exec` timeout: a good script, a blocked network call and a runaway loop |
+| [`28_parallel_evals_async.py`](28_parallel_evals_async.py) | `pydo.aio.sandbox` with an `asyncio.Semaphore`: several isolated sandboxes at once within a limit, each deleted by its own task |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 

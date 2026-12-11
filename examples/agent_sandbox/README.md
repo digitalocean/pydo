@@ -74,6 +74,9 @@ Run each script from the repository root, for example `python examples/agent_san
 | [`13_cleanup.py`](13_cleanup.py) | Lists your agent sandboxes and ages; `DELETE=1` deletes old ones | no |
 | [`14_attach_by_id.py`](14_attach_by_id.py) | Gets an agent sandbox by id in a second handle and deletes it from there | no |
 | [`15_clone_then_run.py`](15_clone_then_run.py) | Clones a repo with `box.exec` (`runuser -u agent`), then has the agent change it | yes |
+| [`16_fix_failing_test.py`](16_fix_failing_test.py) | Builds a repo with a failing test, has the agent fix it under scoped `permissions` and `on_approval`, then reviews `git diff` | yes |
+| [`17_preview_agent_app.py`](17_preview_agent_app.py) | The agent writes a web server, `box.commands.start` runs it, `box.expose(8080)` gives an HTTPS preview URL | yes |
+| [`18_pending_approval_later.py`](18_pending_approval_later.py) | Leaves an approval unanswered, the run times out, then a second handle approves it by id from `Sandbox.get(id)` | yes |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
