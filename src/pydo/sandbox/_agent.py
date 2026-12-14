@@ -303,6 +303,7 @@ def agent_create_body(
     network: Optional[Mapping[str, Any]],
     workspace_id: Optional[str],
     ingress_ports: Any,
+    max_timeout_seconds: Optional[int] = None,
     where: str = "Sandbox.create",
 ) -> Dict[str, Any]:
     """The ``POST /v2/sandboxes`` body for ``Sandbox.create(agent=...)`` or ``manifest=``.
@@ -321,6 +322,7 @@ def agent_create_body(
         "network": network,
         "workspace_id": workspace_id,
         "ingress_ports": ingress_ports,
+        "max_timeout_seconds": max_timeout_seconds,
         "image": image,
         "environment": environment,
         "egress": egress,
@@ -373,6 +375,7 @@ def agent_create_body(
             ("network", network),
             ("workspace_id", workspace_id),
             ("ingress_ports", ingress_ports),
+            ("max_timeout_seconds", max_timeout_seconds),
         ):
             if value is not None:
                 fields[key] = value
@@ -397,6 +400,7 @@ def agent_create_body(
         None,
         fields.get("workspace_id"),
         fields.get("ingress_ports"),
+        fields.get("max_timeout_seconds"),
     )
     body["agent"] = body_agent
     return body
