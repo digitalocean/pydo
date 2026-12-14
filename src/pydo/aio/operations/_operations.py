@@ -438,6 +438,7 @@ from ...operations._operations import (
     build_harness_create_session_fork_request,
     build_harness_create_session_input_request,
     build_harness_create_session_request,
+    build_harness_create_session_upgrade_request,
     build_harness_create_session_workspace_part_upload_urls_request,
     build_harness_create_session_workspace_transfer_request,
     build_harness_create_session_workspace_upload_request,
@@ -461,6 +462,7 @@ from ...operations._operations import (
     build_harness_get_session_ingress_request,
     build_harness_get_session_port_forward_request,
     build_harness_get_session_request,
+    build_harness_get_session_upgrade_request,
     build_harness_get_session_workspace_download_request,
     build_harness_get_session_workspace_transfer_request,
     build_harness_get_template_build_request,
@@ -44554,6 +44556,689 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 423:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 501:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create_session_upgrade(
+        self,
+        session_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """StartSessionUpgrade nest-swaps a session to another Agent Config.
+
+        Starts a BYOT nest swap of the session's live sandbox onto the sandbox template of another
+        Agent Config, then moves the session onto to_config_id on success. The target config must use a
+        different sandbox template than the running session. Flipper-gated (sandbox_workload_swap;
+        fails closed). Requires a READY or DETACHED session. The guest busy check is skipped; the
+        caller owns timing. Poll GET …/upgrades/{upgrade_id} until SUCCEEDED, FAILED, or ROLLED_BACK.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "to_config_id": "str"  # Target Agent Config id. Required.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 400, 402, 403, 404, 409, 423, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def create_session_upgrade(
+        self,
+        session_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """StartSessionUpgrade nest-swaps a session to another Agent Config.
+
+        Starts a BYOT nest swap of the session's live sandbox onto the sandbox template of another
+        Agent Config, then moves the session onto to_config_id on success. The target config must use a
+        different sandbox template than the running session. Flipper-gated (sandbox_workload_swap;
+        fails closed). Requires a READY or DETACHED session. The guest busy check is skipped; the
+        caller owns timing. Poll GET …/upgrades/{upgrade_id} until SUCCEEDED, FAILED, or ROLLED_BACK.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 202
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 400, 402, 403, 404, 409, 423, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def create_session_upgrade(
+        self, session_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """StartSessionUpgrade nest-swaps a session to another Agent Config.
+
+        Starts a BYOT nest swap of the session's live sandbox onto the sandbox template of another
+        Agent Config, then moves the session onto to_config_id on success. The target config must use a
+        different sandbox template than the running session. Flipper-gated (sandbox_workload_swap;
+        fails closed). Requires a READY or DETACHED session. The guest busy check is skipped; the
+        caller owns timing. Poll GET …/upgrades/{upgrade_id} until SUCCEEDED, FAILED, or ROLLED_BACK.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "to_config_id": "str"  # Target Agent Config id. Required.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 400, 402, 403, 404, 409, 423, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_harness_create_session_upgrade_request(
+            session_id=session_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [202, 400, 402, 403, 404, 409, 423, 501]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 402:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 423:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 501:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_session_upgrade(
+        self, session_id: str, upgrade_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """GetSessionUpgrade returns one nest-swap upgrade by id.
+
+        Returns the harness-side upgrade saga state for a previously started nest swap.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param upgrade_id: The upgrade id returned by StartSessionUpgrade. Required.
+        :type upgrade_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 403, 404, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_harness_get_session_upgrade_request(
+            session_id=session_id,
+            upgrade_id=upgrade_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404, 501]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -162934,8 +163619,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       generated password for the database user.:code:`<br>`Requires
                                       ``database:view_credentials`` scope.
                                     "role": "str",  # Optional. A string
-                                      representing the database user's role. The value will be either
-                                      "primary" or "normal". Known values are: "primary" and "normal".
+                                      representing the database user's role. For Valkey clusters, the
+                                      value will be either "default" or "regular". For all other
+                                      engines, the value will be either "primary" or "normal". Known
+                                      values are: "primary", "normal", "default", and "regular".
                                     "settings": {
                                         "acl": [
                                             {
@@ -162995,12 +163682,42 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                                   "readwrite", and "write".
                                             }
                                         ],
-                                        "pg_allow_replication": bool  #
+                                        "pg_allow_replication": bool,  #
                                           Optional. For PostgreSQL clusters, set to ``true`` to grant
                                           the user replication privileges. When omitted on create or
                                           update, the value defaults to ``false`` and replication
                                           privileges are not granted. This option is not currently
                                           supported for other database engines.
+                                        "valkey_acl_categories": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, command categories granted to the user, written
+                                              as Valkey ACL rules (for example, ``+@read``"" ). This
+                                              option is not currently supported for other database
+                                              engines.
+                                        ],
+                                        "valkey_acl_channels": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, Pub/Sub channel patterns the user can access
+                                              (for example, ``*`` or ``news:*``"" ). Write patterns
+                                              without the ``&`` prefix used in Valkey ACL rules.
+                                              Defaults to ``*`` when omitted. This option is not
+                                              currently supported for other database engines.
+                                        ],
+                                        "valkey_acl_commands": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, individual commands granted to the user,
+                                              written as Valkey ACL rules (for example, ``+get``"" ).
+                                              This option is not currently supported for other database
+                                              engines.
+                                        ],
+                                        "valkey_acl_keys": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, key patterns the user can access (for example,
+                                              ``cache:*``"" ). Write patterns without the ``~`` prefix
+                                              used in Valkey ACL rules; a leading ``~`` is treated as
+                                              part of the key name. This option is not currently
+                                              supported for other database engines.
+                                        ]
                                     }
                                 }
                             ],
@@ -163405,8 +164122,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                               for the database user.:code:`<br>`Requires ``database:view_credentials``
                               scope.
                             "role": "str",  # Optional. A string representing the
-                              database user's role. The value will be either "primary" or "normal".
-                              Known values are: "primary" and "normal".
+                              database user's role. For Valkey clusters, the value will be either
+                              "default" or "regular". For all other engines, the value will be either
+                              "primary" or "normal". Known values are: "primary", "normal", "default",
+                              and "regular".
                             "settings": {
                                 "acl": [
                                     {
@@ -163460,11 +164179,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                           "write".
                                     }
                                 ],
-                                "pg_allow_replication": bool  # Optional. For
+                                "pg_allow_replication": bool,  # Optional. For
                                   PostgreSQL clusters, set to ``true`` to grant the user replication
                                   privileges. When omitted on create or update, the value defaults to
                                   ``false`` and replication privileges are not granted. This option is
                                   not currently supported for other database engines.
+                                "valkey_acl_categories": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      command categories granted to the user, written as Valkey ACL
+                                      rules (for example, ``+@read``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_channels": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      Pub/Sub channel patterns the user can access (for example, ``*``
+                                      or ``news:*``"" ). Write patterns without the ``&`` prefix used
+                                      in Valkey ACL rules. Defaults to ``*`` when omitted. This option
+                                      is not currently supported for other database engines.
+                                ],
+                                "valkey_acl_commands": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      individual commands granted to the user, written as Valkey ACL
+                                      rules (for example, ``+get``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_keys": [
+                                    "str"  # Optional. For Valkey clusters, key
+                                      patterns the user can access (for example, ``cache:*``"" ). Write
+                                      patterns without the ``~`` prefix used in Valkey ACL rules; a
+                                      leading ``~`` is treated as part of the key name. This option is
+                                      not currently supported for other database engines.
+                                ]
                             }
                         }
                     ],
@@ -163707,8 +164452,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -163765,12 +164512,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -164082,8 +164857,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -164140,12 +164917,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -164467,8 +165272,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                               for the database user.:code:`<br>`Requires ``database:view_credentials``
                               scope.
                             "role": "str",  # Optional. A string representing the
-                              database user's role. The value will be either "primary" or "normal".
-                              Known values are: "primary" and "normal".
+                              database user's role. For Valkey clusters, the value will be either
+                              "default" or "regular". For all other engines, the value will be either
+                              "primary" or "normal". Known values are: "primary", "normal", "default",
+                              and "regular".
                             "settings": {
                                 "acl": [
                                     {
@@ -164522,11 +165329,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                           "write".
                                     }
                                 ],
-                                "pg_allow_replication": bool  # Optional. For
+                                "pg_allow_replication": bool,  # Optional. For
                                   PostgreSQL clusters, set to ``true`` to grant the user replication
                                   privileges. When omitted on create or update, the value defaults to
                                   ``false`` and replication privileges are not granted. This option is
                                   not currently supported for other database engines.
+                                "valkey_acl_categories": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      command categories granted to the user, written as Valkey ACL
+                                      rules (for example, ``+@read``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_channels": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      Pub/Sub channel patterns the user can access (for example, ``*``
+                                      or ``news:*``"" ). Write patterns without the ``&`` prefix used
+                                      in Valkey ACL rules. Defaults to ``*`` when omitted. This option
+                                      is not currently supported for other database engines.
+                                ],
+                                "valkey_acl_commands": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      individual commands granted to the user, written as Valkey ACL
+                                      rules (for example, ``+get``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_keys": [
+                                    "str"  # Optional. For Valkey clusters, key
+                                      patterns the user can access (for example, ``cache:*``"" ). Write
+                                      patterns without the ``~`` prefix used in Valkey ACL rules; a
+                                      leading ``~`` is treated as part of the key name. This option is
+                                      not currently supported for other database engines.
+                                ]
                             }
                         }
                     ],
@@ -164769,8 +165602,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -164827,12 +165662,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -165207,8 +166070,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -165265,12 +166130,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -169609,7 +170502,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To list all of the users for your database cluster, send a GET request to
         ``/v2/databases/$DATABASE_ID/users``.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         The result will be a JSON object with a ``users`` key. This will be set to an array
         of database user objects, each of which will contain the standard database user attributes.
@@ -169621,6 +170514,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         object (for example, ``pg_allow_replication``\\ ).
 
         For Kafka clusters, additional options will be contained in the ``settings`` object.
+
+        For Valkey clusters, ACL settings will be contained in the ``settings`` object
+        (\\ ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ , and
+        ``valkey_acl_channels``\\ ).
 
         For MongoDB clusters, additional information will be contained in the mongo_user_settings
         object.
@@ -169656,8 +170553,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                               for the database user.:code:`<br>`Requires ``database:view_credentials``
                               scope.
                             "role": "str",  # Optional. A string representing the
-                              database user's role. The value will be either "primary" or "normal".
-                              Known values are: "primary" and "normal".
+                              database user's role. For Valkey clusters, the value will be either
+                              "default" or "regular". For all other engines, the value will be either
+                              "primary" or "normal". Known values are: "primary", "normal", "default",
+                              and "regular".
                             "settings": {
                                 "acl": [
                                     {
@@ -169711,11 +170610,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                           "write".
                                     }
                                 ],
-                                "pg_allow_replication": bool  # Optional. For
+                                "pg_allow_replication": bool,  # Optional. For
                                   PostgreSQL clusters, set to ``true`` to grant the user replication
                                   privileges. When omitted on create or update, the value defaults to
                                   ``false`` and replication privileges are not granted. This option is
                                   not currently supported for other database engines.
+                                "valkey_acl_categories": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      command categories granted to the user, written as Valkey ACL
+                                      rules (for example, ``+@read``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_channels": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      Pub/Sub channel patterns the user can access (for example, ``*``
+                                      or ``news:*``"" ). Write patterns without the ``&`` prefix used
+                                      in Valkey ACL rules. Defaults to ``*`` when omitted. This option
+                                      is not currently supported for other database engines.
+                                ],
+                                "valkey_acl_commands": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      individual commands granted to the user, written as Valkey ACL
+                                      rules (for example, ``+get``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_keys": [
+                                    "str"  # Optional. For Valkey clusters, key
+                                      patterns the user can access (for example, ``cache:*``"" ). Write
+                                      patterns without the ``~`` prefix used in Valkey ACL rules; a
+                                      leading ``~`` is treated as part of the key name. This option is
+                                      not currently supported for other database engines.
+                                ]
                             }
                         }
                     ]
@@ -169825,7 +170750,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To add a new database user, send a POST request to ``/v2/databases/$DATABASE_ID/users``
         with the desired username.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         When adding a user to a MySQL cluster, additional options can be configured in the
         ``mysql_settings`` object.
@@ -169839,6 +170764,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         When adding a user to a MongoDB cluster, additional options can be configured in
         the ``settings.mongo_user_settings`` object.
+
+        When adding a user to a Valkey cluster, ACL rules can be configured in the ``settings``
+        object using ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ ,
+        and
+        ``valkey_acl_channels``. A user can only run the commands granted by
+        ``valkey_acl_categories`` or ``valkey_acl_commands``\\ , and only on keys matched by
+        ``valkey_acl_keys``. At least one of the four ``valkey_acl_*`` lists must be non-empty;
+        requests with no Valkey ACL settings are rejected with a 422. When
+        ``valkey_acl_channels`` is omitted, it defaults to ``*`` (all channels).
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the standard attributes associated with a database user including
@@ -169880,8 +170814,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       databases).  For MongoDB clusters, set to ``true`` to create a read-only user.
                       This option is not currently supported for other database engines.
                     "role": "str",  # Optional. A string representing the database user's role.
-                      The value will be either "primary" or "normal". Known values are: "primary" and
-                      "normal".
+                      For Valkey clusters, the value will be either "default" or "regular". For all
+                      other engines, the value will be either "primary" or "normal". Known values are:
+                      "primary", "normal", "default", and "regular".
                     "settings": {
                         "acl": [
                             {
@@ -169929,11 +170864,36 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). This option is not currently supported for other database
+                              engines.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules. Defaults to
+                              ``*`` when omitted. This option is not currently supported for other
+                              database engines.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ). This option is not currently supported for other database engines.
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name. This option is not currently supported for other
+                              database engines.
+                        ]
                     }
                 }
 
@@ -169957,8 +170917,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170008,15 +170969,41 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 404, 422
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -170044,7 +171031,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To add a new database user, send a POST request to ``/v2/databases/$DATABASE_ID/users``
         with the desired username.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         When adding a user to a MySQL cluster, additional options can be configured in the
         ``mysql_settings`` object.
@@ -170058,6 +171045,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         When adding a user to a MongoDB cluster, additional options can be configured in
         the ``settings.mongo_user_settings`` object.
+
+        When adding a user to a Valkey cluster, ACL rules can be configured in the ``settings``
+        object using ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ ,
+        and
+        ``valkey_acl_channels``. A user can only run the commands granted by
+        ``valkey_acl_categories`` or ``valkey_acl_commands``\\ , and only on keys matched by
+        ``valkey_acl_keys``. At least one of the four ``valkey_acl_*`` lists must be non-empty;
+        requests with no Valkey ACL settings are rejected with a 422. When
+        ``valkey_acl_channels`` is omitted, it defaults to ``*`` (all channels).
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the standard attributes associated with a database user including
@@ -170097,8 +171093,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170148,15 +171145,41 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 404, 422
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -170179,7 +171202,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To add a new database user, send a POST request to ``/v2/databases/$DATABASE_ID/users``
         with the desired username.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         When adding a user to a MySQL cluster, additional options can be configured in the
         ``mysql_settings`` object.
@@ -170193,6 +171216,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         When adding a user to a MongoDB cluster, additional options can be configured in
         the ``settings.mongo_user_settings`` object.
+
+        When adding a user to a Valkey cluster, ACL rules can be configured in the ``settings``
+        object using ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ ,
+        and
+        ``valkey_acl_channels``. A user can only run the commands granted by
+        ``valkey_acl_categories`` or ``valkey_acl_commands``\\ , and only on keys matched by
+        ``valkey_acl_keys``. At least one of the four ``valkey_acl_*`` lists must be non-empty;
+        requests with no Valkey ACL settings are rejected with a 422. When
+        ``valkey_acl_channels`` is omitted, it defaults to ``*`` (all channels).
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the standard attributes associated with a database user including
@@ -170231,8 +171263,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       databases).  For MongoDB clusters, set to ``true`` to create a read-only user.
                       This option is not currently supported for other database engines.
                     "role": "str",  # Optional. A string representing the database user's role.
-                      The value will be either "primary" or "normal". Known values are: "primary" and
-                      "normal".
+                      For Valkey clusters, the value will be either "default" or "regular". For all
+                      other engines, the value will be either "primary" or "normal". Known values are:
+                      "primary", "normal", "default", and "regular".
                     "settings": {
                         "acl": [
                             {
@@ -170280,11 +171313,36 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). This option is not currently supported for other database
+                              engines.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules. Defaults to
+                              ``*`` when omitted. This option is not currently supported for other
+                              database engines.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ). This option is not currently supported for other database engines.
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name. This option is not currently supported for other
+                              database engines.
+                        ]
                     }
                 }
 
@@ -170308,8 +171366,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170359,15 +171418,41 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 404, 422
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -170427,7 +171512,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [201, 404]:
+        if response.status_code not in [201, 404, 422]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -170466,6 +171551,22 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
             else:
                 deserialized = None
 
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
         if cls:
             return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
 
@@ -170481,7 +171582,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To show information about an existing database user, send a GET request to
         ``/v2/databases/$DATABASE_ID/users/$USERNAME``.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         The response will be a JSON object with a ``user`` key. This will be set to an object
         containing the standard database user attributes. The user's password will not show
@@ -170494,6 +171595,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         object (for example, ``pg_allow_replication``\\ ).
 
         For Kafka clusters, additional options will be contained in the ``settings`` object.
+
+        For Valkey clusters, ACL settings will be contained in the ``settings`` object
+        (\\ ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ , and
+        ``valkey_acl_channels``\\ ).
 
         For MongoDB clusters, additional information will be contained in the mongo_user_settings
         object.
@@ -170529,8 +171634,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170580,11 +171686,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -170692,7 +171824,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         A status of 204 will be given. This indicates that the request was processed
         successfully, but that no response body is needed.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         :param database_cluster_uuid: A unique identifier for a database cluster. Required.
         :type database_cluster_uuid: str
@@ -170819,10 +171951,18 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         For Kafka and OpenSearch clusters, additional options can be configured in the
         ``settings`` object (for example, topic or index ACLs).
 
-        Updating users is supported for PostgreSQL, Kafka, and OpenSearch clusters. For
-        other engines, the request returns a 422. MongoDB roles and database access are
-        set with ``settings.mongo_user_settings`` when creating a user and cannot be
-        changed afterward; recreate the user to apply different roles or databases.
+        Updating users is supported for PostgreSQL, Kafka, OpenSearch, and Valkey clusters. For
+        other engines, the request returns a 422.
+
+        For Valkey clusters, set one or more of ``settings.valkey_acl_categories``\\ ,
+        ``settings.valkey_acl_commands``\\ , ``settings.valkey_acl_keys``\\ , or
+        ``settings.valkey_acl_channels`` to a non-empty list. Each list in the request
+        replaces the user's existing list of that type, and lists that are omitted are
+        left unchanged. Requests with no Valkey ACL settings are rejected.
+
+        MongoDB roles and database access are set with ``settings.mongo_user_settings``
+        when creating a user and cannot be changed afterward; recreate the user to
+        apply different roles or databases.
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the name of the updated database user, along with the ``settings`` object
@@ -170876,11 +172016,34 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). At least one ``valkey_acl_*`` field must be set when
+                              updating a Valkey user. Each list that is set replaces the existing list;
+                              lists that are omitted keep their current values.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ).
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name.
+                        ]
                     }
                 }
 
@@ -170904,8 +172067,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170955,11 +172119,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171003,10 +172193,18 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         For Kafka and OpenSearch clusters, additional options can be configured in the
         ``settings`` object (for example, topic or index ACLs).
 
-        Updating users is supported for PostgreSQL, Kafka, and OpenSearch clusters. For
-        other engines, the request returns a 422. MongoDB roles and database access are
-        set with ``settings.mongo_user_settings`` when creating a user and cannot be
-        changed afterward; recreate the user to apply different roles or databases.
+        Updating users is supported for PostgreSQL, Kafka, OpenSearch, and Valkey clusters. For
+        other engines, the request returns a 422.
+
+        For Valkey clusters, set one or more of ``settings.valkey_acl_categories``\\ ,
+        ``settings.valkey_acl_commands``\\ , ``settings.valkey_acl_keys``\\ , or
+        ``settings.valkey_acl_channels`` to a non-empty list. Each list in the request
+        replaces the user's existing list of that type, and lists that are omitted are
+        left unchanged. Requests with no Valkey ACL settings are rejected.
+
+        MongoDB roles and database access are set with ``settings.mongo_user_settings``
+        when creating a user and cannot be changed afterward; recreate the user to
+        apply different roles or databases.
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the name of the updated database user, along with the ``settings`` object
@@ -171049,8 +172247,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171100,11 +172299,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171146,10 +172371,18 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         For Kafka and OpenSearch clusters, additional options can be configured in the
         ``settings`` object (for example, topic or index ACLs).
 
-        Updating users is supported for PostgreSQL, Kafka, and OpenSearch clusters. For
-        other engines, the request returns a 422. MongoDB roles and database access are
-        set with ``settings.mongo_user_settings`` when creating a user and cannot be
-        changed afterward; recreate the user to apply different roles or databases.
+        Updating users is supported for PostgreSQL, Kafka, OpenSearch, and Valkey clusters. For
+        other engines, the request returns a 422.
+
+        For Valkey clusters, set one or more of ``settings.valkey_acl_categories``\\ ,
+        ``settings.valkey_acl_commands``\\ , ``settings.valkey_acl_keys``\\ , or
+        ``settings.valkey_acl_channels`` to a non-empty list. Each list in the request
+        replaces the user's existing list of that type, and lists that are omitted are
+        left unchanged. Requests with no Valkey ACL settings are rejected.
+
+        MongoDB roles and database access are set with ``settings.mongo_user_settings``
+        when creating a user and cannot be changed afterward; recreate the user to
+        apply different roles or databases.
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the name of the updated database user, along with the ``settings`` object
@@ -171200,11 +172433,34 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). At least one ``valkey_acl_*`` field must be set when
+                              updating a Valkey user. Each list that is set replaces the existing list;
+                              lists that are omitted keep their current values.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ).
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name.
+                        ]
                     }
                 }
 
@@ -171228,8 +172484,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171279,11 +172536,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171479,8 +172762,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171530,11 +172814,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171610,8 +172920,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171661,11 +172972,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171748,8 +173085,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171799,11 +173137,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
