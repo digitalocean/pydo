@@ -77,6 +77,7 @@ Run each script from the repository root, for example `python examples/agent_san
 | [`16_fix_failing_test.py`](16_fix_failing_test.py) | Builds a repo with a failing test, has the agent fix it under scoped `permissions` and `on_approval`, then reviews `git diff` | yes |
 | [`17_preview_agent_app.py`](17_preview_agent_app.py) | The agent writes a web server, `box.commands.start` runs it, `box.expose(8080)` gives an HTTPS preview URL | yes |
 | [`18_pending_approval_later.py`](18_pending_approval_later.py) | Leaves an approval unanswered, the run times out, then a second handle approves it by id from `Sandbox.get(id)` | yes |
+| [`19_skills.py`](19_skills.py) | A `manifest` with inline `skills`: two skills, the sandbox reports them in `info.agent`, and the agent follows the one that matches | yes |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
