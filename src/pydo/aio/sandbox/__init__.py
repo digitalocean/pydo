@@ -33,7 +33,7 @@ from pydo.sandbox.types import (
 
 from .client import SandboxClient
 from .commands import Command, Commands
-from pydo.sandbox._exec import ExecEvent, ExecResult
+from pydo.sandbox._exec import ExecEvent, ExecInfo, ExecResult
 from .exec import Exec, ExecSession
 from pydo.sandbox._files import FileEntry, FileType, MakeDirResult
 from pydo.sandbox._transfers import FileTransferResult
@@ -66,6 +66,7 @@ __all__ = [
     "Commands",
     "Exec",
     "ExecEvent",
+    "ExecInfo",
     "ExecResult",
     "ExecSession",
     "FileEntry",

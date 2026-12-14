@@ -70,6 +70,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
 | [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
 | [`25_preview_url.py`](25_preview_url.py) | `ingress_ports` and `sandbox.expose(port)`: open a web server in the sandbox through its HTTPS preview URL |
+| [`26_keep_alive.py`](26_keep_alive.py) | `keep_alive` PTY: start, detach, `exec.list`, `exec.attach`, `exec.kill` by exec id |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 
@@ -274,6 +275,23 @@ A PTY gives you a real terminal: the prompt, the echo of what you type and the c
 
 Try this: start `python3 -i` with `pty=True` as the command and talk to it.
 
+## 26. Keep-alive PTY
+
+```python
+session = sbx.exec.start(
+    ["bash", "-lc", "while :; do echo tick; sleep 1; done"],
+    pty=True,
+    keep_alive=True,
+)
+exec_id = session.exec_id
+session.close()                       # disconnect; the PTY keeps running
+sbx.exec.list()                       # [ExecInfo(exec_id, argv, workdir, started_at)]
+again = sbx.exec.attach(exec_id)      # new output from now on
+sbx.exec.kill(exec_id)                # SIGKILL and free the slot
+```
+
+`keep_alive` needs `pty`. Closing the start stream does not end the guest process. Use `exec.list` to find live keep_alive PTYs, `exec.attach(exec_id)` to read again, and `exec.kill(exec_id)` when finished. A newer attach ends the previous attach stream without an `exit` event. Guest images without keep_alive return 409.
+
 ## 14. Archive
 
 ```python
@@ -387,7 +405,7 @@ Moves a file of up to 50 GiB in or out of a sandbox. The file goes to and from D
 
 ## What works today / known issues
 
-Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `sbx.shell()` (example 17); `files.upload` and `files.download` (including archives); snapshot create, wait, get, delete; template list, create, wait, delete.
+Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `keep_alive` with `exec.list` / `attach` / `kill` (example 26); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `sbx.shell()` (example 17); `files.upload` and `files.download` (including archives); snapshot create, wait, get, delete; template list, create, wait, delete.
 
 Known issues, which the examples handle:
 

@@ -14,7 +14,11 @@ from pydo.aio.sandbox import sandbox as sandbox_module
 
 pytestmark = pytest.mark.asyncio
 
-SBX = {"sandbox_id": "sb-1", "template": "coding-base", "state": "SANDBOX_STATE_RUNNING"}
+SBX = {
+    "sandbox_id": "sb-1",
+    "template": "coding-base",
+    "state": "SANDBOX_STATE_RUNNING",
+}
 
 
 def ingress(state="INGRESS_URL_STATE_READY", port=3000):

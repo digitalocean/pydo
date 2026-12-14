@@ -22,7 +22,7 @@ The async twin is :mod:`pydo.aio.sandbox`.
 from ._commands import CommandEvent, CommandInfo, CommandResult
 from .client import SandboxClient
 from .commands import Command, Commands
-from ._exec import ExecEvent, ExecResult
+from ._exec import ExecEvent, ExecInfo, ExecResult
 from .exec import Exec, ExecSession
 from ._files import FileEntry, FileType, MakeDirResult
 from ._transfers import FileTransferResult
@@ -74,6 +74,7 @@ __all__ = [
     "Commands",
     "Exec",
     "ExecEvent",
+    "ExecInfo",
     "ExecResult",
     "ExecSession",
     "ForkError",

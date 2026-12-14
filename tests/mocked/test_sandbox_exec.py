@@ -328,6 +328,7 @@ def test_validation_happens_before_any_request(sandbox):
         (lambda: sb.exec.start("x", pty={"rows": 0}), "1 to 1000"),
         (lambda: sb.exec.start("x", pty={"bogus": 1}), "unknown pty"),
         (lambda: sb.exec.start([]), "required"),
+        (lambda: sb.exec.start("x", keep_alive=True), "keep_alive"),
     ]:
         with pytest.raises(SandboxError, match=match):
             call()
@@ -339,8 +340,121 @@ def test_validation_happens_before_any_request(sandbox):
 def test_the_namespace_is_exported():
     import pydo.sandbox as mod  # pylint: disable=import-outside-toplevel
 
-    for name in ("Exec", "ExecSession", "ExecResult", "ExecEvent"):
+    for name in ("Exec", "ExecSession", "ExecResult", "ExecEvent", "ExecInfo"):
         assert name in mod.__all__ and hasattr(mod, name)
+
+
+def test_keep_alive_with_pty_is_sent_on_start(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        EXEC,
+        body=line({"started": {"exec_id": "ex-ka"}}) + line({"exit": {}}),
+    )
+    session = sb.exec.start(pty=True, keep_alive=True)
+    assert session.exec_id == "ex-ka"
+    assert body_of(rsps) == {
+        "argv": [],
+        "keep_stdin_open": True,
+        "pty": {},
+        "keep_alive": True,
+    }
+    session.close()
+
+
+def test_keep_alive_without_pty_is_refused_before_any_request(sandbox):
+    sb, rsps = sandbox
+    before = len(rsps.calls)
+    with pytest.raises(SandboxError, match="keep_alive.*pty"):
+        sb.exec.start(["bash"], keep_alive=True)
+    assert len(rsps.calls) == before
+
+
+def test_keep_alive_start_tolerates_a_stream_that_ends_without_exit(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.POST,
+        EXEC,
+        body=line({"started": {"exec_id": "ex-ka-2"}})
+        + line({"stdout": b64("tick\n")}),
+    )
+    session = sb.exec.start(pty=True, keep_alive=True)
+    assert session.exec_id == "ex-ka-2"
+    events = list(session)
+    assert [e.type for e in events] == ["started", "stdout"]
+    assert events[1].text == "tick\n"
+
+
+def test_list_returns_keep_alive_execs(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.GET,
+        EXEC,
+        json={
+            "execs": [
+                {
+                    "exec_id": "ex-1",
+                    "started_at": "2026-03-04T05:06:07Z",
+                    "argv": ["bash"],
+                    "workdir": "/w",
+                }
+            ]
+        },
+    )
+    listed = sb.exec.list()
+    assert len(listed) == 1
+    assert listed[0].exec_id == "ex-1"
+    assert listed[0].argv == ["bash"]
+    assert listed[0].workdir == "/w"
+    assert listed[0].started_at is not None
+    assert listed[0].started_at.year == 2026
+
+
+def test_attach_streams_and_sets_exec_id(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.GET,
+        EXEC + "/ex-1/stream",
+        body=line({"started": {"exec_id": "ex-1"}})
+        + line({"stdout": b64("reattach\n")})
+        + line({"exit": {"exit_code": 0, "duration_ms": "2"}}),
+    )
+    session = sb.exec.attach("ex-1")
+    assert session.exec_id == "ex-1"
+    result = session.wait()
+    assert (result.exit_code, result.stdout, result.duration_ms) == (0, "reattach\n", 2)
+
+
+def test_attach_tolerates_a_stream_that_ends_without_exit(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.GET,
+        EXEC + "/ex-1/stream",
+        body=line({"started": {"exec_id": "ex-1"}})
+        + line({"stdout": b64("partial\n")}),
+    )
+    session = sb.exec.attach("ex-1")
+    events = list(session)
+    assert [e.type for e in events] == ["started", "stdout"]
+    assert events[1].text == "partial\n"
+
+
+def test_attach_and_kill_validate_exec_id(sandbox):
+    sb, rsps = sandbox
+    before = len(rsps.calls)
+    with pytest.raises(SandboxError, match="exec_id"):
+        sb.exec.attach("")
+    with pytest.raises(SandboxError, match="exec_id"):
+        sb.exec.kill("  ")
+    assert len(rsps.calls) == before
+
+
+def test_kill_posts_to_the_exec_kill_route(sandbox):
+    sb, rsps = sandbox
+    rsps.add(responses.POST, EXEC + "/ex-1/kill", json={})
+    sb.exec.kill("ex-1")
+    assert rsps.calls[-1].request.url == EXEC + "/ex-1/kill"
+    assert rsps.calls[-1].request.method == "POST"
 
 
 def _exit(code):

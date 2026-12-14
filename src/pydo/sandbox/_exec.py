@@ -10,7 +10,8 @@ Hand-written; preserved across ``make generate``.
 import base64
 import codecs
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 
 from ._commands import (  # noqa: F401 (re-exported)
@@ -20,6 +21,7 @@ from ._commands import (  # noqa: F401 (re-exported)
     stream_error,
 )
 from .errors import CommandError, SandboxError, SandboxTimeoutError
+from .types import _parse_time
 
 #: A shell string, or an argv list.
 Command = Union[str, Sequence[str]]
@@ -58,6 +60,16 @@ class ExecResult:
     def ok(self) -> bool:
         """``True`` when the process exited with code 0."""
         return self.exit_code == 0
+
+
+@dataclass
+class ExecInfo:
+    """A running or detached keep_alive exec in a sandbox."""
+
+    exec_id: str
+    started_at: Optional[datetime] = None
+    argv: List[str] = field(default_factory=list)
+    workdir: Optional[str] = None
 
 
 @dataclass
@@ -206,6 +218,7 @@ def exec_body(
     keep_stdin_open: bool = False,
     pty: Any = None,
     stdin: Any = None,
+    keep_alive: bool = False,
 ) -> Dict[str, Any]:
     """Validates the options and builds the start request body."""
     body: Dict[str, Any] = {"argv": list(argv)}
@@ -231,11 +244,38 @@ def exec_body(
     pty_value = pty_body(pty)
     if pty_value is not None:
         body["pty"] = pty_value
+    if keep_alive:
+        if pty_value is None:
+            raise SandboxError("exec: `keep_alive` requires `pty`")
+        body["keep_alive"] = True
     if stdin is not None:
         raw = to_bytes(stdin)
         if raw:
             body["stdin"] = base64.b64encode(raw).decode("ascii")
     return body
+
+
+def to_exec_info(raw: Any) -> ExecInfo:
+    """Builds :class:`ExecInfo` from one list-execs item."""
+    if not isinstance(raw, dict) or not raw.get("exec_id"):
+        raise SandboxError("exec list: an entry was missing exec_id")
+    started = raw.get("started_at")
+    argv = raw.get("argv") or []
+    if not isinstance(argv, list):
+        argv = []
+    return ExecInfo(
+        exec_id=str(raw["exec_id"]),
+        started_at=_parse_time(started) if isinstance(started, str) else None,
+        argv=[str(a) for a in argv],
+        workdir=raw.get("workdir") or None,
+    )
+
+
+def require_exec_id(exec_id: Optional[str]) -> str:
+    """Validates a non-empty exec id for attach and kill."""
+    if not exec_id or not str(exec_id).strip():
+        raise SandboxError("exec: `exec_id` is required")
+    return str(exec_id)
 
 
 def stdin_body(data: Any, offset: int, eof: bool) -> Dict[str, Any]:

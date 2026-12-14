@@ -8,9 +8,11 @@ Hand-written; preserved across ``make generate``.
 """
 
 import json
-from typing import Any
+from typing import Any, Optional
+from urllib.parse import quote
 
 from azure.core.exceptions import AzureError, HttpResponseError, ServiceResponseError
+from azure.core.rest import HttpRequest
 
 from ._exec import stalled_error
 from .errors import (
@@ -155,6 +157,77 @@ def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
         if read_timeout and isinstance(err, ServiceResponseError):
             raise stalled_error() from err  # no answer within the command timeout
         raise transport_error(err) from err
+
+
+def _exec_path(sandbox_id: str, *parts: str) -> str:
+    """``/v2/sandboxes/{id}/exec`` plus optional ``/{exec_id}/{action}`` segments."""
+    path = "/v2/sandboxes/%s/exec" % quote(sandbox_id, safe="")
+    for part in parts:
+        path += "/" + quote(part, safe="")
+    return path
+
+
+def open_exec_attach(client: Any, sandbox_id: str, exec_id: str) -> Any:
+    """Opens an attach stream for a keep_alive exec and returns the HTTP response.
+
+    Hand-written until the OpenAPI list/attach/kill routes are generated.
+    """
+    # pylint: disable=protected-access
+    request = HttpRequest(
+        method="GET",
+        url=_exec_path(sandbox_id, exec_id, "stream"),
+        headers={"Accept": "application/json"},
+    )
+    request.url = client._client.format_url(request.url)
+    try:
+        return client._client._pipeline.run(request, stream=True).http_response
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
+
+
+def _json_or_none(response: Any) -> Any:
+    try:
+        return response.json()
+    except Exception:  # pylint: disable=broad-except
+        return None
+
+
+def request_json(
+    client: Any,
+    method: str,
+    url: str,
+    body: Optional[Any] = None,
+) -> Any:
+    """Sends a JSON request through the client's pipeline and returns the body."""
+    # pylint: disable=protected-access
+    headers = {"Accept": "application/json"}
+    kwargs: Any = {"headers": headers}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        kwargs["json"] = body
+    request = HttpRequest(method=method, url=url, **kwargs)
+    request.url = client._client.format_url(request.url)
+    try:
+        response = client._client._pipeline.run(request).http_response
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
+    if response.status_code >= 400:
+        raise build_error(
+            response.status_code, _json_or_none(response), None, response.headers
+        )
+    if response.status_code == 204:
+        return None
+    return _json_or_none(response)
+
+
+def list_execs(client: Any, sandbox_id: str) -> Any:
+    """``GET /v2/sandboxes/{id}/exec`` — lists keep_alive exec sessions."""
+    return request_json(client, "GET", _exec_path(sandbox_id))
+
+
+def kill_exec(client: Any, sandbox_id: str, exec_id: str) -> Any:
+    """``POST /v2/sandboxes/{id}/exec/{exec_id}/kill``."""
+    return request_json(client, "POST", _exec_path(sandbox_id, exec_id, "kill"))
 
 
 def keep_response(pipeline_response: Any, _deserialized: Any, _headers: Any) -> Any:
