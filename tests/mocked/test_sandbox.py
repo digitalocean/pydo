@@ -66,6 +66,28 @@ def test_create_sends_body_and_returns_sandbox():
 
 
 @responses.activate
+def test_create_merges_secrets_into_env_vars():
+    responses.add(
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+    )
+    Sandbox.create(
+        template="fastapi-svc",
+        env_vars={"A": "1"},
+        secrets={"DATABASE_URL": "postgres://x", "A": "1"},
+        **CONN,
+    )
+    assert json.loads(responses.calls[0].request.body)["env_vars"] == {
+        "A": "1",
+        "DATABASE_URL": "postgres://x",
+    }
+
+
+def test_create_rejects_conflicting_secrets():
+    with pytest.raises(SandboxError, match="'A' is set to different values"):
+        Sandbox.create(env_vars={"A": "1"}, secrets={"A": "2"}, **CONN)
+
+
+@responses.activate
 def test_create_defaults_size():
     responses.add(
         responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
