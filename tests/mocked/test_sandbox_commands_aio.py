@@ -339,3 +339,15 @@ async def test_run_wait_other_400_still_raises(install):
     with pytest.raises(SandboxError, match="too large"):
         await sb.commands.run("echo hi")
     assert not sb.commands._wait_unsupported
+
+
+async def test_a_stream_error_envelope_carries_the_request_id(install):
+    stream = FakeStreamResponse(
+        200, [json.dumps({"error": {"http_code": 500, "message": "reset"}})]
+    )
+    stream.headers = {"x-request-id": "req-1"}
+    install(stream=stream)
+    sb = await Sandbox.get(ID)
+    with pytest.raises(SandboxError) as info:
+        await sb.commands.connect(42).wait()
+    assert info.value.request_id == "req-1"

@@ -299,7 +299,7 @@ def next_offset(response: Any, current: int, written: int) -> int:
     return current + written
 
 
-def to_exec_event(raw: Any) -> Optional[ExecEvent]:
+def to_exec_event(raw: Any, headers: Any = None) -> Optional[ExecEvent]:
     """Decodes one ``{"result": ...}`` or ``{"error": ...}`` envelope.
 
     Keepalives and unknown events return None. A stream error raises.
@@ -307,7 +307,7 @@ def to_exec_event(raw: Any) -> Optional[ExecEvent]:
     if not isinstance(raw, dict):
         return None
     if raw.get("error"):
-        raise stream_error(raw["error"], "the exec stream failed")
+        raise stream_error(raw["error"], "the exec stream failed", headers)
     result = raw.get("result")
     if not isinstance(result, dict):
         return None

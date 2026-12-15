@@ -464,3 +464,16 @@ def test_a_stream_error_that_is_not_an_object_is_a_sandbox_error(sandbox):
     )
     with pytest.raises(SandboxError, match="the stream broke"):
         list(sb.commands.connect(42).stream())
+
+
+def test_a_stream_error_envelope_carries_the_request_id(sandbox):
+    sb, rsps = sandbox
+    rsps.add(
+        responses.GET,
+        API + f"/v2/sandboxes/{ID}/commands/42/stream",
+        body=json.dumps({"error": {"http_code": 500, "message": "reset"}}) + "\n",
+        headers={"x-request-id": "req-1"},
+    )
+    with pytest.raises(SandboxError) as info:
+        sb.commands.connect(42).wait()
+    assert info.value.request_id == "req-1"
