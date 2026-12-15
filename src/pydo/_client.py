@@ -25,6 +25,7 @@ from .operations import (
     BillingHistoryOperations,
     BillingInsightsOperations,
     ByoipPrefixesOperations,
+    CatalogOperations,
     CdnOperations,
     CertificatesOperations,
     ConnectionsOperations,
@@ -166,6 +167,8 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype invoices: pydo.operations.InvoicesOperations
     :ivar billing_insights: BillingInsightsOperations operations
     :vartype billing_insights: pydo.operations.BillingInsightsOperations
+    :ivar catalog: CatalogOperations operations
+    :vartype catalog: pydo.operations.CatalogOperations
     :ivar databases: DatabasesOperations operations
     :vartype databases: pydo.operations.DatabasesOperations
     :ivar dedicated_inferences: DedicatedInferencesOperations operations
@@ -400,6 +403,9 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
             self._client, self._config, self._serialize, self._deserialize
         )
         self.billing_insights = BillingInsightsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.catalog = CatalogOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.databases = DatabasesOperations(
