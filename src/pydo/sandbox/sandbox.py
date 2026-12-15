@@ -27,6 +27,7 @@ from . import _exec as _e
 from . import _metrics as _m
 from . import types as _t
 from ._connection import resolve
+from ._fluent import ReadyCheck
 from ._hybrid import by_id_or_self
 from ._metrics import Metric
 from ._transport import call as _call
@@ -46,6 +47,9 @@ from .types import (
     require_id,
     to_info,
 )
+
+#: ``commands.run`` waits in one request for at most this many seconds.
+_READY_MAX_SECONDS = 900
 
 
 def _make_client(
@@ -101,25 +105,32 @@ class Sandbox:
     def create(
         cls,
         *,
-        template: Optional[str] = None,
+        template: Optional[Any] = None,
         size: Optional[str] = None,
         allow_internet_access: Optional[bool] = None,
         env_vars: Optional[Mapping[str, str]] = None,
+        secrets: Optional[Mapping[str, str]] = None,
         restore_from_snapshot_id: Optional[str] = None,
         network: Optional[Mapping[str, Any]] = None,
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        ready_check: Optional[ReadyCheck] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
-        """Creates a sandbox. Returns once it is running.
+        """Creates a sandbox. Returns once it is running (and ready, with a ready check).
 
-        :keyword template: The template to create the sandbox from. Defaults to ``coding-base``.
+        :keyword template: The template to create the sandbox from: a name, or a
+            :class:`~pydo.sandbox.Template` (its ready check, if any, is used).
+            Defaults to ``coding-base``.
         :keyword size: A size slug. Defaults to ``mars-2vcpu-4gb``.
         :keyword allow_internet_access: ``False`` limits egress to the platform
             file-transfer host. Defaults to unrestricted.
         :keyword env_vars: Environment variables for the sandbox. The values are secrets.
+        :keyword secrets: More environment variables, merged into ``env_vars`` (a name
+            in both must have the same value). Stored and never returned, like
+            ``env_vars``; the separate argument only keeps credentials apart in code.
         :keyword restore_from_snapshot_id: Start from a ``COMPLETE`` snapshot of your
             team. ``size`` must match the snapshot's source sandbox (pass it if the
             source did not use the default) and ``env_vars`` must be empty.
@@ -140,10 +151,26 @@ class Sandbox:
             :meth:`expose`. At most 5, each from 1024 to 65535, no duplicates. Leave it out for
             the defaults (8642, 8080, 9090, 8000, 9000); a list replaces them. Fixed for the
             life of the sandbox. The ``openhands`` template publishes none.
+        :keyword ready_check: A :func:`~pydo.sandbox.wait_for_url` check to wait for
+            after the sandbox starts; overrides the template's. If it never answers,
+            the sandbox is deleted and :class:`SandboxTimeoutError` is raised.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``.
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
         """
+        if template is not None and not isinstance(template, str):
+            ready_check = ready_check or getattr(template, "ready_check", None)
+            template = getattr(template, "name", template)
+        if secrets:
+            merged = dict(env_vars or {})
+            for key, value in secrets.items():
+                if key in merged and merged[key] != value:
+                    raise SandboxError(
+                        "Sandbox.create: %r is set to different values in "
+                        "`env_vars` and `secrets`" % key
+                    )
+                merged[key] = value
+            env_vars = merged
         body = create_body(
             template,
             size,
@@ -157,10 +184,13 @@ class Sandbox:
         )
         client = _make_client(token, api_url)
         try:
-            return cls(client, to_info(_call(client.sandboxes.create, body)))
+            sandbox = cls(client, to_info(_call(client.sandboxes.create, body)))
         except BaseException:
             client.close()
             raise
+        if ready_check is not None:
+            sandbox._wait_ready(ready_check)
+        return sandbox
 
     @classmethod
     def get(
@@ -442,6 +472,37 @@ class Sandbox:
                 )
             time.sleep(poll_interval)
             self.get_info()
+
+    def _wait_ready(self, check: ReadyCheck) -> None:
+        """Runs the ready check in the sandbox; deletes the sandbox if it never passes."""
+        try:
+            self.wait_until_running()
+            result = self.commands.run(
+                check.command(),
+                timeout_seconds=min(_READY_MAX_SECONDS, int(check.timeout) + 15),
+            )
+        except BaseException:
+            self._discard()
+            raise
+        if result.exit_code != 0:
+            self._discard()
+            detail = (result.stderr or "").strip()
+            raise SandboxTimeoutError(
+                "sandbox %s: %s did not answer within %ds%s; the sandbox was deleted"
+                % (
+                    self.sandbox_id,
+                    check.url,
+                    int(check.timeout),
+                    " (%s)" % detail[:200] if detail else "",
+                )
+            )
+
+    def _discard(self) -> None:
+        try:
+            self.kill()
+        except Exception as err:  # pylint: disable=broad-except
+            _LOG.debug("could not delete sandbox %s: %s", self.sandbox_id, err)
+        self.close()
 
     def close(self) -> None:
         """Closes the HTTP connection. Does not delete the sandbox."""

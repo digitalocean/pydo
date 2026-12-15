@@ -29,6 +29,7 @@ from ._transfers import FileTransferResult
 from .files import Files
 from ._templates import ImageSource, TemplateBuildInfo, TemplateInfo, TemplateStatus
 from .templates import Pages, Template
+from ._fluent import ReadyCheck, TemplateBuilder, wait_for_url
 from ._snapshots import SnapshotInfo, SnapshotState
 from .snapshots import Snapshot
 from ._ingress import DEFAULT_PREVIEW_PORTS, PreviewUrlInfo, PreviewUrlState
@@ -86,13 +87,16 @@ __all__ = [
     "MakeDirResult",
     "ImageSource",
     "Pages",
+    "ReadyCheck",
     "Snapshot",
     "SnapshotInfo",
     "SnapshotState",
     "Template",
+    "TemplateBuilder",
     "TemplateBuildInfo",
     "TemplateInfo",
     "TemplateStatus",
+    "wait_for_url",
     "Workspace",
     "WorkspaceInfo",
     "WorkspaceState",

@@ -129,6 +129,32 @@ def create_body(
     }
 
 
+def build_body(
+    name: str,
+    dockerfile: str,
+    base_template: Optional[str],
+    files_hash: Optional[str],
+    build_secrets: Optional[Dict[str, str]],
+) -> Dict[str, Any]:
+    """Validates fluent build arguments and builds the create request body."""
+    if not name or not str(name).strip():
+        raise SandboxError("Template.build: `name` is required")
+    if not dockerfile or not dockerfile.strip():
+        raise SandboxError(
+            "Template.build: the template compiled to an empty Dockerfile"
+        )
+    body: Dict[str, Any] = {
+        "name": name,
+        "base_template": base_template or DEFAULT_BASE_TEMPLATE,
+        "dockerfile": dockerfile,
+    }
+    if files_hash:
+        body["files_hash"] = files_hash
+    if build_secrets:
+        body["build_secrets"] = dict(build_secrets)
+    return body
+
+
 def update_body(
     source_oci_ref: Optional[str], base_template: Optional[str]
 ) -> Dict[str, Any]:
