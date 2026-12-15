@@ -478,6 +478,25 @@ def test_a_missing_remote_file_is_not_found(client, make, tmp_path):
     assert len(fake.calls("POST", "/cancel")) == 1
 
 
+@pytest.mark.parametrize("direction", ["upload", "download"])
+def test_a_path_outside_the_workspace_is_permission_denied(
+    client, make, tmp_path, direction
+):
+    # The other file routes answer 403 `forbidden` with this message; a transfer
+    # reports it only in its failed status, so the SDK raises the same error.
+    final = {"status": "failed", "error_message": "path is outside the workspace"}
+    fake = make(**{"final_" + direction: final})
+    with pytest.raises(PermissionDeniedError, match="outside the workspace") as caught:
+        if direction == "upload":
+            upload(client, path="/etc/blocked")
+        else:
+            download(client, tmp_path / "out.bin", path="/etc/hostname")
+    assert caught.value.status == 403
+    assert caught.value.code == "forbidden"
+    assert caught.value.transfer_id == {"upload": "up-1", "download": "dl-1"}[direction]
+    assert len(fake.calls("POST", "/cancel")) == 1
+
+
 def test_a_failed_download_reports_the_error_message(client, make, tmp_path):
     make(final_download={"status": "failed", "error_message": "export timed out"})
     with pytest.raises(SandboxError) as caught:

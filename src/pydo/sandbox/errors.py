@@ -52,7 +52,8 @@ class AuthenticationError(SandboxError):
 
 
 class PermissionDeniedError(SandboxError):
-    """403: the token lacks the ``sandbox:*`` scope, or the feature is not enabled."""
+    """403: the token lacks the ``sandbox:*`` scope, the feature is not enabled, or a
+    file path is outside ``/workspace``."""
 
 
 class NotFoundError(SandboxError):
