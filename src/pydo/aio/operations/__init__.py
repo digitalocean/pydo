@@ -34,6 +34,7 @@ from ._operations import PrepaymentStatusOperations
 from ._operations import BillingHistoryOperations
 from ._operations import InvoicesOperations
 from ._operations import BillingInsightsOperations
+from ._operations import CatalogOperations
 from ._operations import DatabasesOperations
 from ._operations import DedicatedInferencesOperations
 from ._operations import DomainsOperations
@@ -122,6 +123,7 @@ __all__ = [
     "BillingHistoryOperations",
     "InvoicesOperations",
     "BillingInsightsOperations",
+    "CatalogOperations",
     "DatabasesOperations",
     "DedicatedInferencesOperations",
     "DomainsOperations",
