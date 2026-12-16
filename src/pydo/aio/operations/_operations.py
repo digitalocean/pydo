@@ -108,6 +108,10 @@ from ...operations._operations import (
     build_byoip_prefixes_list_request,
     build_byoip_prefixes_list_resources_request,
     build_byoip_prefixes_patch_request,
+    build_catalog_list_group_skus_request,
+    build_catalog_list_product_groups_request,
+    build_catalog_list_products_request,
+    build_catalog_list_skus_request,
     build_cdn_create_endpoint_request,
     build_cdn_delete_endpoint_request,
     build_cdn_get_endpoint_request,
@@ -123,6 +127,9 @@ from ...operations._operations import (
     build_connections_get_request,
     build_connections_list_request,
     build_connections_patch_request,
+    build_connections_restart_request,
+    build_connections_run_authorization_complete_request,
+    build_connections_run_authorization_start_request,
     build_databases_add_connection_pool_request,
     build_databases_add_request,
     build_databases_add_user_request,
@@ -438,6 +445,7 @@ from ...operations._operations import (
     build_harness_create_session_fork_request,
     build_harness_create_session_input_request,
     build_harness_create_session_request,
+    build_harness_create_session_upgrade_request,
     build_harness_create_session_workspace_part_upload_urls_request,
     build_harness_create_session_workspace_transfer_request,
     build_harness_create_session_workspace_upload_request,
@@ -461,6 +469,7 @@ from ...operations._operations import (
     build_harness_get_session_ingress_request,
     build_harness_get_session_port_forward_request,
     build_harness_get_session_request,
+    build_harness_get_session_upgrade_request,
     build_harness_get_session_workspace_download_request,
     build_harness_get_session_workspace_transfer_request,
     build_harness_get_template_build_request,
@@ -1750,7 +1759,10 @@ class ProviderCredentialsOperations:
         Its ``user_id`` must match the session's ``actor_id``.
 
         Creating a credential does not replace existing credentials or connections.
-        A duplicate display name for the same provider returns 409.
+        A duplicate display name for the same provider returns 409. Registering an
+        OAuth client ID that is already in use also returns 409. To use a different
+        callback URL alongside an existing credential, register a second OAuth client
+        under a new display name.
 
         :param body: Required.
         :type body: JSON
@@ -1792,8 +1804,8 @@ class ProviderCredentialsOperations:
                     },
                     "redirect_url": "str",  # Optional. OAuth clients only. Optional absolute
                       HTTPS redirect URI registered at the provider, with no user information or
-                      fragment. Requires custom OAuth redirects to be enabled for the account. Omit to
-                      use DigitalOcean's callback. Cannot be changed after registration.
+                      fragment. Omit to use DigitalOcean's callback. Cannot be changed after
+                      registration.
                     "reusable_by_team": False,  # Optional. Default value is False. Share the
                       credential with the team. Defaults to false, so only its creator can see and use
                       it. Requires the team owner role when team-scoped provider credentials are
@@ -1889,7 +1901,10 @@ class ProviderCredentialsOperations:
         Its ``user_id`` must match the session's ``actor_id``.
 
         Creating a credential does not replace existing credentials or connections.
-        A duplicate display name for the same provider returns 409.
+        A duplicate display name for the same provider returns 409. Registering an
+        OAuth client ID that is already in use also returns 409. To use a different
+        callback URL alongside an existing credential, register a second OAuth client
+        under a new display name.
 
         :param body: Required.
         :type body: IO[bytes]
@@ -1986,7 +2001,10 @@ class ProviderCredentialsOperations:
         Its ``user_id`` must match the session's ``actor_id``.
 
         Creating a credential does not replace existing credentials or connections.
-        A duplicate display name for the same provider returns 409.
+        A duplicate display name for the same provider returns 409. Registering an
+        OAuth client ID that is already in use also returns 409. To use a different
+        callback URL alongside an existing credential, register a second OAuth client
+        under a new display name.
 
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -2025,8 +2043,8 @@ class ProviderCredentialsOperations:
                     },
                     "redirect_url": "str",  # Optional. OAuth clients only. Optional absolute
                       HTTPS redirect URI registered at the provider, with no user information or
-                      fragment. Requires custom OAuth redirects to be enabled for the account. Omit to
-                      use DigitalOcean's callback. Cannot be changed after registration.
+                      fragment. Omit to use DigitalOcean's callback. Cannot be changed after
+                      registration.
                     "reusable_by_team": False,  # Optional. Default value is False. Share the
                       credential with the team. Defaults to false, so only its creator can see and use
                       it. Requires the team owner role when team-scoped provider credentials are
@@ -3325,24 +3343,36 @@ class ConnectionsOperations:
 
         Connects a user (\\ ``user_id``\\ ) to a provider or registered MCP server. OAuth connections
         start
-        pending and return ``authorization`` with a consent URL; poll ``GET
-        /v2/action-gateway/connections/{id}``
-        until ``status`` is ``active`` or ``expired``. Connections using a team API-key credential
-        (registered
-        via ``POST /v2/action-gateway/provider-credentials`` and referenced by
+        pending and return ``authorization``\\ :
+
+
+        * For DigitalOcean-hosted consent, show the user ``authorization.connect_url`` and
+          ``authorization.verification_code``\\ , then poll ``GET /v2/action-gateway/connections/{id}``
+        until
+          ``status`` is ``active`` or ``expired``.
+        * For an OAuth credential with a custom callback URL, save ``connection.id`` and
+          ``authorization.state`` in the user's server-side session, redirect them to
+          ``authorization.authorization_url``\\ , and complete the connection from your callback with
+          ``POST /v2/action-gateway/connections/{id}/authorization/complete``.
+
+        Connections using a team API-key credential (registered via
+        ``POST /v2/action-gateway/provider-credentials`` and referenced by
         ``credential.team_credential.credential_id``\\ ), a ``user_api_key`` MCP server (\\
         ``api_key``\\ ), or ``none``
         become active immediately.
 
         By default, each DigitalOcean user holds one connection per provider and ``user_id``\\ ;
         creating
-        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Reconnect an
+        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Use the
         existing
-        connection to resume or restart authorization, or ``PATCH`` it to change configuration. When
-        multiple connections are enabled for your account, private connections always create a new
-        record
-        (up to 10 per provider and ``user_id``\\ ); team-shared connections remain one per provider and
-        ``user_id``.
+        connection ID with ``POST /v2/action-gateway/connections/{id}/reconnect`` for
+        DigitalOcean-hosted
+        consent, ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
+        callback,
+        or ``PATCH /v2/action-gateway/connections/{id}`` to change configuration. When multiple
+        connections
+        are enabled for your account, private connections always create a new record (up to 10 per
+        provider and ``user_id``\\ ); team-shared connections remain one per provider and ``user_id``.
 
         :param body: Required.
         :type body: JSON
@@ -3419,16 +3449,23 @@ class ConnectionsOperations:
                 # response body for status code(s): 200
                 response == {
                     "authorization": {
-                        "connect_url": "str",  # Optional. Browser URL, on a DigitalOcean
-                          Cloud origin, where the user authorizes the connection.
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
                         "expires_at": "2020-02-20 00:00:00",  # Optional. When the
-                          authorization expires. If the connection expires, reconnect it (or start
-                          authorization again for custom ``redirect_url`` credentials) to get a new
-                          link.
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
                         "status": "str",  # Optional. Currently always
                           ``requires_authorization``. "requires_authorization"
                         "verification_code": "str"  # Optional. Verification code issued with
-                          ``connect_url``.
+                          ``connect_url``. Empty when your app hosts the callback.
                     },
                     "connection": {
                         "api_key": {},  # Optional. Set for ``team_api_key`` connections.
@@ -3447,9 +3484,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -3559,24 +3599,36 @@ class ConnectionsOperations:
 
         Connects a user (\\ ``user_id``\\ ) to a provider or registered MCP server. OAuth connections
         start
-        pending and return ``authorization`` with a consent URL; poll ``GET
-        /v2/action-gateway/connections/{id}``
-        until ``status`` is ``active`` or ``expired``. Connections using a team API-key credential
-        (registered
-        via ``POST /v2/action-gateway/provider-credentials`` and referenced by
+        pending and return ``authorization``\\ :
+
+
+        * For DigitalOcean-hosted consent, show the user ``authorization.connect_url`` and
+          ``authorization.verification_code``\\ , then poll ``GET /v2/action-gateway/connections/{id}``
+        until
+          ``status`` is ``active`` or ``expired``.
+        * For an OAuth credential with a custom callback URL, save ``connection.id`` and
+          ``authorization.state`` in the user's server-side session, redirect them to
+          ``authorization.authorization_url``\\ , and complete the connection from your callback with
+          ``POST /v2/action-gateway/connections/{id}/authorization/complete``.
+
+        Connections using a team API-key credential (registered via
+        ``POST /v2/action-gateway/provider-credentials`` and referenced by
         ``credential.team_credential.credential_id``\\ ), a ``user_api_key`` MCP server (\\
         ``api_key``\\ ), or ``none``
         become active immediately.
 
         By default, each DigitalOcean user holds one connection per provider and ``user_id``\\ ;
         creating
-        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Reconnect an
+        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Use the
         existing
-        connection to resume or restart authorization, or ``PATCH`` it to change configuration. When
-        multiple connections are enabled for your account, private connections always create a new
-        record
-        (up to 10 per provider and ``user_id``\\ ); team-shared connections remain one per provider and
-        ``user_id``.
+        connection ID with ``POST /v2/action-gateway/connections/{id}/reconnect`` for
+        DigitalOcean-hosted
+        consent, ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
+        callback,
+        or ``PATCH /v2/action-gateway/connections/{id}`` to change configuration. When multiple
+        connections
+        are enabled for your account, private connections always create a new record (up to 10 per
+        provider and ``user_id``\\ ); team-shared connections remain one per provider and ``user_id``.
 
         :param body: Required.
         :type body: IO[bytes]
@@ -3593,16 +3645,23 @@ class ConnectionsOperations:
                 # response body for status code(s): 200
                 response == {
                     "authorization": {
-                        "connect_url": "str",  # Optional. Browser URL, on a DigitalOcean
-                          Cloud origin, where the user authorizes the connection.
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
                         "expires_at": "2020-02-20 00:00:00",  # Optional. When the
-                          authorization expires. If the connection expires, reconnect it (or start
-                          authorization again for custom ``redirect_url`` credentials) to get a new
-                          link.
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
                         "status": "str",  # Optional. Currently always
                           ``requires_authorization``. "requires_authorization"
                         "verification_code": "str"  # Optional. Verification code issued with
-                          ``connect_url``.
+                          ``connect_url``. Empty when your app hosts the callback.
                     },
                     "connection": {
                         "api_key": {},  # Optional. Set for ``team_api_key`` connections.
@@ -3621,9 +3680,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -3731,24 +3793,36 @@ class ConnectionsOperations:
 
         Connects a user (\\ ``user_id``\\ ) to a provider or registered MCP server. OAuth connections
         start
-        pending and return ``authorization`` with a consent URL; poll ``GET
-        /v2/action-gateway/connections/{id}``
-        until ``status`` is ``active`` or ``expired``. Connections using a team API-key credential
-        (registered
-        via ``POST /v2/action-gateway/provider-credentials`` and referenced by
+        pending and return ``authorization``\\ :
+
+
+        * For DigitalOcean-hosted consent, show the user ``authorization.connect_url`` and
+          ``authorization.verification_code``\\ , then poll ``GET /v2/action-gateway/connections/{id}``
+        until
+          ``status`` is ``active`` or ``expired``.
+        * For an OAuth credential with a custom callback URL, save ``connection.id`` and
+          ``authorization.state`` in the user's server-side session, redirect them to
+          ``authorization.authorization_url``\\ , and complete the connection from your callback with
+          ``POST /v2/action-gateway/connections/{id}/authorization/complete``.
+
+        Connections using a team API-key credential (registered via
+        ``POST /v2/action-gateway/provider-credentials`` and referenced by
         ``credential.team_credential.credential_id``\\ ), a ``user_api_key`` MCP server (\\
         ``api_key``\\ ), or ``none``
         become active immediately.
 
         By default, each DigitalOcean user holds one connection per provider and ``user_id``\\ ;
         creating
-        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Reconnect an
+        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Use the
         existing
-        connection to resume or restart authorization, or ``PATCH`` it to change configuration. When
-        multiple connections are enabled for your account, private connections always create a new
-        record
-        (up to 10 per provider and ``user_id``\\ ); team-shared connections remain one per provider and
-        ``user_id``.
+        connection ID with ``POST /v2/action-gateway/connections/{id}/reconnect`` for
+        DigitalOcean-hosted
+        consent, ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
+        callback,
+        or ``PATCH /v2/action-gateway/connections/{id}`` to change configuration. When multiple
+        connections
+        are enabled for your account, private connections always create a new record (up to 10 per
+        provider and ``user_id``\\ ); team-shared connections remain one per provider and ``user_id``.
 
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -3822,16 +3896,23 @@ class ConnectionsOperations:
                 # response body for status code(s): 200
                 response == {
                     "authorization": {
-                        "connect_url": "str",  # Optional. Browser URL, on a DigitalOcean
-                          Cloud origin, where the user authorizes the connection.
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
                         "expires_at": "2020-02-20 00:00:00",  # Optional. When the
-                          authorization expires. If the connection expires, reconnect it (or start
-                          authorization again for custom ``redirect_url`` credentials) to get a new
-                          link.
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
                         "status": "str",  # Optional. Currently always
                           ``requires_authorization``. "requires_authorization"
                         "verification_code": "str"  # Optional. Verification code issued with
-                          ``connect_url``.
+                          ``connect_url``. Empty when your app hosts the callback.
                     },
                     "connection": {
                         "api_key": {},  # Optional. Set for ``team_api_key`` connections.
@@ -3850,9 +3931,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -4133,9 +4217,12 @@ class ConnectionsOperations:
                             "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated:
                               read ``oauth.granted_at``.
                             "id": "str",  # Optional. Opaque connection ID.
-                            "is_default": bool,  # Optional. True for your oldest active
-                              connection for this provider and ``user_id`` (used when no specific
-                              connection is selected). Never true for team-shared connections.
+                            "is_default": bool,  # Optional. True for your default
+                              connection for this provider and ``user_id``"" , which ``single``
+                              endpoint versions use when a call names no connection. Your first active
+                              connection becomes the default until you set another with ``update_mask``
+                              ``is_default``. Deleting the default does not promote another connection.
+                              Never true for team-shared connections.
                             "name": "str",  # Optional. Editable label, when set. Not a
                               verified upstream account identity.
                             "network": {
@@ -4351,16 +4438,23 @@ class ConnectionsOperations:
                 # response body for status code(s): 200
                 response == {
                     "authorization": {
-                        "connect_url": "str",  # Optional. Browser URL, on a DigitalOcean
-                          Cloud origin, where the user authorizes the connection.
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
                         "expires_at": "2020-02-20 00:00:00",  # Optional. When the
-                          authorization expires. If the connection expires, reconnect it (or start
-                          authorization again for custom ``redirect_url`` credentials) to get a new
-                          link.
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
                         "status": "str",  # Optional. Currently always
                           ``requires_authorization``. "requires_authorization"
                         "verification_code": "str"  # Optional. Verification code issued with
-                          ``connect_url``.
+                          ``connect_url``. Empty when your app hosts the callback.
                     },
                     "connection": {
                         "api_key": {},  # Optional. Set for ``team_api_key`` connections.
@@ -4379,9 +4473,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -4647,6 +4744,12 @@ class ConnectionsOperations:
                     "deletion_protected": bool,  # Optional. Enables or disables deletion
                       protection when ``deletion_protected`` is in ``update_mask``. Omitting it with
                       the path in ``update_mask`` disables protection.
+                    "is_default": bool,  # Optional. Set to ``true`` with ``is_default`` as the
+                      only ``update_mask`` path to make this active connection your default for its
+                      provider and ``user_id``. The new default applies to every ``single`` endpoint
+                      version for that actor. Clearing the default is not supported. Requires a
+                      connection you own and multiple connections enabled for your account. Team-shared
+                      connections cannot be the default.
                     "name": "str",  # Optional. Replacement label. Requires ``name`` in
                       ``update_mask`` and multiple connections enabled for your account (400
                       otherwise).
@@ -4694,9 +4797,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -4860,9 +4966,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -5004,6 +5113,12 @@ class ConnectionsOperations:
                     "deletion_protected": bool,  # Optional. Enables or disables deletion
                       protection when ``deletion_protected`` is in ``update_mask``. Omitting it with
                       the path in ``update_mask`` disables protection.
+                    "is_default": bool,  # Optional. Set to ``true`` with ``is_default`` as the
+                      only ``update_mask`` path to make this active connection your default for its
+                      provider and ``user_id``. The new default applies to every ``single`` endpoint
+                      version for that actor. Clearing the default is not supported. Requires a
+                      connection you own and multiple connections enabled for your account. Team-shared
+                      connections cannot be the default.
                     "name": "str",  # Optional. Replacement label. Requires ``name`` in
                       ``update_mask`` and multiple connections enabled for your account (400
                       otherwise).
@@ -5051,9 +5166,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -5319,9 +5437,12 @@ class ConnectionsOperations:
                         "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
                           ``oauth.granted_at``.
                         "id": "str",  # Optional. Opaque connection ID.
-                        "is_default": bool,  # Optional. True for your oldest active
-                          connection for this provider and ``user_id`` (used when no specific
-                          connection is selected). Never true for team-shared connections.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
                         "name": "str",  # Optional. Editable label, when set. Not a verified
                           upstream account identity.
                         "network": {
@@ -5480,6 +5601,2074 @@ class ConnectionsOperations:
                 deserialized = None
 
         if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def restart(
+        self,
+        id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Reconnect a Provider Account.
+
+        Reconnects an existing account using its connection ID, actor, and credential. Use the
+        DigitalOcean token of the user who owns the connection. Send an empty JSON object to resume a
+        pending flow or restart an expired or revoked default connection. For DigitalOcean-hosted
+        consent, show the returned ``authorization.connect_url`` and verification code to the user.
+        An active connection with valid access needs no further authorization.
+
+        If your OAuth app hosts the callback, use
+        ``POST /v2/action-gateway/connections/{id}/authorization/start`` to get the provider consent
+        URL
+        and state.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "force": False  # Optional. Default value is False. Invalidate an active or
+                      pending direct OAuth grant and require fresh consent. Tools that use the
+                      connection may need authorization again. Other credential kinds return 400.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "authorization": {
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
+                        "status": "str",  # Optional. Currently always
+                          ``requires_authorization``. "requires_authorization"
+                        "verification_code": "str"  # Optional. Verification code issued with
+                          ``connect_url``. Empty when your app hosts the callback.
+                    },
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+
+    @overload
+    async def restart(
+        self,
+        id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Reconnect a Provider Account.
+
+        Reconnects an existing account using its connection ID, actor, and credential. Use the
+        DigitalOcean token of the user who owns the connection. Send an empty JSON object to resume a
+        pending flow or restart an expired or revoked default connection. For DigitalOcean-hosted
+        consent, show the returned ``authorization.connect_url`` and verification code to the user.
+        An active connection with valid access needs no further authorization.
+
+        If your OAuth app hosts the callback, use
+        ``POST /v2/action-gateway/connections/{id}/authorization/start`` to get the provider consent
+        URL
+        and state.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "authorization": {
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
+                        "status": "str",  # Optional. Currently always
+                          ``requires_authorization``. "requires_authorization"
+                        "verification_code": "str"  # Optional. Verification code issued with
+                          ``connect_url``. Empty when your app hosts the callback.
+                    },
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+
+    @distributed_trace_async
+    async def restart(
+        self, id: str, body: Optional[Union[JSON, IO[bytes]]] = None, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Reconnect a Provider Account.
+
+        Reconnects an existing account using its connection ID, actor, and credential. Use the
+        DigitalOcean token of the user who owns the connection. Send an empty JSON object to resume a
+        pending flow or restart an expired or revoked default connection. For DigitalOcean-hosted
+        consent, show the returned ``authorization.connect_url`` and verification code to the user.
+        An active connection with valid access needs no further authorization.
+
+        If your OAuth app hosts the callback, use
+        ``POST /v2/action-gateway/connections/{id}/authorization/start`` to get the provider consent
+        URL
+        and state.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "force": False  # Optional. Default value is False. Invalidate an active or
+                      pending direct OAuth grant and require fresh consent. Tools that use the
+                      connection may need authorization again. Other credential kinds return 400.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "authorization": {
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
+                        "status": "str",  # Optional. Currently always
+                          ``requires_authorization``. "requires_authorization"
+                        "verification_code": "str"  # Optional. Verification code issued with
+                          ``connect_url``. Empty when your app hosts the callback.
+                    },
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_connections_restart_request(
+            id=id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def run_authorization_start(
+        self,
+        id: str,
+        body: Optional[JSON] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start Authorization on Your Own Domain.
+
+        Starts or resumes OAuth consent for a connection whose credential has a custom callback URL.
+        Use the connection owner's token and send an empty JSON object for ordinary consent. A pending
+        connection returns the same URL and state while they are valid. An expired or revoked
+        connection
+        starts a new flow under the same ID. Save the returned state in the user's server-side session
+        and redirect the user to ``authorization.authorization_url``.
+
+        An active connection needs no redirect. To let the user choose additional Google Drive files,
+        send ``trigger_onepick: true``. Have the user choose files with the Google account they
+        connected.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Default value is None.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "trigger_onepick": False  # Optional. Default value is False. Open Google's
+                      file picker during consent. The provider must support ``picked_file_ids``. An
+                      active connection also needs the ``https://www.googleapis.com/auth/drive.file``
+                      scope and stays active while the user chooses files.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "authorization": {
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
+                        "status": "str",  # Optional. Currently always
+                          ``requires_authorization``. "requires_authorization"
+                        "verification_code": "str"  # Optional. Verification code issued with
+                          ``connect_url``. Empty when your app hosts the callback.
+                    },
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+
+    @overload
+    async def run_authorization_start(
+        self,
+        id: str,
+        body: Optional[IO[bytes]] = None,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start Authorization on Your Own Domain.
+
+        Starts or resumes OAuth consent for a connection whose credential has a custom callback URL.
+        Use the connection owner's token and send an empty JSON object for ordinary consent. A pending
+        connection returns the same URL and state while they are valid. An expired or revoked
+        connection
+        starts a new flow under the same ID. Save the returned state in the user's server-side session
+        and redirect the user to ``authorization.authorization_url``.
+
+        An active connection needs no redirect. To let the user choose additional Google Drive files,
+        send ``trigger_onepick: true``. Have the user choose files with the Google account they
+        connected.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Default value is None.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "authorization": {
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
+                        "status": "str",  # Optional. Currently always
+                          ``requires_authorization``. "requires_authorization"
+                        "verification_code": "str"  # Optional. Verification code issued with
+                          ``connect_url``. Empty when your app hosts the callback.
+                    },
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+
+    @distributed_trace_async
+    async def run_authorization_start(
+        self, id: str, body: Optional[Union[JSON, IO[bytes]]] = None, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Start Authorization on Your Own Domain.
+
+        Starts or resumes OAuth consent for a connection whose credential has a custom callback URL.
+        Use the connection owner's token and send an empty JSON object for ordinary consent. A pending
+        connection returns the same URL and state while they are valid. An expired or revoked
+        connection
+        starts a new flow under the same ID. Save the returned state in the user's server-side session
+        and redirect the user to ``authorization.authorization_url``.
+
+        An active connection needs no redirect. To let the user choose additional Google Drive files,
+        send ``trigger_onepick: true``. Have the user choose files with the Google account they
+        connected.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Default value is None.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "trigger_onepick": False  # Optional. Default value is False. Open Google's
+                      file picker during consent. The provider must support ``picked_file_ids``. An
+                      active connection also needs the ``https://www.googleapis.com/auth/drive.file``
+                      scope and stays active while the user chooses files.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "authorization": {
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
+                        "status": "str",  # Optional. Currently always
+                          ``requires_authorization``. "requires_authorization"
+                        "verification_code": "str"  # Optional. Verification code issued with
+                          ``connect_url``. Empty when your app hosts the callback.
+                    },
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            if body is not None:
+                _json = body
+            else:
+                _json = None
+
+        _request = build_connections_run_authorization_start_request(
+            id=id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def run_authorization_complete(
+        self,
+        id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Complete Authorization on Your Own Domain.
+
+        Call this from your backend when the provider returns the user to your callback. Verify that
+        the returned state matches the value in the user's server-side session. Use the connection ID
+        saved in that session and send the state with either the provider's code or its error.
+
+        A successful exchange activates a pending connection. A provider error such as
+        ``access_denied``
+        ends the pending flow and returns an expired connection. Completing or canceling a file pick
+        on an active Google Drive connection leaves it active.
+
+        On HTTP 503, retry the same request. If authorization expired or the provider rejected the
+        code, call ``POST /v2/action-gateway/connections/{id}/authorization/start`` for a new flow.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "state": "str",  # Provider-returned state that matches the value saved in
+                      the user's session. Required.
+                    "code": "str",  # Optional. Authorization code returned by the provider after
+                      the user approves access.
+                    "error": "str",  # Optional. OAuth error returned by the provider if
+                      authorization failed.
+                    "error_description": "str",  # Optional. Provider's optional explanation of
+                      the error.
+                    "picked_file_ids": "str"  # Optional. Comma-separated file IDs returned by
+                      Google's file picker, if used.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+
+    @overload
+    async def run_authorization_complete(
+        self,
+        id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Complete Authorization on Your Own Domain.
+
+        Call this from your backend when the provider returns the user to your callback. Verify that
+        the returned state matches the value in the user's server-side session. Use the connection ID
+        saved in that session and send the state with either the provider's code or its error.
+
+        A successful exchange activates a pending connection. A provider error such as
+        ``access_denied``
+        ends the pending flow and returns an expired connection. Completing or canceling a file pick
+        on an active Google Drive connection leaves it active.
+
+        On HTTP 503, retry the same request. If authorization expired or the provider rejected the
+        code, call ``POST /v2/action-gateway/connections/{id}/authorization/start`` for a new flow.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+
+    @distributed_trace_async
+    async def run_authorization_complete(
+        self, id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Complete Authorization on Your Own Domain.
+
+        Call this from your backend when the provider returns the user to your callback. Verify that
+        the returned state matches the value in the user's server-side session. Use the connection ID
+        saved in that session and send the state with either the provider's code or its error.
+
+        A successful exchange activates a pending connection. A provider error such as
+        ``access_denied``
+        ends the pending flow and returns an expired connection. Completing or canceling a file pick
+        on an active Google Drive connection leaves it active.
+
+        On HTTP 503, retry the same request. If authorization expired or the provider rejected the
+        code, call ``POST /v2/action-gateway/connections/{id}/authorization/start`` for a new flow.
+
+        :param id: Connection ID. Required.
+        :type id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "state": "str",  # Provider-returned state that matches the value saved in
+                      the user's session. Required.
+                    "code": "str",  # Optional. Authorization code returned by the provider after
+                      the user approves access.
+                    "error": "str",  # Optional. OAuth error returned by the provider if
+                      authorization failed.
+                    "error_description": "str",  # Optional. Provider's optional explanation of
+                      the error.
+                    "picked_file_ids": "str"  # Optional. Comma-separated file IDs returned by
+                      Google's file picker, if used.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "connection": {
+                        "api_key": {},  # Optional. Set for ``team_api_key`` connections.
+                        "connection_parameters": {},  # Optional. Non-sensitive provider
+                          configuration.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was created.
+                        "credential_id": "str",  # Optional. Empty for ``digitalocean_oauth``
+                          and ``none``"" ; otherwise the ID of the team provider credential the
+                          connection uses.
+                        "credential_kind": "str",  # Optional. ``digitalocean_oauth``"" ,
+                          ``private_oauth``"" , ``team_api_key``"" , or ``none``. Known values are:
+                          "digitalocean_oauth", "private_oauth", "team_api_key", and "none".
+                        "deletion_protected": bool,  # Optional. Requires ``force=true`` to
+                          delete this connection. Defaults to false.
+                        "granted_at": "2020-02-20 00:00:00",  # Optional. Deprecated: read
+                          ``oauth.granted_at``.
+                        "id": "str",  # Optional. Opaque connection ID.
+                        "is_default": bool,  # Optional. True for your default connection for
+                          this provider and ``user_id``"" , which ``single`` endpoint versions use when
+                          a call names no connection. Your first active connection becomes the default
+                          until you set another with ``update_mask`` ``is_default``. Deleting the
+                          default does not promote another connection. Never true for team-shared
+                          connections.
+                        "name": "str",  # Optional. Editable label, when set. Not a verified
+                          upstream account identity.
+                        "network": {
+                            "vpc": {
+                                "destinations": [
+                                    {
+                                        "allowed_ip_cidrs": [
+                                            "str"  # Optional. Optional
+                                              CIDR ranges; when set, every address the host resolves to
+                                              must fall within one of them.
+                                        ],
+                                        "host": "str",  # Optional. Host name
+                                          or IP address. It must resolve only to private addresses.
+                                        "port": 0  # Optional. Port, 1 to
+                                          65535.
+                                    }
+                                ],
+                                "region": "str",  # Optional. Region of the VPC. Set
+                                  by DigitalOcean; do not send it.
+                                "vpc_uuid": "str"  # Optional. UUID of a VPC owned by
+                                  your team.
+                            }
+                        },
+                        "oauth": {
+                            "granted_at": "2020-02-20 00:00:00",  # Optional. When the
+                              user completed authorization.
+                            "granted_scopes": [
+                                "str"  # Optional. Scopes granted for this consent
+                                  flow, or empty if unknown.
+                            ],
+                            "requested_scopes": [
+                                "str"  # Optional. Scopes requested for this consent
+                                  flow, or empty if unrecorded.
+                            ],
+                            "scope_coverage": {
+                                "missing_scopes": [
+                                    "str"  # Optional. Scopes required by
+                                      released tools but absent from the grant, sorted.
+                                ],
+                                "scope_tools": [
+                                    {
+                                        "scope": "str",  # Optional. Provider
+                                          OAuth scope name.
+                                        "tools": [
+                                            "str"  # Optional. Catalog
+                                              tool slugs requiring this scope, sorted.
+                                        ]
+                                    }
+                                ],
+                                "status": "str"  # Optional. ``ready`` or
+                                  ``needs_reauth``. Covered tools remain usable. Known values are:
+                                  "ready" and "needs_reauth".
+                            },
+                            "scopes": [
+                                "str"  # Optional. Provider scopes granted, or
+                                  requested while pending.
+                            ]
+                        },
+                        "owning_user_id": "str",  # Optional. DigitalOcean user ID of the
+                          user who created the connection, when recorded.
+                        "provider": "str",  # Optional. Provider slug, for example ``jira``.
+                        "provider_data": {
+                            "str": {}  # Optional. Provider account and workspace
+                              metadata when available. Returned by GET and list endpoints; absent when
+                              unavailable.
+                        },
+                        "provider_display_name": "str",  # Optional. Human-readable provider
+                          name, for example ``Jira``.
+                        "reusable_by_team": bool,  # Optional. True when this connection can
+                          be used by other users in your team.
+                        "revoked_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was revoked.
+                        "scopes": [
+                            "str"  # Optional. Deprecated: read ``oauth.scopes``.
+                              Duplicated here so a reader of the pre-union shape keeps working; empty
+                              for a kind with no OAuth grant.
+                        ],
+                        "source_connection_id": "str",  # Optional. Saved connection ID this
+                          actor reuses, or empty for an independently authorized account.
+                        "status": "str",  # Optional. pending, active, revoked, or expired.
+                          Known values are: "pending", "active", "revoked", and "expired".
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the connection
+                          was last modified.
+                        "user_id": "str"  # Optional. Your identifier for the user the
+                          connection acts for.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+                # response body for status code(s): 503
+                response == {
+                    "message": "str"  # Optional. The reason authorization is unavailable.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_connections_run_authorization_complete_request(
+            id=id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -7629,16 +9818,23 @@ class McpServersOperations:
                 # response body for status code(s): 200, 202
                 response == {
                     "authorization": {
-                        "connect_url": "str",  # Optional. Browser URL, on a DigitalOcean
-                          Cloud origin, where the user authorizes the connection.
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
                         "expires_at": "2020-02-20 00:00:00",  # Optional. When the
-                          authorization expires. If the connection expires, reconnect it (or start
-                          authorization again for custom ``redirect_url`` credentials) to get a new
-                          link.
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
                         "status": "str",  # Optional. Currently always
                           ``requires_authorization``. "requires_authorization"
                         "verification_code": "str"  # Optional. Verification code issued with
-                          ``connect_url``.
+                          ``connect_url``. Empty when your app hosts the callback.
                     },
                     "mcpServer": {
                         "access_mode": "str",  # Optional. How callers reach an
@@ -7787,16 +9983,23 @@ class McpServersOperations:
                 # response body for status code(s): 200, 202
                 response == {
                     "authorization": {
-                        "connect_url": "str",  # Optional. Browser URL, on a DigitalOcean
-                          Cloud origin, where the user authorizes the connection.
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
                         "expires_at": "2020-02-20 00:00:00",  # Optional. When the
-                          authorization expires. If the connection expires, reconnect it (or start
-                          authorization again for custom ``redirect_url`` credentials) to get a new
-                          link.
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
                         "status": "str",  # Optional. Currently always
                           ``requires_authorization``. "requires_authorization"
                         "verification_code": "str"  # Optional. Verification code issued with
-                          ``connect_url``.
+                          ``connect_url``. Empty when your app hosts the callback.
                     },
                     "mcpServer": {
                         "access_mode": "str",  # Optional. How callers reach an
@@ -7945,16 +10148,23 @@ class McpServersOperations:
                 # response body for status code(s): 200, 202
                 response == {
                     "authorization": {
-                        "connect_url": "str",  # Optional. Browser URL, on a DigitalOcean
-                          Cloud origin, where the user authorizes the connection.
+                        "authorization_url": "str",  # Optional. Provider consent URL to open
+                          in the user's browser when your app hosts the callback. Empty for
+                          DigitalOcean-hosted consent.
+                        "connect_url": "str",  # Optional. DigitalOcean-hosted consent URL.
+                          Empty when your app hosts the callback.
                         "expires_at": "2020-02-20 00:00:00",  # Optional. When the
-                          authorization expires. If the connection expires, reconnect it (or start
-                          authorization again for custom ``redirect_url`` credentials) to get a new
-                          link.
+                          authorization expires. If the link expires, call ``POST
+                          /v2/action-gateway/connections/{id}/reconnect`` (or ``POST
+                          /v2/action-gateway/connections/{id}/authorization/start`` for custom
+                          ``redirect_url`` credentials) to get a new link.
+                        "state": "str",  # Optional. Store this value in the user's
+                          server-side session and compare it with the state returned to your callback.
+                          Empty for DigitalOcean-hosted consent.
                         "status": "str",  # Optional. Currently always
                           ``requires_authorization``. "requires_authorization"
                         "verification_code": "str"  # Optional. Verification code issued with
-                          ``connect_url``.
+                          ``connect_url``. Empty when your app hosts the callback.
                     },
                     "mcpServer": {
                         "access_mode": "str",  # Optional. How callers reach an
@@ -9921,6 +12131,7 @@ class EndpointsOperations:
                             "str"  # Optional. Extra connection IDs in your team (owned
                               by you or shared with your team) added alongside the actor's own
                               connections. Requires ``actor_id`` and multiple connections enabled.
+                              Cannot be combined with ``selected`` mode.
                         ],
                         "config": {
                             "cache": {
@@ -9952,10 +12163,14 @@ class EndpointsOperations:
                                   version-pinned, or version-pinned toolbelt references.
                             ]
                         },
-                        "connection_selection": "str",  # Optional. Account selection mode:
-                          ``single`` (default) or ``multiple``. Requires ``actor_id`` and multiple
-                          connections enabled on your account. Known values are: "single" and
-                          "multiple".
+                        "connection_selection": "str",  # Optional. Account selection mode.
+                          ``single`` (default when omitted) runs a call that names no connection on the
+                          actor's default connection for the provider. ``multiple`` requires the call
+                          to name a connection when the version can use several for the provider.
+                          ``selected`` limits the version to ``selected_connection_ids``. Setting a
+                          mode requires ``actor_id`` and multiple connections enabled on your account.
+                          When the endpoint's current version uses ``selected``"" , the request must
+                          set this field. Known values are: "single", "multiple", and "selected".
                         "insights": {
                             "logs": bool,  # Optional. Explicit true enables customer
                               logs and false disables them. Omission preserves the existing choice
@@ -9984,9 +12199,10 @@ class EndpointsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -9997,6 +12213,15 @@ class EndpointsOperations:
                                 }
                             ]
                         },
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, across all providers. Include the actor's
+                              own connections. Each ID must be a connection in your team that you hold
+                              or that is shared with your team. With one ID for a provider, calls for
+                              that provider run on it. With several, every call for that provider must
+                              name one with ``connection_id``. An empty list blocks tools that need a
+                              connection. Allowed only with ``selected`` mode.
+                        ],
                         "tools": [
                             "str"  # Optional. Omitted enables every tool; an explicit
                               empty array enables no tools. Direct tools use provider-qualified slugs,
@@ -10056,9 +12281,10 @@ class EndpointsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -10112,8 +12338,9 @@ class EndpointsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -10137,6 +12364,10 @@ class EndpointsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -10209,9 +12440,10 @@ class EndpointsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -10263,8 +12495,9 @@ class EndpointsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -10288,6 +12521,10 @@ class EndpointsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -10384,9 +12621,10 @@ class EndpointsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -10440,8 +12678,9 @@ class EndpointsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -10465,6 +12704,10 @@ class EndpointsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -10537,9 +12780,10 @@ class EndpointsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -10591,8 +12835,9 @@ class EndpointsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -10616,6 +12861,10 @@ class EndpointsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -10677,6 +12926,7 @@ class EndpointsOperations:
                             "str"  # Optional. Extra connection IDs in your team (owned
                               by you or shared with your team) added alongside the actor's own
                               connections. Requires ``actor_id`` and multiple connections enabled.
+                              Cannot be combined with ``selected`` mode.
                         ],
                         "config": {
                             "cache": {
@@ -10708,10 +12958,14 @@ class EndpointsOperations:
                                   version-pinned, or version-pinned toolbelt references.
                             ]
                         },
-                        "connection_selection": "str",  # Optional. Account selection mode:
-                          ``single`` (default) or ``multiple``. Requires ``actor_id`` and multiple
-                          connections enabled on your account. Known values are: "single" and
-                          "multiple".
+                        "connection_selection": "str",  # Optional. Account selection mode.
+                          ``single`` (default when omitted) runs a call that names no connection on the
+                          actor's default connection for the provider. ``multiple`` requires the call
+                          to name a connection when the version can use several for the provider.
+                          ``selected`` limits the version to ``selected_connection_ids``. Setting a
+                          mode requires ``actor_id`` and multiple connections enabled on your account.
+                          When the endpoint's current version uses ``selected``"" , the request must
+                          set this field. Known values are: "single", "multiple", and "selected".
                         "insights": {
                             "logs": bool,  # Optional. Explicit true enables customer
                               logs and false disables them. Omission preserves the existing choice
@@ -10740,9 +12994,10 @@ class EndpointsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -10753,6 +13008,15 @@ class EndpointsOperations:
                                 }
                             ]
                         },
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, across all providers. Include the actor's
+                              own connections. Each ID must be a connection in your team that you hold
+                              or that is shared with your team. With one ID for a provider, calls for
+                              that provider run on it. With several, every call for that provider must
+                              name one with ``connection_id``. An empty list blocks tools that need a
+                              connection. Allowed only with ``selected`` mode.
+                        ],
                         "tools": [
                             "str"  # Optional. Omitted enables every tool; an explicit
                               empty array enables no tools. Direct tools use provider-qualified slugs,
@@ -10812,9 +13076,10 @@ class EndpointsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -10868,8 +13133,9 @@ class EndpointsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -10893,6 +13159,10 @@ class EndpointsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -10965,9 +13235,10 @@ class EndpointsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -11019,8 +13290,9 @@ class EndpointsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -11044,6 +13316,10 @@ class EndpointsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -11282,9 +13558,11 @@ class EndpointsOperations:
                                             "connectionId": "str",  #
                                               Optional. Optional, endpoint versions only. Narrows the
                                               rule to calls through this connection (must belong to the
-                                              endpoint actor or ``additional_connection_ids``"" ).
-                                              ``tool`` may be ``*`` for all tools on that connection's
-                                              provider. Requires multiple connections enabled.
+                                              endpoint actor or ``additional_connection_ids``"" , or be
+                                              listed in ``selected_connection_ids`` on a ``selected``
+                                              version). ``tool`` may be ``*`` for all tools on that
+                                              connection's provider. Requires multiple connections
+                                              enabled.
                                             "connectionProvider": "str",
                                               # Optional. Output only. Provider slug (or MCP
                                               ``serverRef``"" ) of ``connectionId`` when ``tool`` is
@@ -11342,9 +13620,10 @@ class EndpointsOperations:
                                   Output-only contract version for multi-account selection (0 when
                                   unused).
                                 "connection_selection": "str",  # Optional. Account
-                                  selection mode for this version ("" ``single`` or ``multiple``"" ).
-                                  Known values are: "connectionSelectionUnspecified", "single", and
-                                  "multiple".
+                                  selection mode for this version ("" ``single``"" , ``multiple``"" ,
+                                  or ``selected``"" ). Known values are:
+                                  "connectionSelectionUnspecified", "single", "multiple", and
+                                  "selected".
                                 "insights": {
                                     "logs": bool,  # Optional. Whether the
                                       session's customer logs are sent to Insights.
@@ -11369,6 +13648,11 @@ class EndpointsOperations:
                                 },
                                 "promoted_from_version_number": 0,  # Optional.
                                   Positive unsigned 32-bit version number, never reused after deletion.
+                                "selected_connection_ids": [
+                                    "str"  # Optional. Complete list of
+                                      connection IDs a ``selected`` version can use, including the
+                                      actor's own.
+                                ],
                                 "tools": {
                                     "references": [
                                         {
@@ -11599,9 +13883,11 @@ class EndpointsOperations:
                                             "connectionId": "str",  #
                                               Optional. Optional, endpoint versions only. Narrows the
                                               rule to calls through this connection (must belong to the
-                                              endpoint actor or ``additional_connection_ids``"" ).
-                                              ``tool`` may be ``*`` for all tools on that connection's
-                                              provider. Requires multiple connections enabled.
+                                              endpoint actor or ``additional_connection_ids``"" , or be
+                                              listed in ``selected_connection_ids`` on a ``selected``
+                                              version). ``tool`` may be ``*`` for all tools on that
+                                              connection's provider. Requires multiple connections
+                                              enabled.
                                             "connectionProvider": "str",
                                               # Optional. Output only. Provider slug (or MCP
                                               ``serverRef``"" ) of ``connectionId`` when ``tool`` is
@@ -11659,9 +13945,10 @@ class EndpointsOperations:
                                   Output-only contract version for multi-account selection (0 when
                                   unused).
                                 "connection_selection": "str",  # Optional. Account
-                                  selection mode for this version ("" ``single`` or ``multiple``"" ).
-                                  Known values are: "connectionSelectionUnspecified", "single", and
-                                  "multiple".
+                                  selection mode for this version ("" ``single``"" , ``multiple``"" ,
+                                  or ``selected``"" ). Known values are:
+                                  "connectionSelectionUnspecified", "single", "multiple", and
+                                  "selected".
                                 "insights": {
                                     "logs": bool,  # Optional. Whether the
                                       session's customer logs are sent to Insights.
@@ -11686,6 +13973,11 @@ class EndpointsOperations:
                                 },
                                 "promoted_from_version_number": 0,  # Optional.
                                   Positive unsigned 32-bit version number, never reused after deletion.
+                                "selected_connection_ids": [
+                                    "str"  # Optional. Complete list of
+                                      connection IDs a ``selected`` version can use, including the
+                                      actor's own.
+                                ],
                                 "tools": {
                                     "references": [
                                         {
@@ -11888,9 +14180,10 @@ class EndpointsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -11944,8 +14237,9 @@ class EndpointsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -11969,6 +14263,10 @@ class EndpointsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -12208,9 +14506,10 @@ class EndpointsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -12264,8 +14563,9 @@ class EndpointsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -12289,6 +14589,10 @@ class EndpointsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -12420,9 +14724,10 @@ class EndpointsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -12476,8 +14781,9 @@ class EndpointsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -12501,6 +14807,10 @@ class EndpointsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -12639,9 +14949,10 @@ class EndpointsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -12695,8 +15006,9 @@ class EndpointsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -12720,6 +15032,10 @@ class EndpointsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -13071,7 +15387,8 @@ class EndpointVersionsOperations:
                     "additional_connection_ids": [
                         "str"  # Optional. Extra connection IDs in your team (owned by you or
                           shared with your team) added alongside the actor's own connections. Requires
-                          ``actor_id`` and multiple connections enabled.
+                          ``actor_id`` and multiple connections enabled. Cannot be combined with
+                          ``selected`` mode.
                     ],
                     "config": {
                         "cache": {
@@ -13101,9 +15418,14 @@ class EndpointVersionsOperations:
                               version-pinned toolbelt references.
                         ]
                     },
-                    "connection_selection": "str",  # Optional. Account selection mode:
-                      ``single`` (default) or ``multiple``. Requires ``actor_id`` and multiple
-                      connections enabled on your account. Known values are: "single" and "multiple".
+                    "connection_selection": "str",  # Optional. Account selection mode.
+                      ``single`` (default when omitted) runs a call that names no connection on the
+                      actor's default connection for the provider. ``multiple`` requires the call to
+                      name a connection when the version can use several for the provider. ``selected``
+                      limits the version to ``selected_connection_ids``. Setting a mode requires
+                      ``actor_id`` and multiple connections enabled on your account. When the
+                      endpoint's current version uses ``selected``"" , the request must set this field.
+                      Known values are: "single", "multiple", and "selected".
                     "insights": {
                         "logs": bool,  # Optional. Explicit true enables customer logs and
                           false disables them. Omission preserves the existing choice without an
@@ -13132,9 +15454,10 @@ class EndpointVersionsOperations:
                                 "connectionId": "str",  # Optional. Optional,
                                   endpoint versions only. Narrows the rule to calls through this
                                   connection (must belong to the endpoint actor or
-                                  ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                  tools on that connection's provider. Requires multiple connections
-                                  enabled.
+                                  ``additional_connection_ids``"" , or be listed in
+                                  ``selected_connection_ids`` on a ``selected`` version). ``tool`` may
+                                  be ``*`` for all tools on that connection's provider. Requires
+                                  multiple connections enabled.
                                 "connectionProvider": "str",  # Optional. Output
                                   only. Provider slug (or MCP ``serverRef``"" ) of ``connectionId``
                                   when ``tool`` is ``*``.
@@ -13145,6 +15468,15 @@ class EndpointVersionsOperations:
                             }
                         ]
                     },
+                    "selected_connection_ids": [
+                        "str"  # Optional. Complete list of connection IDs a ``selected``
+                          version can use, across all providers. Include the actor's own connections.
+                          Each ID must be a connection in your team that you hold or that is shared
+                          with your team. With one ID for a provider, calls for that provider run on
+                          it. With several, every call for that provider must name one with
+                          ``connection_id``. An empty list blocks tools that need a connection. Allowed
+                          only with ``selected`` mode.
+                    ],
                     "tools": [
                         "str"  # Optional. Omitted enables every tool; an explicit empty
                           array enables no tools. Direct tools use provider-qualified slugs, optionally
@@ -13193,9 +15525,10 @@ class EndpointVersionsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -13249,8 +15582,9 @@ class EndpointVersionsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -13274,6 +15608,10 @@ class EndpointVersionsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -13346,9 +15684,10 @@ class EndpointVersionsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -13400,8 +15739,9 @@ class EndpointVersionsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -13425,6 +15765,10 @@ class EndpointVersionsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -13533,9 +15877,10 @@ class EndpointVersionsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -13589,8 +15934,9 @@ class EndpointVersionsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -13614,6 +15960,10 @@ class EndpointVersionsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -13686,9 +16036,10 @@ class EndpointVersionsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -13740,8 +16091,9 @@ class EndpointVersionsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -13765,6 +16117,10 @@ class EndpointVersionsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -13832,7 +16188,8 @@ class EndpointVersionsOperations:
                     "additional_connection_ids": [
                         "str"  # Optional. Extra connection IDs in your team (owned by you or
                           shared with your team) added alongside the actor's own connections. Requires
-                          ``actor_id`` and multiple connections enabled.
+                          ``actor_id`` and multiple connections enabled. Cannot be combined with
+                          ``selected`` mode.
                     ],
                     "config": {
                         "cache": {
@@ -13862,9 +16219,14 @@ class EndpointVersionsOperations:
                               version-pinned toolbelt references.
                         ]
                     },
-                    "connection_selection": "str",  # Optional. Account selection mode:
-                      ``single`` (default) or ``multiple``. Requires ``actor_id`` and multiple
-                      connections enabled on your account. Known values are: "single" and "multiple".
+                    "connection_selection": "str",  # Optional. Account selection mode.
+                      ``single`` (default when omitted) runs a call that names no connection on the
+                      actor's default connection for the provider. ``multiple`` requires the call to
+                      name a connection when the version can use several for the provider. ``selected``
+                      limits the version to ``selected_connection_ids``. Setting a mode requires
+                      ``actor_id`` and multiple connections enabled on your account. When the
+                      endpoint's current version uses ``selected``"" , the request must set this field.
+                      Known values are: "single", "multiple", and "selected".
                     "insights": {
                         "logs": bool,  # Optional. Explicit true enables customer logs and
                           false disables them. Omission preserves the existing choice without an
@@ -13893,9 +16255,10 @@ class EndpointVersionsOperations:
                                 "connectionId": "str",  # Optional. Optional,
                                   endpoint versions only. Narrows the rule to calls through this
                                   connection (must belong to the endpoint actor or
-                                  ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                  tools on that connection's provider. Requires multiple connections
-                                  enabled.
+                                  ``additional_connection_ids``"" , or be listed in
+                                  ``selected_connection_ids`` on a ``selected`` version). ``tool`` may
+                                  be ``*`` for all tools on that connection's provider. Requires
+                                  multiple connections enabled.
                                 "connectionProvider": "str",  # Optional. Output
                                   only. Provider slug (or MCP ``serverRef``"" ) of ``connectionId``
                                   when ``tool`` is ``*``.
@@ -13906,6 +16269,15 @@ class EndpointVersionsOperations:
                             }
                         ]
                     },
+                    "selected_connection_ids": [
+                        "str"  # Optional. Complete list of connection IDs a ``selected``
+                          version can use, across all providers. Include the actor's own connections.
+                          Each ID must be a connection in your team that you hold or that is shared
+                          with your team. With one ID for a provider, calls for that provider run on
+                          it. With several, every call for that provider must name one with
+                          ``connection_id``. An empty list blocks tools that need a connection. Allowed
+                          only with ``selected`` mode.
+                    ],
                     "tools": [
                         "str"  # Optional. Omitted enables every tool; an explicit empty
                           array enables no tools. Direct tools use provider-qualified slugs, optionally
@@ -13954,9 +16326,10 @@ class EndpointVersionsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -14010,8 +16383,9 @@ class EndpointVersionsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -14035,6 +16409,10 @@ class EndpointVersionsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -14107,9 +16485,10 @@ class EndpointVersionsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -14161,8 +16540,9 @@ class EndpointVersionsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -14186,6 +16566,10 @@ class EndpointVersionsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -14410,9 +16794,10 @@ class EndpointVersionsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -14466,8 +16851,9 @@ class EndpointVersionsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -14491,6 +16877,10 @@ class EndpointVersionsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -14699,9 +17089,10 @@ class EndpointVersionsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -14755,8 +17146,9 @@ class EndpointVersionsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -14780,6 +17172,10 @@ class EndpointVersionsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -14852,9 +17248,10 @@ class EndpointVersionsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -14906,8 +17303,9 @@ class EndpointVersionsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -14931,6 +17329,10 @@ class EndpointVersionsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -15038,9 +17440,10 @@ class EndpointVersionsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -15094,8 +17497,9 @@ class EndpointVersionsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -15119,6 +17523,10 @@ class EndpointVersionsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -15191,9 +17599,10 @@ class EndpointVersionsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -15245,8 +17654,9 @@ class EndpointVersionsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -15270,6 +17680,10 @@ class EndpointVersionsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -15377,9 +17791,10 @@ class EndpointVersionsOperations:
                                         "connectionId": "str",  # Optional.
                                           Optional, endpoint versions only. Narrows the rule to calls
                                           through this connection (must belong to the endpoint actor or
-                                          ``additional_connection_ids``"" ). ``tool`` may be ``*`` for
-                                          all tools on that connection's provider. Requires multiple
-                                          connections enabled.
+                                          ``additional_connection_ids``"" , or be listed in
+                                          ``selected_connection_ids`` on a ``selected`` version).
+                                          ``tool`` may be ``*`` for all tools on that connection's
+                                          provider. Requires multiple connections enabled.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -15433,8 +17848,9 @@ class EndpointVersionsOperations:
                             "connection_access_contract_version": 0,  # Optional.
                               Output-only contract version for multi-account selection (0 when unused).
                             "connection_selection": "str",  # Optional. Account selection
-                              mode for this version ("" ``single`` or ``multiple``"" ). Known values
-                              are: "connectionSelectionUnspecified", "single", and "multiple".
+                              mode for this version ("" ``single``"" , ``multiple``"" , or
+                              ``selected``"" ). Known values are: "connectionSelectionUnspecified",
+                              "single", "multiple", and "selected".
                             "insights": {
                                 "logs": bool,  # Optional. Whether the session's
                                   customer logs are sent to Insights.
@@ -15458,6 +17874,10 @@ class EndpointVersionsOperations:
                             },
                             "promoted_from_version_number": 0,  # Optional. Positive
                               unsigned 32-bit version number, never reused after deletion.
+                            "selected_connection_ids": [
+                                "str"  # Optional. Complete list of connection IDs a
+                                  ``selected`` version can use, including the actor's own.
+                            ],
                             "tools": {
                                 "references": [
                                     {
@@ -15530,9 +17950,10 @@ class EndpointVersionsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -15584,8 +18005,9 @@ class EndpointVersionsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -15609,6 +18031,10 @@ class EndpointVersionsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -15810,9 +18236,10 @@ class EndpointVersionsOperations:
                                     "connectionId": "str",  # Optional. Optional,
                                       endpoint versions only. Narrows the rule to calls through this
                                       connection (must belong to the endpoint actor or
-                                      ``additional_connection_ids``"" ). ``tool`` may be ``*`` for all
-                                      tools on that connection's provider. Requires multiple
-                                      connections enabled.
+                                      ``additional_connection_ids``"" , or be listed in
+                                      ``selected_connection_ids`` on a ``selected`` version). ``tool``
+                                      may be ``*`` for all tools on that connection's provider.
+                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -15864,8 +18291,9 @@ class EndpointVersionsOperations:
                         "connection_access_contract_version": 0,  # Optional. Output-only
                           contract version for multi-account selection (0 when unused).
                         "connection_selection": "str",  # Optional. Account selection mode
-                          for this version ("" ``single`` or ``multiple``"" ). Known values are:
-                          "connectionSelectionUnspecified", "single", and "multiple".
+                          for this version ("" ``single``"" , ``multiple``"" , or ``selected``"" ).
+                          Known values are: "connectionSelectionUnspecified", "single", "multiple", and
+                          "selected".
                         "insights": {
                             "logs": bool,  # Optional. Whether the session's customer
                               logs are sent to Insights.
@@ -15889,6 +18317,10 @@ class EndpointVersionsOperations:
                         },
                         "promoted_from_version_number": 0,  # Optional. Positive unsigned
                           32-bit version number, never reused after deletion.
+                        "selected_connection_ids": [
+                            "str"  # Optional. Complete list of connection IDs a
+                              ``selected`` version can use, including the actor's own.
+                        ],
                         "tools": {
                             "references": [
                                 {
@@ -21963,6 +24395,9 @@ class GatewayToolsOperations:
                               the user named. Put personal identifiers in ``known_fields`` instead. Up
                               to 512 bytes and 32 search terms, with at least one letter or digit.
                               Required.
+                            "connection_id": "str",  # Optional. Limits the query to
+                              tools that run on this connection, which the endpoint version must be
+                              able to use. Excludes tools that need no connection. Endpoints only.
                             "known_fields": "str"  # Optional. Known workflow inputs as
                               one string of comma-separated ``key:value`` pairs, such as identifiers or
                               settings. Used as context, not for keyword matching.
@@ -22024,6 +24459,31 @@ class GatewayToolsOperations:
                                               Invoke controls use max_age_seconds, not this field's
                                               camelCase spelling. Required.
                                         },
+                                        "connections": [
+                                            {
+                                                "actor_id": "str",  #
+                                                  Optional. The actor that holds the connection, which
+                                                  can differ from the endpoint's actor.
+                                                "connection_id":
+                                                  "str",  # Optional. Pass as ``connection_id`` on the
+                                                  call to run it on this connection.
+                                                "default": bool,  #
+                                                  Optional. True for the connection a call that names
+                                                  no connection runs on. No connection is marked when
+                                                  the call must name one.
+                                                "name": "str",  #
+                                                  Optional. The connection's label. Names can repeat.
+                                                "status": "str"  #
+                                                  Optional. For a tool that needs a connection, the
+                                                  connections a call can run on. Present on endpoint
+                                                  versions that use ``multiple`` or ``selected`` mode
+                                                  or list ``additional_connection_ids``"" , and on a
+                                                  query that sets ``connection_id``. Empty before the
+                                                  actor connects an account. Omits connections the
+                                                  policy denies for the tool. Absent for tools that
+                                                  need no connection or when the lookup fails.
+                                            }
+                                        ],
                                         "description": "str",  # Optional.
                                           One result group per query, in request order.
                                         "inputSchema": {
@@ -22182,6 +24642,31 @@ class GatewayToolsOperations:
                                               Invoke controls use max_age_seconds, not this field's
                                               camelCase spelling. Required.
                                         },
+                                        "connections": [
+                                            {
+                                                "actor_id": "str",  #
+                                                  Optional. The actor that holds the connection, which
+                                                  can differ from the endpoint's actor.
+                                                "connection_id":
+                                                  "str",  # Optional. Pass as ``connection_id`` on the
+                                                  call to run it on this connection.
+                                                "default": bool,  #
+                                                  Optional. True for the connection a call that names
+                                                  no connection runs on. No connection is marked when
+                                                  the call must name one.
+                                                "name": "str",  #
+                                                  Optional. The connection's label. Names can repeat.
+                                                "status": "str"  #
+                                                  Optional. For a tool that needs a connection, the
+                                                  connections a call can run on. Present on endpoint
+                                                  versions that use ``multiple`` or ``selected`` mode
+                                                  or list ``additional_connection_ids``"" , and on a
+                                                  query that sets ``connection_id``. Empty before the
+                                                  actor connects an account. Omits connections the
+                                                  policy denies for the tool. Absent for tools that
+                                                  need no connection or when the lookup fails.
+                                            }
+                                        ],
                                         "description": "str",  # Optional.
                                           One result group per query, in request order.
                                         "inputSchema": {
@@ -22299,6 +24784,9 @@ class GatewayToolsOperations:
                               the user named. Put personal identifiers in ``known_fields`` instead. Up
                               to 512 bytes and 32 search terms, with at least one letter or digit.
                               Required.
+                            "connection_id": "str",  # Optional. Limits the query to
+                              tools that run on this connection, which the endpoint version must be
+                              able to use. Excludes tools that need no connection. Endpoints only.
                             "known_fields": "str"  # Optional. Known workflow inputs as
                               one string of comma-separated ``key:value`` pairs, such as identifiers or
                               settings. Used as context, not for keyword matching.
@@ -22360,6 +24848,31 @@ class GatewayToolsOperations:
                                               Invoke controls use max_age_seconds, not this field's
                                               camelCase spelling. Required.
                                         },
+                                        "connections": [
+                                            {
+                                                "actor_id": "str",  #
+                                                  Optional. The actor that holds the connection, which
+                                                  can differ from the endpoint's actor.
+                                                "connection_id":
+                                                  "str",  # Optional. Pass as ``connection_id`` on the
+                                                  call to run it on this connection.
+                                                "default": bool,  #
+                                                  Optional. True for the connection a call that names
+                                                  no connection runs on. No connection is marked when
+                                                  the call must name one.
+                                                "name": "str",  #
+                                                  Optional. The connection's label. Names can repeat.
+                                                "status": "str"  #
+                                                  Optional. For a tool that needs a connection, the
+                                                  connections a call can run on. Present on endpoint
+                                                  versions that use ``multiple`` or ``selected`` mode
+                                                  or list ``additional_connection_ids``"" , and on a
+                                                  query that sets ``connection_id``. Empty before the
+                                                  actor connects an account. Omits connections the
+                                                  policy denies for the tool. Absent for tools that
+                                                  need no connection or when the lookup fails.
+                                            }
+                                        ],
                                         "description": "str",  # Optional.
                                           One result group per query, in request order.
                                         "inputSchema": {
@@ -22648,6 +25161,12 @@ class GatewayToolsOperations:
                                   without clearing or refreshing existing entries. Known values are:
                                   "auto" and "bypass".
                             },
+                            "connection_id": "str",  # Optional. Runs the call on this
+                              connection, or fails if the endpoint version cannot use it. Omit or send
+                              ``null`` to use the version's selection for the provider. Required when
+                              the version can use several connections for the tool's provider in
+                              ``multiple`` or ``selected`` mode. Invalid for tools that need no
+                              connection. Endpoints only.
                             "version": "str"  # Optional. An immutable tool version. Omit
                               to use the released version.
                         }
@@ -22990,6 +25509,12 @@ class GatewayToolsOperations:
                                   without clearing or refreshing existing entries. Known values are:
                                   "auto" and "bypass".
                             },
+                            "connection_id": "str",  # Optional. Runs the call on this
+                              connection, or fails if the endpoint version cannot use it. Omit or send
+                              ``null`` to use the version's selection for the provider. Required when
+                              the version can use several connections for the tool's provider in
+                              ``multiple`` or ``selected`` mode. Invalid for tools that need no
+                              connection. Endpoints only.
                             "version": "str"  # Optional. An immutable tool version. Omit
                               to use the released version.
                         }
@@ -23316,8 +25841,10 @@ class GatewayCodeOperations:
                 # JSON input template you can fill out and use as your body input.
                 body = {
                     "code": "str"  # Python source to run. The sandbox provides
-                      ``invoke_digitalocean_tool(name: str, arguments: dict) -> dict``"" , which calls
-                      a catalog tool under the session's policy and returns a tool result. Required.
+                      ``invoke_digitalocean_tool(name: str, arguments: dict, *, connection_id: str |
+                      None = None) -> dict``"" , which calls a catalog tool under the session's policy
+                      and returns a tool result. Pass ``connection_id`` to run the call on a specific
+                      connection. Required.
                 }
 
                 # response body for status code(s): 200
@@ -23579,8 +26106,10 @@ class GatewayCodeOperations:
                 # JSON input template you can fill out and use as your body input.
                 body = {
                     "code": "str"  # Python source to run. The sandbox provides
-                      ``invoke_digitalocean_tool(name: str, arguments: dict) -> dict``"" , which calls
-                      a catalog tool under the session's policy and returns a tool result. Required.
+                      ``invoke_digitalocean_tool(name: str, arguments: dict, *, connection_id: str |
+                      None = None) -> dict``"" , which calls a catalog tool under the session's policy
+                      and returns a tool result. Pass ``connection_id`` to run the call on a specific
+                      connection. Required.
                 }
 
                 # response body for status code(s): 200
@@ -44554,6 +47083,689 @@ class HarnessOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 423:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 501:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create_session_upgrade(
+        self,
+        session_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """StartSessionUpgrade nest-swaps a session to another Agent Config.
+
+        Starts a BYOT nest swap of the session's live sandbox onto the sandbox template of another
+        Agent Config, then moves the session onto to_config_id on success. The target config must use a
+        different sandbox template than the running session. Flipper-gated (sandbox_workload_swap;
+        fails closed). Requires a READY or DETACHED session. The guest busy check is skipped; the
+        caller owns timing. Poll GET …/upgrades/{upgrade_id} until SUCCEEDED, FAILED, or ROLLED_BACK.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "to_config_id": "str"  # Target Agent Config id. Required.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 400, 402, 403, 404, 409, 423, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def create_session_upgrade(
+        self,
+        session_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """StartSessionUpgrade nest-swaps a session to another Agent Config.
+
+        Starts a BYOT nest swap of the session's live sandbox onto the sandbox template of another
+        Agent Config, then moves the session onto to_config_id on success. The target config must use a
+        different sandbox template than the running session. Flipper-gated (sandbox_workload_swap;
+        fails closed). Requires a READY or DETACHED session. The guest busy check is skipped; the
+        caller owns timing. Poll GET …/upgrades/{upgrade_id} until SUCCEEDED, FAILED, or ROLLED_BACK.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 202
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 400, 402, 403, 404, 409, 423, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def create_session_upgrade(
+        self, session_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """StartSessionUpgrade nest-swaps a session to another Agent Config.
+
+        Starts a BYOT nest swap of the session's live sandbox onto the sandbox template of another
+        Agent Config, then moves the session onto to_config_id on success. The target config must use a
+        different sandbox template than the running session. Flipper-gated (sandbox_workload_swap;
+        fails closed). Requires a READY or DETACHED session. The guest busy check is skipped; the
+        caller owns timing. Poll GET …/upgrades/{upgrade_id} until SUCCEEDED, FAILED, or ROLLED_BACK.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "to_config_id": "str"  # Target Agent Config id. Required.
+                }
+
+                # response body for status code(s): 202
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 400, 402, 403, 404, 409, 423, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_harness_create_session_upgrade_request(
+            session_id=session_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [202, 400, 402, 403, 404, 409, 423, 501]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 202:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 402:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 423:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 501:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_session_upgrade(
+        self, session_id: str, upgrade_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """GetSessionUpgrade returns one nest-swap upgrade by id.
+
+        Returns the harness-side upgrade saga state for a previously started nest swap.
+
+        :param session_id: The session UUID. Required.
+        :type session_id: str
+        :param upgrade_id: The upgrade id returned by StartSessionUpgrade. Required.
+        :type upgrade_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "upgrade": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "error_message": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "from_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "from_template": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "session_id": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "started_at": "2020-02-20 00:00:00",  # Optional. One nest-swap
+                          upgrade of a session onto another Agent Config whose sandbox template differs
+                          from the running session. Same-template targets are rejected. On SUCCEEDED
+                          the session's config moves to to_config_id. Internal fields (team_id,
+                          nest-swap id) are never serialized.
+                        "state": "str",  # Optional. Harness-side nest-swap upgrade saga
+                          state. Known values are: "PENDING", "RUNNING", "SUCCEEDED", "FAILED", and
+                          "ROLLED_BACK".
+                        "to_config_id": "str",  # Optional. One nest-swap upgrade of a
+                          session onto another Agent Config whose sandbox template differs from the
+                          running session. Same-template targets are rejected. On SUCCEEDED the
+                          session's config moves to to_config_id. Internal fields (team_id, nest-swap
+                          id) are never serialized.
+                        "to_template": "str",  # Optional. One nest-swap upgrade of a session
+                          onto another Agent Config whose sandbox template differs from the running
+                          session. Same-template targets are rejected. On SUCCEEDED the session's
+                          config moves to to_config_id. Internal fields (team_id, nest-swap id) are
+                          never serialized.
+                        "upgrade_id": "str"  # Optional. Public upgrade id (UUIDv7).
+                    }
+                }
+                # response body for status code(s): 403, 404, 501
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_harness_get_session_upgrade_request(
+            session_id=session_id,
+            upgrade_id=upgrade_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 403, 404, 501]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -162193,6 +165405,729 @@ class BillingInsightsOperations:
         return cast(JSON, deserialized)  # type: ignore
 
 
+class CatalogOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`catalog` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list_products(self, *, sku: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """List Products for a SKU.
+
+        To get the current prices for one SKU, send a GET request to
+        ``/v2/catalog/products?sku=$SKU``.
+
+        The response is a list holding at most one product, because exactly one SKU is
+        looked up. Only prices in effect now are returned.
+
+        :keyword sku: The SKU to look up, formatted as ``1-XX-XXXXX-XXXXX``. Pass exactly one.
+         Required.
+        :paramtype sku: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "products": [
+                        {
+                            "allowances": [
+                                {
+                                    "quantity": "str",  # How much free usage is
+                                      included, in ``unit``. Required.
+                                    "unit": "str",  # Unit of ``quantity``.
+                                      Required.
+                                    "allowance_id": "str"  # Optional. Identifier
+                                      of the allowance.
+                                }
+                            ],
+                            "attributes": [
+                                {
+                                    "name": "str",  # Name of the attribute.
+                                      Required.
+                                    "value": "str",  # Value of the attribute.
+                                      Required.
+                                    "unit": "str"  # Optional. Unit of the value.
+                                      Left out when the value has no unit.
+                                }
+                            ],
+                            "category": "str",  # Type of product, such as ``IAAS``"" ,
+                              ``PAAS`` or ``SAAS``. Required.
+                            "display_name": "str",  # Name of the product. Required.
+                            "prices": [
+                                {
+                                    "currency": "str",  # Currency of the
+                                      amounts. Required.
+                                    "price_attributes": [
+                                        {
+                                            "name": "str",  # Name of the
+                                              attribute. Required.
+                                            "value": "str",  # Value of
+                                              the attribute. Required.
+                                            "unit": "str"  # Optional.
+                                              Unit of the value. Left out when the value has no unit.
+                                        }
+                                    ],
+                                    "rate": "str",  # Price per ``unit``.
+                                      Required.
+                                    "unit": "str",  # What ``rate`` is charged
+                                      per, such as ``ITEM_PER_HOUR`` or ``GIB``. Every unit is listed
+                                      in the Product Catalog overview. Required.
+                                    "max_amount": "str",  # Optional. The most
+                                      you are charged for this price in a month.
+                                    "max_usage": "str",  # Optional. The most
+                                      usage that is charged in a month, in ``unit``.
+                                    "min_amount": "str",  # Optional. The least
+                                      you are charged for this price in a month.
+                                    "min_usage": "str",  # Optional. The least
+                                      usage that is charged, in ``unit``.
+                                    "scaled_max_amount": "str",  # Optional. The
+                                      monthly maximum charged now. Usually the same as ``max_amount``.
+                                    "scaled_rate": "str"  # Optional. The rate
+                                      charged now. Usually the same as ``rate``.
+                                }
+                            ],
+                            "sku": "str",  # The product's billing identifier. Required.
+                            "product_group_id": "str"  # Optional. The ``id`` of the
+                              product group this product belongs to. Left out when it has no group.
+                        }
+                    ],
+                    "terms": "str"  # Legal notes that apply to every price returned. Required.
+                }
+                # response body for status code(s): 400, 429, 500, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            401: ClientAuthenticationError,
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_catalog_list_products_request(
+            sku=sku,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 429, 500, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(
+                status_code=response.status_code, response=response, error_map=error_map
+            )
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 429:
+            response_headers["retry-after"] = self._deserialize(
+                "int", response.headers.get("retry-after")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 500:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def list_product_groups(self, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """List Product Groups.
+
+        To list the product groups, send a GET request to ``/v2/catalog/product-groups``.
+
+        Groups form a tree: a group with a ``parent_id`` belongs to that group. Use a group's
+        ``id`` to `search its SKUs <#operation/catalog_list_group_skus>`_\\ , and its
+        ``searchable_attributes`` to see which filters that search accepts.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "groups": [
+                        {
+                            "id": "str",  # The group's identifier. Use it as
+                              ``group_id`` when searching SKUs. Required.
+                            "name": "str",  # Name of the group. Required.
+                            "searchable_attributes": [
+                                "str"  # Attribute names that can be used in
+                                  ``filter`` when searching this group. Required.
+                            ],
+                            "parent_id": "str"  # Optional. The ``id`` of the group this
+                              group belongs to. Left out for top-level groups.
+                        }
+                    ],
+                    "terms": "str"  # Legal notes that apply to every price returned. Required.
+                }
+                # response body for status code(s): 400, 429, 500, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            401: ClientAuthenticationError,
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_catalog_list_product_groups_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 429, 500, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(
+                status_code=response.status_code, response=response, error_map=error_map
+            )
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 429:
+            response_headers["retry-after"] = self._deserialize(
+                "int", response.headers.get("retry-after")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 500:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def list_group_skus(
+        self,
+        group_id: str,
+        *,
+        filter: Optional[List[str]] = None,
+        max_monthly_price: Optional[str] = None,
+        skus: Optional[List[str]] = None,
+        page_size: int = 20,
+        page_token: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Search SKUs in a Product Group.
+
+        To search the SKUs in a product group, send a GET request to
+        ``/v2/catalog/product-groups/$GROUP_ID/skus``.
+
+        The search includes SKUs in the group's child groups too. With no query
+        parameters, every SKU in the group is returned, 20 at a time.
+
+        :param group_id: The ``id`` of a product group, as returned by the `List Product Groups
+         <#operation/catalog_list_product_groups>`_ endpoint. Required.
+        :type group_id: str
+        :keyword filter: Only return SKUs whose attribute matches. Written as name, operator and value,
+         such
+         as ``vcpu>=32`` or ``gpu_model=nvidia_h100``. Operators are ``=``\\ , ``>``\\ , ``>=``\\ ,
+         ``<`` and ``<=``.
+         ``=`` compares text without regard to case; the other operators need a number.
+
+         Repeat the parameter to combine filters; a SKU must match all of them. Up to 20
+         filters are allowed. When searching a group, only attributes in the group's
+         ``searchable_attributes`` can be used. When searching the whole catalog, any
+         attribute that is searchable in at least one group can be used. Default value is None.
+        :paramtype filter: list[str]
+        :keyword max_monthly_price: Only return prices whose ``monthly_cap`` is at or below this
+         amount. SKUs left with no prices are not returned. Default value is None.
+        :paramtype max_monthly_price: str
+        :keyword skus: Only return these SKUs, formatted as ``1-XX-XXXXX-XXXXX``. Repeat the parameter
+         for each SKU, up to 100. Default value is None.
+        :paramtype skus: list[str]
+        :keyword page_size: Number of SKUs to return per page. Default value is 20.
+        :paramtype page_size: int
+        :keyword page_token: The ``next_page_token`` from the previous response. Leave it out to get
+         the first page. Default value is None.
+        :paramtype page_token: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "group": {
+                        "id": "str",  # The group's identifier, as returned by `List Product
+                          Groups <#operation/catalog_list_product_groups>`_. Use it as ``group_id``
+                          when searching SKUs. Required.
+                        "name": "str"  # Name of the group. Required.
+                    },
+                    "skus": [
+                        {
+                            "allowances": [
+                                {
+                                    "quantity": "str",  # How much free usage is
+                                      included, in ``unit``. Required.
+                                    "unit": "str"  # Unit of ``quantity``.
+                                      Required.
+                                }
+                            ],
+                            "attributes": [
+                                {
+                                    "name": "str",  # Name of the attribute.
+                                      Required.
+                                    "value": "str",  # Value of the attribute.
+                                      Required.
+                                    "unit": "str"  # Optional. Unit of the value.
+                                      Left out when the value has no unit.
+                                }
+                            ],
+                            "display_name": "str",  # Name of the SKU. Required.
+                            "group": {
+                                "id": "str",  # The group's identifier, as returned
+                                  by `List Product Groups <#operation/catalog_list_product_groups>`_.
+                                  Use it as ``group_id`` when searching SKUs. Required.
+                                "name": "str"  # Name of the group. Required.
+                            },
+                            "prices": [
+                                {
+                                    "currency": "str",  # Currency of the
+                                      amounts. Required.
+                                    "rate": "str",  # Price per ``unit``.
+                                      Required.
+                                    "unit": "str",  # What ``rate`` is charged
+                                      per, such as ``ITEM_PER_HOUR`` or ``GIB``. Every unit is listed
+                                      in the Product Catalog overview. Required.
+                                    "monthly_cap": "str"  # Optional. The most
+                                      you are charged for this price in a month. Left out when there is
+                                      no cap.
+                                }
+                            ],
+                            "sku": "str"  # The SKU's billing identifier. Required.
+                        }
+                    ],
+                    "terms": "str",  # Legal notes that apply to every price returned. Required.
+                    "total_count": 0,  # Number of matching SKUs across all pages. Required.
+                    "next_page_token": "str"  # Optional. Pass as ``page_token`` to get the next
+                      page. Left out on the last page.
+                }
+                # response body for status code(s): 400, 404, 429, 500, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            401: ClientAuthenticationError,
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_catalog_list_group_skus_request(
+            group_id=group_id,
+            filter=filter,
+            max_monthly_price=max_monthly_price,
+            skus=skus,
+            page_size=page_size,
+            page_token=page_token,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404, 429, 500, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(
+                status_code=response.status_code, response=response, error_map=error_map
+            )
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 429:
+            response_headers["retry-after"] = self._deserialize(
+                "int", response.headers.get("retry-after")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 500:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def list_skus(
+        self,
+        *,
+        filter: Optional[List[str]] = None,
+        max_monthly_price: Optional[str] = None,
+        skus: Optional[List[str]] = None,
+        page_size: int = 20,
+        page_token: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Search All SKUs.
+
+        To search every SKU in the catalog, send a GET request to ``/v2/catalog/skus``.
+
+        This works like `Search SKUs in a Product Group <#operation/catalog_list_group_skus>`_\\ ,
+        but across all groups. A ``filter`` can use any attribute that is searchable in at
+        least one group.
+
+        :keyword filter: Only return SKUs whose attribute matches. Written as name, operator and value,
+         such
+         as ``vcpu>=32`` or ``gpu_model=nvidia_h100``. Operators are ``=``\\ , ``>``\\ , ``>=``\\ ,
+         ``<`` and ``<=``.
+         ``=`` compares text without regard to case; the other operators need a number.
+
+         Repeat the parameter to combine filters; a SKU must match all of them. Up to 20
+         filters are allowed. When searching a group, only attributes in the group's
+         ``searchable_attributes`` can be used. When searching the whole catalog, any
+         attribute that is searchable in at least one group can be used. Default value is None.
+        :paramtype filter: list[str]
+        :keyword max_monthly_price: Only return prices whose ``monthly_cap`` is at or below this
+         amount. SKUs left with no prices are not returned. Default value is None.
+        :paramtype max_monthly_price: str
+        :keyword skus: Only return these SKUs, formatted as ``1-XX-XXXXX-XXXXX``. Repeat the parameter
+         for each SKU, up to 100. Default value is None.
+        :paramtype skus: list[str]
+        :keyword page_size: Number of SKUs to return per page. Default value is 20.
+        :paramtype page_size: int
+        :keyword page_token: The ``next_page_token`` from the previous response. Leave it out to get
+         the first page. Default value is None.
+        :paramtype page_token: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "skus": [
+                        {
+                            "allowances": [
+                                {
+                                    "quantity": "str",  # How much free usage is
+                                      included, in ``unit``. Required.
+                                    "unit": "str"  # Unit of ``quantity``.
+                                      Required.
+                                }
+                            ],
+                            "attributes": [
+                                {
+                                    "name": "str",  # Name of the attribute.
+                                      Required.
+                                    "value": "str",  # Value of the attribute.
+                                      Required.
+                                    "unit": "str"  # Optional. Unit of the value.
+                                      Left out when the value has no unit.
+                                }
+                            ],
+                            "display_name": "str",  # Name of the SKU. Required.
+                            "group": {
+                                "id": "str",  # The group's identifier, as returned
+                                  by `List Product Groups <#operation/catalog_list_product_groups>`_.
+                                  Use it as ``group_id`` when searching SKUs. Required.
+                                "name": "str"  # Name of the group. Required.
+                            },
+                            "prices": [
+                                {
+                                    "currency": "str",  # Currency of the
+                                      amounts. Required.
+                                    "rate": "str",  # Price per ``unit``.
+                                      Required.
+                                    "unit": "str",  # What ``rate`` is charged
+                                      per, such as ``ITEM_PER_HOUR`` or ``GIB``. Every unit is listed
+                                      in the Product Catalog overview. Required.
+                                    "monthly_cap": "str"  # Optional. The most
+                                      you are charged for this price in a month. Left out when there is
+                                      no cap.
+                                }
+                            ],
+                            "sku": "str"  # The SKU's billing identifier. Required.
+                        }
+                    ],
+                    "terms": "str",  # Legal notes that apply to every price returned. Required.
+                    "total_count": 0,  # Number of matching SKUs across all pages. Required.
+                    "next_page_token": "str"  # Optional. Pass as ``page_token`` to get the next
+                      page. Left out on the last page.
+                }
+                # response body for status code(s): 400, 429, 500, 503
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            401: ClientAuthenticationError,
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_catalog_list_skus_request(
+            filter=filter,
+            max_monthly_price=max_monthly_price,
+            skus=skus,
+            page_size=page_size,
+            page_token=page_token,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 429, 500, 503]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(
+                status_code=response.status_code, response=response, error_map=error_map
+            )
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 429:
+            response_headers["retry-after"] = self._deserialize(
+                "int", response.headers.get("retry-after")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 500:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 503:
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
 class DatabasesOperations:  # pylint: disable=too-many-public-methods
     """
     .. warning::
@@ -162699,9 +166634,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                               "mysql" for MySQL, "redis" for Caching, "mongodb" for MongoDB, "kafka"
                               for Kafka, "opensearch" for OpenSearch, "valkey" for Valkey,
                               "advanced_pg" for PostgreSQL Advanced Edition, and "advanced_mysql" for
-                              MySQL Advanced Edition. Advanced Edition engines are currently in public
-                              preview. Required. Known values are: "pg", "mysql", "redis", "valkey",
-                              "mongodb", "kafka", "opensearch", "advanced_pg", and "advanced_mysql".
+                              MySQL Advanced Edition. Required. Known values are: "pg", "mysql",
+                              "redis", "valkey", "mongodb", "kafka", "opensearch", "advanced_pg", and
+                              "advanced_mysql".
                             "name": "str",  # A unique, human-readable name referring to
                               a database cluster. Required.
                             "num_nodes": 0,  # The number of nodes in the database
@@ -162885,10 +166820,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                             "status": "str",  # Optional. A string representing the
                               current status of the database cluster. Known values are: "creating",
                               "online", "resizing", "migrating", and "forking".
-                            "storage_size_mib": 0,  # Optional. Additional storage added
-                              to the cluster, in MiB. If null, no additional storage is added to the
-                              cluster, beyond what is provided as a base amount from the 'size' and any
-                              previously added additional storage.
+                            "storage_size_mib": 0,  # Optional. Total storage allocated
+                              to the cluster, in MiB, including the base amount provided by the 'size'.
+                              The value must fall within the storage range for the cluster's plan.
                             "tags": [
                                 "str"  # Optional. An array of tags that have been
                                   applied to the database cluster. :code:`<br>`:code:`<br>`Requires
@@ -162934,8 +166868,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       generated password for the database user.:code:`<br>`Requires
                                       ``database:view_credentials`` scope.
                                     "role": "str",  # Optional. A string
-                                      representing the database user's role. The value will be either
-                                      "primary" or "normal". Known values are: "primary" and "normal".
+                                      representing the database user's role. For Valkey clusters, the
+                                      value will be either "default" or "regular". For all other
+                                      engines, the value will be either "primary" or "normal". Known
+                                      values are: "primary", "normal", "default", and "regular".
                                     "settings": {
                                         "acl": [
                                             {
@@ -162995,12 +166931,42 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                                   "readwrite", and "write".
                                             }
                                         ],
-                                        "pg_allow_replication": bool  #
+                                        "pg_allow_replication": bool,  #
                                           Optional. For PostgreSQL clusters, set to ``true`` to grant
                                           the user replication privileges. When omitted on create or
                                           update, the value defaults to ``false`` and replication
                                           privileges are not granted. This option is not currently
                                           supported for other database engines.
+                                        "valkey_acl_categories": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, command categories granted to the user, written
+                                              as Valkey ACL rules (for example, ``+@read``"" ). This
+                                              option is not currently supported for other database
+                                              engines.
+                                        ],
+                                        "valkey_acl_channels": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, Pub/Sub channel patterns the user can access
+                                              (for example, ``*`` or ``news:*``"" ). Write patterns
+                                              without the ``&`` prefix used in Valkey ACL rules.
+                                              Defaults to ``*`` when omitted. This option is not
+                                              currently supported for other database engines.
+                                        ],
+                                        "valkey_acl_commands": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, individual commands granted to the user,
+                                              written as Valkey ACL rules (for example, ``+get``"" ).
+                                              This option is not currently supported for other database
+                                              engines.
+                                        ],
+                                        "valkey_acl_keys": [
+                                            "str"  # Optional. For Valkey
+                                              clusters, key patterns the user can access (for example,
+                                              ``cache:*``"" ). Write patterns without the ``~`` prefix
+                                              used in Valkey ACL rules; a leading ``~`` is treated as
+                                              part of the key name. This option is not currently
+                                              supported for other database engines.
+                                        ]
                                     }
                                 }
                             ],
@@ -163137,14 +167103,13 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         forking a database in the control panel.
 
         PostgreSQL and MySQL Advanced Edition clusters can be provisioned by setting ``engine`` to
-        ``advanced_pg`` or ``advanced_mysql``. Advanced Edition clusters are currently in public
-        preview and target highly available workloads. ``advanced_pg`` supports 1-, 2-, and 3-node
-        deployments; ``advanced_mysql`` only supports 1- and 3-node deployments. See the `PostgreSQL
-        Advanced Edition
+        ``advanced_pg`` or ``advanced_mysql``. Advanced Edition clusters target highly available
+        workloads. ``advanced_pg`` supports 1-, 2-, and 3-node deployments; ``advanced_mysql`` only
+        supports 1- and 3-node deployments. See the `PostgreSQL Advanced Edition
         <https://docs.digitalocean.com/products/databases/postgresql/how-to/use-advanced-edition-clusters/>`_
         and `MySQL Advanced Edition
         <https://docs.digitalocean.com/products/databases/mysql/how-to/use-advanced-edition-clusters/>`_
-        documentation for the feature differences vs. Standard Edition and current preview limitations.
+        documentation for the feature differences vs. Standard Edition.
 
         Note: Caching cluster creates are no longer supported as of 2025-04-30T00:00:00Z. Backups are
         also not supported for Caching or Valkey clusters.
@@ -163167,9 +167132,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       cluster. The possible values are: "pg" for PostgreSQL, "mysql" for MySQL, "redis"
                       for Caching, "mongodb" for MongoDB, "kafka" for Kafka, "opensearch" for
                       OpenSearch, "valkey" for Valkey, "advanced_pg" for PostgreSQL Advanced Edition,
-                      and "advanced_mysql" for MySQL Advanced Edition. Advanced Edition engines are
-                      currently in public preview. Required. Known values are: "pg", "mysql", "redis",
-                      "valkey", "mongodb", "kafka", "opensearch", "advanced_pg", and "advanced_mysql".
+                      and "advanced_mysql" for MySQL Advanced Edition. Required. Known values are:
+                      "pg", "mysql", "redis", "valkey", "mongodb", "kafka", "opensearch",
+                      "advanced_pg", and "advanced_mysql".
                     "name": "str",  # A unique, human-readable name referring to a database
                       cluster. Required.
                     "num_nodes": 0,  # The number of nodes in the database cluster. Required.
@@ -163361,10 +167326,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                           percentage that triggers autoscaling. When storage usage exceeds this
                           percentage, additional storage will be added automatically.
                     },
-                    "storage_size_mib": 0,  # Optional. Additional storage added to the cluster,
-                      in MiB. If null, no additional storage is added to the cluster, beyond what is
-                      provided as a base amount from the 'size' and any previously added additional
-                      storage.
+                    "storage_size_mib": 0,  # Optional. Total storage allocated to the cluster,
+                      in MiB, including the base amount provided by the 'size'. The value must fall
+                      within the storage range for the cluster's plan.
                     "tags": [
                         "str"  # Optional. An array of tags (as strings) to apply to the
                           database cluster. :code:`<br>`:code:`<br>`Requires ``tag:create`` scope.
@@ -163405,8 +167369,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                               for the database user.:code:`<br>`Requires ``database:view_credentials``
                               scope.
                             "role": "str",  # Optional. A string representing the
-                              database user's role. The value will be either "primary" or "normal".
-                              Known values are: "primary" and "normal".
+                              database user's role. For Valkey clusters, the value will be either
+                              "default" or "regular". For all other engines, the value will be either
+                              "primary" or "normal". Known values are: "primary", "normal", "default",
+                              and "regular".
                             "settings": {
                                 "acl": [
                                     {
@@ -163460,11 +167426,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                           "write".
                                     }
                                 ],
-                                "pg_allow_replication": bool  # Optional. For
+                                "pg_allow_replication": bool,  # Optional. For
                                   PostgreSQL clusters, set to ``true`` to grant the user replication
                                   privileges. When omitted on create or update, the value defaults to
                                   ``false`` and replication privileges are not granted. This option is
                                   not currently supported for other database engines.
+                                "valkey_acl_categories": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      command categories granted to the user, written as Valkey ACL
+                                      rules (for example, ``+@read``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_channels": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      Pub/Sub channel patterns the user can access (for example, ``*``
+                                      or ``news:*``"" ). Write patterns without the ``&`` prefix used
+                                      in Valkey ACL rules. Defaults to ``*`` when omitted. This option
+                                      is not currently supported for other database engines.
+                                ],
+                                "valkey_acl_commands": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      individual commands granted to the user, written as Valkey ACL
+                                      rules (for example, ``+get``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_keys": [
+                                    "str"  # Optional. For Valkey clusters, key
+                                      patterns the user can access (for example, ``cache:*``"" ). Write
+                                      patterns without the ``~`` prefix used in Valkey ACL rules; a
+                                      leading ``~`` is treated as part of the key name. This option is
+                                      not currently supported for other database engines.
+                                ]
                             }
                         }
                     ],
@@ -163485,10 +167477,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                           the cluster. The possible values are: "pg" for PostgreSQL, "mysql" for MySQL,
                           "redis" for Caching, "mongodb" for MongoDB, "kafka" for Kafka, "opensearch"
                           for OpenSearch, "valkey" for Valkey, "advanced_pg" for PostgreSQL Advanced
-                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Advanced Edition
-                          engines are currently in public preview. Required. Known values are: "pg",
-                          "mysql", "redis", "valkey", "mongodb", "kafka", "opensearch", "advanced_pg",
-                          and "advanced_mysql".
+                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Required. Known
+                          values are: "pg", "mysql", "redis", "valkey", "mongodb", "kafka",
+                          "opensearch", "advanced_pg", and "advanced_mysql".
                         "name": "str",  # A unique, human-readable name referring to a
                           database cluster. Required.
                         "num_nodes": 0,  # The number of nodes in the database cluster.
@@ -163660,10 +167651,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "status": "str",  # Optional. A string representing the current
                           status of the database cluster. Known values are: "creating", "online",
                           "resizing", "migrating", and "forking".
-                        "storage_size_mib": 0,  # Optional. Additional storage added to the
-                          cluster, in MiB. If null, no additional storage is added to the cluster,
-                          beyond what is provided as a base amount from the 'size' and any previously
-                          added additional storage.
+                        "storage_size_mib": 0,  # Optional. Total storage allocated to the
+                          cluster, in MiB, including the base amount provided by the 'size'. The value
+                          must fall within the storage range for the cluster's plan.
                         "tags": [
                             "str"  # Optional. An array of tags that have been applied to
                               the database cluster. :code:`<br>`:code:`<br>`Requires ``tag:read``
@@ -163707,8 +167697,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -163765,12 +167757,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -163829,14 +167849,13 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         forking a database in the control panel.
 
         PostgreSQL and MySQL Advanced Edition clusters can be provisioned by setting ``engine`` to
-        ``advanced_pg`` or ``advanced_mysql``. Advanced Edition clusters are currently in public
-        preview and target highly available workloads. ``advanced_pg`` supports 1-, 2-, and 3-node
-        deployments; ``advanced_mysql`` only supports 1- and 3-node deployments. See the `PostgreSQL
-        Advanced Edition
+        ``advanced_pg`` or ``advanced_mysql``. Advanced Edition clusters target highly available
+        workloads. ``advanced_pg`` supports 1-, 2-, and 3-node deployments; ``advanced_mysql`` only
+        supports 1- and 3-node deployments. See the `PostgreSQL Advanced Edition
         <https://docs.digitalocean.com/products/databases/postgresql/how-to/use-advanced-edition-clusters/>`_
         and `MySQL Advanced Edition
         <https://docs.digitalocean.com/products/databases/mysql/how-to/use-advanced-edition-clusters/>`_
-        documentation for the feature differences vs. Standard Edition and current preview limitations.
+        documentation for the feature differences vs. Standard Edition.
 
         Note: Caching cluster creates are no longer supported as of 2025-04-30T00:00:00Z. Backups are
         also not supported for Caching or Valkey clusters.
@@ -163860,10 +167879,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                           the cluster. The possible values are: "pg" for PostgreSQL, "mysql" for MySQL,
                           "redis" for Caching, "mongodb" for MongoDB, "kafka" for Kafka, "opensearch"
                           for OpenSearch, "valkey" for Valkey, "advanced_pg" for PostgreSQL Advanced
-                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Advanced Edition
-                          engines are currently in public preview. Required. Known values are: "pg",
-                          "mysql", "redis", "valkey", "mongodb", "kafka", "opensearch", "advanced_pg",
-                          and "advanced_mysql".
+                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Required. Known
+                          values are: "pg", "mysql", "redis", "valkey", "mongodb", "kafka",
+                          "opensearch", "advanced_pg", and "advanced_mysql".
                         "name": "str",  # A unique, human-readable name referring to a
                           database cluster. Required.
                         "num_nodes": 0,  # The number of nodes in the database cluster.
@@ -164035,10 +168053,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "status": "str",  # Optional. A string representing the current
                           status of the database cluster. Known values are: "creating", "online",
                           "resizing", "migrating", and "forking".
-                        "storage_size_mib": 0,  # Optional. Additional storage added to the
-                          cluster, in MiB. If null, no additional storage is added to the cluster,
-                          beyond what is provided as a base amount from the 'size' and any previously
-                          added additional storage.
+                        "storage_size_mib": 0,  # Optional. Total storage allocated to the
+                          cluster, in MiB, including the base amount provided by the 'size'. The value
+                          must fall within the storage range for the cluster's plan.
                         "tags": [
                             "str"  # Optional. An array of tags that have been applied to
                               the database cluster. :code:`<br>`:code:`<br>`Requires ``tag:read``
@@ -164082,8 +168099,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -164140,12 +168159,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -164202,14 +168249,13 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         forking a database in the control panel.
 
         PostgreSQL and MySQL Advanced Edition clusters can be provisioned by setting ``engine`` to
-        ``advanced_pg`` or ``advanced_mysql``. Advanced Edition clusters are currently in public
-        preview and target highly available workloads. ``advanced_pg`` supports 1-, 2-, and 3-node
-        deployments; ``advanced_mysql`` only supports 1- and 3-node deployments. See the `PostgreSQL
-        Advanced Edition
+        ``advanced_pg`` or ``advanced_mysql``. Advanced Edition clusters target highly available
+        workloads. ``advanced_pg`` supports 1-, 2-, and 3-node deployments; ``advanced_mysql`` only
+        supports 1- and 3-node deployments. See the `PostgreSQL Advanced Edition
         <https://docs.digitalocean.com/products/databases/postgresql/how-to/use-advanced-edition-clusters/>`_
         and `MySQL Advanced Edition
         <https://docs.digitalocean.com/products/databases/mysql/how-to/use-advanced-edition-clusters/>`_
-        documentation for the feature differences vs. Standard Edition and current preview limitations.
+        documentation for the feature differences vs. Standard Edition.
 
         Note: Caching cluster creates are no longer supported as of 2025-04-30T00:00:00Z. Backups are
         also not supported for Caching or Valkey clusters.
@@ -164229,9 +168275,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       cluster. The possible values are: "pg" for PostgreSQL, "mysql" for MySQL, "redis"
                       for Caching, "mongodb" for MongoDB, "kafka" for Kafka, "opensearch" for
                       OpenSearch, "valkey" for Valkey, "advanced_pg" for PostgreSQL Advanced Edition,
-                      and "advanced_mysql" for MySQL Advanced Edition. Advanced Edition engines are
-                      currently in public preview. Required. Known values are: "pg", "mysql", "redis",
-                      "valkey", "mongodb", "kafka", "opensearch", "advanced_pg", and "advanced_mysql".
+                      and "advanced_mysql" for MySQL Advanced Edition. Required. Known values are:
+                      "pg", "mysql", "redis", "valkey", "mongodb", "kafka", "opensearch",
+                      "advanced_pg", and "advanced_mysql".
                     "name": "str",  # A unique, human-readable name referring to a database
                       cluster. Required.
                     "num_nodes": 0,  # The number of nodes in the database cluster. Required.
@@ -164423,10 +168469,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                           percentage that triggers autoscaling. When storage usage exceeds this
                           percentage, additional storage will be added automatically.
                     },
-                    "storage_size_mib": 0,  # Optional. Additional storage added to the cluster,
-                      in MiB. If null, no additional storage is added to the cluster, beyond what is
-                      provided as a base amount from the 'size' and any previously added additional
-                      storage.
+                    "storage_size_mib": 0,  # Optional. Total storage allocated to the cluster,
+                      in MiB, including the base amount provided by the 'size'. The value must fall
+                      within the storage range for the cluster's plan.
                     "tags": [
                         "str"  # Optional. An array of tags (as strings) to apply to the
                           database cluster. :code:`<br>`:code:`<br>`Requires ``tag:create`` scope.
@@ -164467,8 +168512,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                               for the database user.:code:`<br>`Requires ``database:view_credentials``
                               scope.
                             "role": "str",  # Optional. A string representing the
-                              database user's role. The value will be either "primary" or "normal".
-                              Known values are: "primary" and "normal".
+                              database user's role. For Valkey clusters, the value will be either
+                              "default" or "regular". For all other engines, the value will be either
+                              "primary" or "normal". Known values are: "primary", "normal", "default",
+                              and "regular".
                             "settings": {
                                 "acl": [
                                     {
@@ -164522,11 +168569,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                           "write".
                                     }
                                 ],
-                                "pg_allow_replication": bool  # Optional. For
+                                "pg_allow_replication": bool,  # Optional. For
                                   PostgreSQL clusters, set to ``true`` to grant the user replication
                                   privileges. When omitted on create or update, the value defaults to
                                   ``false`` and replication privileges are not granted. This option is
                                   not currently supported for other database engines.
+                                "valkey_acl_categories": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      command categories granted to the user, written as Valkey ACL
+                                      rules (for example, ``+@read``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_channels": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      Pub/Sub channel patterns the user can access (for example, ``*``
+                                      or ``news:*``"" ). Write patterns without the ``&`` prefix used
+                                      in Valkey ACL rules. Defaults to ``*`` when omitted. This option
+                                      is not currently supported for other database engines.
+                                ],
+                                "valkey_acl_commands": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      individual commands granted to the user, written as Valkey ACL
+                                      rules (for example, ``+get``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_keys": [
+                                    "str"  # Optional. For Valkey clusters, key
+                                      patterns the user can access (for example, ``cache:*``"" ). Write
+                                      patterns without the ``~`` prefix used in Valkey ACL rules; a
+                                      leading ``~`` is treated as part of the key name. This option is
+                                      not currently supported for other database engines.
+                                ]
                             }
                         }
                     ],
@@ -164547,10 +168620,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                           the cluster. The possible values are: "pg" for PostgreSQL, "mysql" for MySQL,
                           "redis" for Caching, "mongodb" for MongoDB, "kafka" for Kafka, "opensearch"
                           for OpenSearch, "valkey" for Valkey, "advanced_pg" for PostgreSQL Advanced
-                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Advanced Edition
-                          engines are currently in public preview. Required. Known values are: "pg",
-                          "mysql", "redis", "valkey", "mongodb", "kafka", "opensearch", "advanced_pg",
-                          and "advanced_mysql".
+                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Required. Known
+                          values are: "pg", "mysql", "redis", "valkey", "mongodb", "kafka",
+                          "opensearch", "advanced_pg", and "advanced_mysql".
                         "name": "str",  # A unique, human-readable name referring to a
                           database cluster. Required.
                         "num_nodes": 0,  # The number of nodes in the database cluster.
@@ -164722,10 +168794,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "status": "str",  # Optional. A string representing the current
                           status of the database cluster. Known values are: "creating", "online",
                           "resizing", "migrating", and "forking".
-                        "storage_size_mib": 0,  # Optional. Additional storage added to the
-                          cluster, in MiB. If null, no additional storage is added to the cluster,
-                          beyond what is provided as a base amount from the 'size' and any previously
-                          added additional storage.
+                        "storage_size_mib": 0,  # Optional. Total storage allocated to the
+                          cluster, in MiB, including the base amount provided by the 'size'. The value
+                          must fall within the storage range for the cluster's plan.
                         "tags": [
                             "str"  # Optional. An array of tags that have been applied to
                               the database cluster. :code:`<br>`:code:`<br>`Requires ``tag:read``
@@ -164769,8 +168840,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -164827,12 +168900,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -164985,10 +169086,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                           the cluster. The possible values are: "pg" for PostgreSQL, "mysql" for MySQL,
                           "redis" for Caching, "mongodb" for MongoDB, "kafka" for Kafka, "opensearch"
                           for OpenSearch, "valkey" for Valkey, "advanced_pg" for PostgreSQL Advanced
-                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Advanced Edition
-                          engines are currently in public preview. Required. Known values are: "pg",
-                          "mysql", "redis", "valkey", "mongodb", "kafka", "opensearch", "advanced_pg",
-                          and "advanced_mysql".
+                          Edition, and "advanced_mysql" for MySQL Advanced Edition. Required. Known
+                          values are: "pg", "mysql", "redis", "valkey", "mongodb", "kafka",
+                          "opensearch", "advanced_pg", and "advanced_mysql".
                         "name": "str",  # A unique, human-readable name referring to a
                           database cluster. Required.
                         "num_nodes": 0,  # The number of nodes in the database cluster.
@@ -165160,10 +169260,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "status": "str",  # Optional. A string representing the current
                           status of the database cluster. Known values are: "creating", "online",
                           "resizing", "migrating", and "forking".
-                        "storage_size_mib": 0,  # Optional. Additional storage added to the
-                          cluster, in MiB. If null, no additional storage is added to the cluster,
-                          beyond what is provided as a base amount from the 'size' and any previously
-                          added additional storage.
+                        "storage_size_mib": 0,  # Optional. Total storage allocated to the
+                          cluster, in MiB, including the base amount provided by the 'size'. The value
+                          must fall within the storage range for the cluster's plan.
                         "tags": [
                             "str"  # Optional. An array of tags that have been applied to
                               the database cluster. :code:`<br>`:code:`<br>`Requires ``tag:read``
@@ -165207,8 +169306,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   password for the database user.:code:`<br>`Requires
                                   ``database:view_credentials`` scope.
                                 "role": "str",  # Optional. A string representing the
-                                  database user's role. The value will be either "primary" or "normal".
-                                  Known values are: "primary" and "normal".
+                                  database user's role. For Valkey clusters, the value will be either
+                                  "default" or "regular". For all other engines, the value will be
+                                  either "primary" or "normal". Known values are: "primary", "normal",
+                                  "default", and "regular".
                                 "settings": {
                                     "acl": [
                                         {
@@ -165265,12 +169366,40 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                               "read", "readwrite", and "write".
                                         }
                                     ],
-                                    "pg_allow_replication": bool  # Optional. For
-                                      PostgreSQL clusters, set to ``true`` to grant the user
+                                    "pg_allow_replication": bool,  # Optional.
+                                      For PostgreSQL clusters, set to ``true`` to grant the user
                                       replication privileges. When omitted on create or update, the
                                       value defaults to ``false`` and replication privileges are not
                                       granted. This option is not currently supported for other
                                       database engines.
+                                    "valkey_acl_categories": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, command categories granted to the user, written as
+                                          Valkey ACL rules (for example, ``+@read``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_channels": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, Pub/Sub channel patterns the user can access (for
+                                          example, ``*`` or ``news:*``"" ). Write patterns without the
+                                          ``&`` prefix used in Valkey ACL rules. Defaults to ``*`` when
+                                          omitted. This option is not currently supported for other
+                                          database engines.
+                                    ],
+                                    "valkey_acl_commands": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, individual commands granted to the user, written as
+                                          Valkey ACL rules (for example, ``+get``"" ). This option is
+                                          not currently supported for other database engines.
+                                    ],
+                                    "valkey_acl_keys": [
+                                        "str"  # Optional. For Valkey
+                                          clusters, key patterns the user can access (for example,
+                                          ``cache:*``"" ). Write patterns without the ``~`` prefix used
+                                          in Valkey ACL rules; a leading ``~`` is treated as part of
+                                          the key name. This option is not currently supported for
+                                          other database engines.
+                                    ]
                                 }
                             }
                         ],
@@ -166732,10 +170861,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       added for highly available configurations. Required.
                     "size": "str",  # A slug identifier representing desired the size of the
                       nodes in the database cluster. Required.
-                    "storage_size_mib": 0  # Optional. Additional storage added to the cluster,
-                      in MiB. If null, no additional storage is added to the cluster, beyond what is
-                      provided as a base amount from the 'size' and any previously added additional
-                      storage.
+                    "storage_size_mib": 0  # Optional. Total storage allocated to the cluster, in
+                      MiB, including the base amount provided by the 'size'. The value must fall within
+                      the storage range for the cluster's plan.
                 }
 
                 # response body for status code(s): 404
@@ -166827,10 +170955,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       added for highly available configurations. Required.
                     "size": "str",  # A slug identifier representing desired the size of the
                       nodes in the database cluster. Required.
-                    "storage_size_mib": 0  # Optional. Additional storage added to the cluster,
-                      in MiB. If null, no additional storage is added to the cluster, beyond what is
-                      provided as a base amount from the 'size' and any previously added additional
-                      storage.
+                    "storage_size_mib": 0  # Optional. Total storage allocated to the cluster, in
+                      MiB, including the base amount provided by the 'size'. The value must fall within
+                      the storage range for the cluster's plan.
                 }
 
                 # response body for status code(s): 404
@@ -169609,7 +173736,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To list all of the users for your database cluster, send a GET request to
         ``/v2/databases/$DATABASE_ID/users``.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         The result will be a JSON object with a ``users`` key. This will be set to an array
         of database user objects, each of which will contain the standard database user attributes.
@@ -169621,6 +173748,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         object (for example, ``pg_allow_replication``\\ ).
 
         For Kafka clusters, additional options will be contained in the ``settings`` object.
+
+        For Valkey clusters, ACL settings will be contained in the ``settings`` object
+        (\\ ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ , and
+        ``valkey_acl_channels``\\ ).
 
         For MongoDB clusters, additional information will be contained in the mongo_user_settings
         object.
@@ -169656,8 +173787,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                               for the database user.:code:`<br>`Requires ``database:view_credentials``
                               scope.
                             "role": "str",  # Optional. A string representing the
-                              database user's role. The value will be either "primary" or "normal".
-                              Known values are: "primary" and "normal".
+                              database user's role. For Valkey clusters, the value will be either
+                              "default" or "regular". For all other engines, the value will be either
+                              "primary" or "normal". Known values are: "primary", "normal", "default",
+                              and "regular".
                             "settings": {
                                 "acl": [
                                     {
@@ -169711,11 +173844,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                           "write".
                                     }
                                 ],
-                                "pg_allow_replication": bool  # Optional. For
+                                "pg_allow_replication": bool,  # Optional. For
                                   PostgreSQL clusters, set to ``true`` to grant the user replication
                                   privileges. When omitted on create or update, the value defaults to
                                   ``false`` and replication privileges are not granted. This option is
                                   not currently supported for other database engines.
+                                "valkey_acl_categories": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      command categories granted to the user, written as Valkey ACL
+                                      rules (for example, ``+@read``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_channels": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      Pub/Sub channel patterns the user can access (for example, ``*``
+                                      or ``news:*``"" ). Write patterns without the ``&`` prefix used
+                                      in Valkey ACL rules. Defaults to ``*`` when omitted. This option
+                                      is not currently supported for other database engines.
+                                ],
+                                "valkey_acl_commands": [
+                                    "str"  # Optional. For Valkey clusters,
+                                      individual commands granted to the user, written as Valkey ACL
+                                      rules (for example, ``+get``"" ). This option is not currently
+                                      supported for other database engines.
+                                ],
+                                "valkey_acl_keys": [
+                                    "str"  # Optional. For Valkey clusters, key
+                                      patterns the user can access (for example, ``cache:*``"" ). Write
+                                      patterns without the ``~`` prefix used in Valkey ACL rules; a
+                                      leading ``~`` is treated as part of the key name. This option is
+                                      not currently supported for other database engines.
+                                ]
                             }
                         }
                     ]
@@ -169825,7 +173984,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To add a new database user, send a POST request to ``/v2/databases/$DATABASE_ID/users``
         with the desired username.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         When adding a user to a MySQL cluster, additional options can be configured in the
         ``mysql_settings`` object.
@@ -169839,6 +173998,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         When adding a user to a MongoDB cluster, additional options can be configured in
         the ``settings.mongo_user_settings`` object.
+
+        When adding a user to a Valkey cluster, ACL rules can be configured in the ``settings``
+        object using ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ ,
+        and
+        ``valkey_acl_channels``. A user can only run the commands granted by
+        ``valkey_acl_categories`` or ``valkey_acl_commands``\\ , and only on keys matched by
+        ``valkey_acl_keys``. At least one of the four ``valkey_acl_*`` lists must be non-empty;
+        requests with no Valkey ACL settings are rejected with a 422. When
+        ``valkey_acl_channels`` is omitted, it defaults to ``*`` (all channels).
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the standard attributes associated with a database user including
@@ -169880,8 +174048,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       databases).  For MongoDB clusters, set to ``true`` to create a read-only user.
                       This option is not currently supported for other database engines.
                     "role": "str",  # Optional. A string representing the database user's role.
-                      The value will be either "primary" or "normal". Known values are: "primary" and
-                      "normal".
+                      For Valkey clusters, the value will be either "default" or "regular". For all
+                      other engines, the value will be either "primary" or "normal". Known values are:
+                      "primary", "normal", "default", and "regular".
                     "settings": {
                         "acl": [
                             {
@@ -169929,11 +174098,36 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). This option is not currently supported for other database
+                              engines.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules. Defaults to
+                              ``*`` when omitted. This option is not currently supported for other
+                              database engines.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ). This option is not currently supported for other database engines.
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name. This option is not currently supported for other
+                              database engines.
+                        ]
                     }
                 }
 
@@ -169957,8 +174151,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170008,15 +174203,41 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 404, 422
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -170044,7 +174265,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To add a new database user, send a POST request to ``/v2/databases/$DATABASE_ID/users``
         with the desired username.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         When adding a user to a MySQL cluster, additional options can be configured in the
         ``mysql_settings`` object.
@@ -170058,6 +174279,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         When adding a user to a MongoDB cluster, additional options can be configured in
         the ``settings.mongo_user_settings`` object.
+
+        When adding a user to a Valkey cluster, ACL rules can be configured in the ``settings``
+        object using ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ ,
+        and
+        ``valkey_acl_channels``. A user can only run the commands granted by
+        ``valkey_acl_categories`` or ``valkey_acl_commands``\\ , and only on keys matched by
+        ``valkey_acl_keys``. At least one of the four ``valkey_acl_*`` lists must be non-empty;
+        requests with no Valkey ACL settings are rejected with a 422. When
+        ``valkey_acl_channels`` is omitted, it defaults to ``*`` (all channels).
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the standard attributes associated with a database user including
@@ -170097,8 +174327,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170148,15 +174379,41 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 404, 422
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -170179,7 +174436,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To add a new database user, send a POST request to ``/v2/databases/$DATABASE_ID/users``
         with the desired username.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         When adding a user to a MySQL cluster, additional options can be configured in the
         ``mysql_settings`` object.
@@ -170193,6 +174450,15 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         When adding a user to a MongoDB cluster, additional options can be configured in
         the ``settings.mongo_user_settings`` object.
+
+        When adding a user to a Valkey cluster, ACL rules can be configured in the ``settings``
+        object using ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ ,
+        and
+        ``valkey_acl_channels``. A user can only run the commands granted by
+        ``valkey_acl_categories`` or ``valkey_acl_commands``\\ , and only on keys matched by
+        ``valkey_acl_keys``. At least one of the four ``valkey_acl_*`` lists must be non-empty;
+        requests with no Valkey ACL settings are rejected with a 422. When
+        ``valkey_acl_channels`` is omitted, it defaults to ``*`` (all channels).
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the standard attributes associated with a database user including
@@ -170231,8 +174497,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                       databases).  For MongoDB clusters, set to ``true`` to create a read-only user.
                       This option is not currently supported for other database engines.
                     "role": "str",  # Optional. A string representing the database user's role.
-                      The value will be either "primary" or "normal". Known values are: "primary" and
-                      "normal".
+                      For Valkey clusters, the value will be either "default" or "regular". For all
+                      other engines, the value will be either "primary" or "normal". Known values are:
+                      "primary", "normal", "default", and "regular".
                     "settings": {
                         "acl": [
                             {
@@ -170280,11 +174547,36 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). This option is not currently supported for other database
+                              engines.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules. Defaults to
+                              ``*`` when omitted. This option is not currently supported for other
+                              database engines.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ). This option is not currently supported for other database engines.
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name. This option is not currently supported for other
+                              database engines.
+                        ]
                     }
                 }
 
@@ -170308,8 +174600,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170359,15 +174652,41 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
-                # response body for status code(s): 404
+                # response body for status code(s): 404, 422
                 response == {
                     "id": "str",  # A short identifier corresponding to the HTTP status code
                       returned. For  example, the ID for a response returning a 404 status code would
@@ -170427,7 +174746,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
 
         response = pipeline_response.http_response
 
-        if response.status_code not in [201, 404]:
+        if response.status_code not in [201, 404, 422]:
             if _stream:
                 await response.read()  # Load the body in memory and close the socket
             map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
@@ -170466,6 +174785,22 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
             else:
                 deserialized = None
 
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
         if cls:
             return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
 
@@ -170481,7 +174816,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         To show information about an existing database user, send a GET request to
         ``/v2/databases/$DATABASE_ID/users/$USERNAME``.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         The response will be a JSON object with a ``user`` key. This will be set to an object
         containing the standard database user attributes. The user's password will not show
@@ -170494,6 +174829,10 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         object (for example, ``pg_allow_replication``\\ ).
 
         For Kafka clusters, additional options will be contained in the ``settings`` object.
+
+        For Valkey clusters, ACL settings will be contained in the ``settings`` object
+        (\\ ``valkey_acl_categories``\\ , ``valkey_acl_commands``\\ , ``valkey_acl_keys``\\ , and
+        ``valkey_acl_channels``\\ ).
 
         For MongoDB clusters, additional information will be contained in the mongo_user_settings
         object.
@@ -170529,8 +174868,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170580,11 +174920,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -170692,7 +175058,7 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         A status of 204 will be given. This indicates that the request was processed
         successfully, but that no response body is needed.
 
-        Note: User management is not supported for Caching or Valkey clusters.
+        Note: User management is not supported for Caching clusters.
 
         :param database_cluster_uuid: A unique identifier for a database cluster. Required.
         :type database_cluster_uuid: str
@@ -170819,10 +175185,18 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         For Kafka and OpenSearch clusters, additional options can be configured in the
         ``settings`` object (for example, topic or index ACLs).
 
-        Updating users is supported for PostgreSQL, Kafka, and OpenSearch clusters. For
-        other engines, the request returns a 422. MongoDB roles and database access are
-        set with ``settings.mongo_user_settings`` when creating a user and cannot be
-        changed afterward; recreate the user to apply different roles or databases.
+        Updating users is supported for PostgreSQL, Kafka, OpenSearch, and Valkey clusters. For
+        other engines, the request returns a 422.
+
+        For Valkey clusters, set one or more of ``settings.valkey_acl_categories``\\ ,
+        ``settings.valkey_acl_commands``\\ , ``settings.valkey_acl_keys``\\ , or
+        ``settings.valkey_acl_channels`` to a non-empty list. Each list in the request
+        replaces the user's existing list of that type, and lists that are omitted are
+        left unchanged. Requests with no Valkey ACL settings are rejected.
+
+        MongoDB roles and database access are set with ``settings.mongo_user_settings``
+        when creating a user and cannot be changed afterward; recreate the user to
+        apply different roles or databases.
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the name of the updated database user, along with the ``settings`` object
@@ -170876,11 +175250,34 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). At least one ``valkey_acl_*`` field must be set when
+                              updating a Valkey user. Each list that is set replaces the existing list;
+                              lists that are omitted keep their current values.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ).
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name.
+                        ]
                     }
                 }
 
@@ -170904,8 +175301,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -170955,11 +175353,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171003,10 +175427,18 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         For Kafka and OpenSearch clusters, additional options can be configured in the
         ``settings`` object (for example, topic or index ACLs).
 
-        Updating users is supported for PostgreSQL, Kafka, and OpenSearch clusters. For
-        other engines, the request returns a 422. MongoDB roles and database access are
-        set with ``settings.mongo_user_settings`` when creating a user and cannot be
-        changed afterward; recreate the user to apply different roles or databases.
+        Updating users is supported for PostgreSQL, Kafka, OpenSearch, and Valkey clusters. For
+        other engines, the request returns a 422.
+
+        For Valkey clusters, set one or more of ``settings.valkey_acl_categories``\\ ,
+        ``settings.valkey_acl_commands``\\ , ``settings.valkey_acl_keys``\\ , or
+        ``settings.valkey_acl_channels`` to a non-empty list. Each list in the request
+        replaces the user's existing list of that type, and lists that are omitted are
+        left unchanged. Requests with no Valkey ACL settings are rejected.
+
+        MongoDB roles and database access are set with ``settings.mongo_user_settings``
+        when creating a user and cannot be changed afterward; recreate the user to
+        apply different roles or databases.
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the name of the updated database user, along with the ``settings`` object
@@ -171049,8 +175481,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171100,11 +175533,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171146,10 +175605,18 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
         For Kafka and OpenSearch clusters, additional options can be configured in the
         ``settings`` object (for example, topic or index ACLs).
 
-        Updating users is supported for PostgreSQL, Kafka, and OpenSearch clusters. For
-        other engines, the request returns a 422. MongoDB roles and database access are
-        set with ``settings.mongo_user_settings`` when creating a user and cannot be
-        changed afterward; recreate the user to apply different roles or databases.
+        Updating users is supported for PostgreSQL, Kafka, OpenSearch, and Valkey clusters. For
+        other engines, the request returns a 422.
+
+        For Valkey clusters, set one or more of ``settings.valkey_acl_categories``\\ ,
+        ``settings.valkey_acl_commands``\\ , ``settings.valkey_acl_keys``\\ , or
+        ``settings.valkey_acl_channels`` to a non-empty list. Each list in the request
+        replaces the user's existing list of that type, and lists that are omitted are
+        left unchanged. Requests with no Valkey ACL settings are rejected.
+
+        MongoDB roles and database access are set with ``settings.mongo_user_settings``
+        when creating a user and cannot be changed afterward; recreate the user to
+        apply different roles or databases.
 
         The response will be a JSON object with a key called ``user``. The value of this will be an
         object that contains the name of the updated database user, along with the ``settings`` object
@@ -171200,11 +175667,34 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                   values are: "deny", "admin", "read", "readwrite", and "write".
                             }
                         ],
-                        "pg_allow_replication": bool  # Optional. For PostgreSQL clusters,
+                        "pg_allow_replication": bool,  # Optional. For PostgreSQL clusters,
                           set to ``true`` to grant the user replication privileges. When omitted on
                           create or update, the value defaults to ``false`` and replication privileges
                           are not granted. This option is not currently supported for other database
                           engines.
+                        "valkey_acl_categories": [
+                            "str"  # Optional. For Valkey clusters, command categories
+                              granted to the user, written as Valkey ACL rules (for example,
+                              ``+@read``"" ). At least one ``valkey_acl_*`` field must be set when
+                              updating a Valkey user. Each list that is set replaces the existing list;
+                              lists that are omitted keep their current values.
+                        ],
+                        "valkey_acl_channels": [
+                            "str"  # Optional. For Valkey clusters, Pub/Sub channel
+                              patterns the user can access (for example, ``*`` or ``news:*``"" ). Write
+                              patterns without the ``&`` prefix used in Valkey ACL rules.
+                        ],
+                        "valkey_acl_commands": [
+                            "str"  # Optional. For Valkey clusters, individual commands
+                              granted to the user, written as Valkey ACL rules (for example, ``+get``""
+                              ).
+                        ],
+                        "valkey_acl_keys": [
+                            "str"  # Optional. For Valkey clusters, key patterns the user
+                              can access (for example, ``cache:*``"" ). Write patterns without the
+                              ``~`` prefix used in Valkey ACL rules; a leading ``~`` is treated as part
+                              of the key name.
+                        ]
                     }
                 }
 
@@ -171228,8 +175718,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171279,11 +175770,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171479,8 +175996,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171530,11 +176048,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171610,8 +176154,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171661,11 +176206,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -171748,8 +176319,9 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                         "password": "str",  # Optional. A randomly generated password for the
                           database user.:code:`<br>`Requires ``database:view_credentials`` scope.
                         "role": "str",  # Optional. A string representing the database user's
-                          role. The value will be either "primary" or "normal". Known values are:
-                          "primary" and "normal".
+                          role. For Valkey clusters, the value will be either "default" or "regular".
+                          For all other engines, the value will be either "primary" or "normal". Known
+                          values are: "primary", "normal", "default", and "regular".
                         "settings": {
                             "acl": [
                                 {
@@ -171799,11 +176371,37 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                                       "readwrite", and "write".
                                 }
                             ],
-                            "pg_allow_replication": bool  # Optional. For PostgreSQL
+                            "pg_allow_replication": bool,  # Optional. For PostgreSQL
                               clusters, set to ``true`` to grant the user replication privileges. When
                               omitted on create or update, the value defaults to ``false`` and
                               replication privileges are not granted. This option is not currently
                               supported for other database engines.
+                            "valkey_acl_categories": [
+                                "str"  # Optional. For Valkey clusters, command
+                                  categories granted to the user, written as Valkey ACL rules (for
+                                  example, ``+@read``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_channels": [
+                                "str"  # Optional. For Valkey clusters, Pub/Sub
+                                  channel patterns the user can access (for example, ``*`` or
+                                  ``news:*``"" ). Write patterns without the ``&`` prefix used in
+                                  Valkey ACL rules. Defaults to ``*`` when omitted. This option is not
+                                  currently supported for other database engines.
+                            ],
+                            "valkey_acl_commands": [
+                                "str"  # Optional. For Valkey clusters, individual
+                                  commands granted to the user, written as Valkey ACL rules (for
+                                  example, ``+get``"" ). This option is not currently supported for
+                                  other database engines.
+                            ],
+                            "valkey_acl_keys": [
+                                "str"  # Optional. For Valkey clusters, key patterns
+                                  the user can access (for example, ``cache:*``"" ). Write patterns
+                                  without the ``~`` prefix used in Valkey ACL rules; a leading ``~`` is
+                                  treated as part of the key name. This option is not currently
+                                  supported for other database engines.
+                            ]
                         }
                     }
                 }
@@ -217728,6 +222326,15 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                             "created_at": "2020-02-20 00:00:00",  # Optional. A time
                               value given in ISO8601 combined date and time format that represents when
                               the Kubernetes cluster was created.
+                            "disable_managed_gateway_api": bool,  # Optional. A boolean
+                              value indicating whether the managed Gateway API is disabled for the
+                              cluster. Set to ``true`` to opt out of the managed Gateway API. Once a
+                              cluster has opted out, DOKS stops reconciling the Gateway API CRDs, and
+                              you become responsible for installing, upgrading, and maintaining them.
+                              While you run your own versions of the Gateway API CRDs, using Gateway
+                              API with the ``cilium`` GatewayClass is not supported. This cannot be set
+                              back to ``false``"" ; attempting to do so returns a ``422`` error. When
+                              omitted, the current value is left unchanged.
                             "endpoint": "str",  # Optional. The base URL of the API
                               server on the Kubernetes master node.
                             "gpu_operator_ready": False,  # Optional. Default value is
@@ -219594,6 +224201,15 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         "created_at": "2020-02-20 00:00:00",  # Optional. A time value given
                           in ISO8601 combined date and time format that represents when the Kubernetes
                           cluster was created.
+                        "disable_managed_gateway_api": bool,  # Optional. A boolean value
+                          indicating whether the managed Gateway API is disabled for the cluster. Set
+                          to ``true`` to opt out of the managed Gateway API. Once a cluster has opted
+                          out, DOKS stops reconciling the Gateway API CRDs, and you become responsible
+                          for installing, upgrading, and maintaining them. While you run your own
+                          versions of the Gateway API CRDs, using Gateway API with the ``cilium``
+                          GatewayClass is not supported. This cannot be set back to ``false``"" ;
+                          attempting to do so returns a ``422`` error. When omitted, the current value
+                          is left unchanged.
                         "endpoint": "str",  # Optional. The base URL of the API server on the
                           Kubernetes master node.
                         "gpu_operator_ready": False,  # Optional. Default value is False. A
@@ -219881,6 +224497,14 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         "enabled": bool  # Optional. Indicates whether the CoreDNS Cluster
                           Proportional Autoscaler add-on is enabled.
                     },
+                    "disable_managed_gateway_api": bool,  # Optional. A boolean value indicating
+                      whether the managed Gateway API is disabled for the cluster. Set to ``true`` to
+                      opt out of the managed Gateway API. Once a cluster has opted out, DOKS stops
+                      reconciling the Gateway API CRDs, and you become responsible for installing,
+                      upgrading, and maintaining them. While you run your own versions of the Gateway
+                      API CRDs, using Gateway API with the ``cilium`` GatewayClass is not supported.
+                      This cannot be set back to ``false``. When omitted, the current value is left
+                      unchanged.
                     "gpu_operator_ready": bool,  # Optional. A boolean value indicating whether
                       GPU nodes in the cluster are launched with images that do not include
                       pre-installed GPU drivers, allowing GPU drivers to be managed by a GPU operator
@@ -220626,6 +225250,14 @@ class KubernetesOperations:  # pylint: disable=too-many-public-methods
                         "enabled": bool  # Optional. Indicates whether the CoreDNS Cluster
                           Proportional Autoscaler add-on is enabled.
                     },
+                    "disable_managed_gateway_api": bool,  # Optional. A boolean value indicating
+                      whether the managed Gateway API is disabled for the cluster. Set to ``true`` to
+                      opt out of the managed Gateway API. Once a cluster has opted out, DOKS stops
+                      reconciling the Gateway API CRDs, and you become responsible for installing,
+                      upgrading, and maintaining them. While you run your own versions of the Gateway
+                      API CRDs, using Gateway API with the ``cilium`` GatewayClass is not supported.
+                      This cannot be set back to ``false``. When omitted, the current value is left
+                      unchanged.
                     "gpu_operator_ready": bool,  # Optional. A boolean value indicating whether
                       GPU nodes in the cluster are launched with images that do not include
                       pre-installed GPU drivers, allowing GPU drivers to be managed by a GPU operator
@@ -294444,7 +299076,7 @@ class VpcSubnetsOperations:
                     "links": {
                         "pages": {}
                     },
-                    "vpc_subnet": [
+                    "vpc_subnets": [
                         {
                             "created_at": "2020-02-20 00:00:00",  # The time when the VPC
                               subnet was created. Required.
@@ -297609,6 +302241,10 @@ class VpcnatgatewaysOperations:
                               the VPC NAT gateway was last updated.
                             "vpcs": [
                                 {
+                                    "default_gateway": bool,  # Optional. Whether
+                                      the VPC NAT gateway is the default gateway for the VPC. When
+                                      ``true``"" , the VPC's default route ("" ``0.0.0.0/0``"" ) sends
+                                      traffic through this NAT gateway.
                                     "gateway_ip": "str",  # Optional. The gateway
                                       IP address of the VPC NAT gateway.
                                     "subnet_uuid": "str",  # Optional. The unique
@@ -297729,8 +302365,11 @@ class VpcnatgatewaysOperations:
                         {
                             "vpc_uuid": "str",  # The unique identifier of the VPC to
                               which the NAT gateway is attached. Required.
-                            "default_gateway": bool,  # Optional. The classification of
-                              the NAT gateway as the default egress route for the VPC traffic.
+                            "default_gateway": False,  # Optional. Default value is
+                              False. Whether to make the VPC NAT gateway the default gateway for the
+                              VPC. When ``true``"" , the VPC's default route ("" ``0.0.0.0/0``"" ) is
+                              set to send traffic through this NAT gateway, replacing a default route
+                              to another NAT gateway.
                             "subnet_uuid": "str"  # Optional. The unique identifier of
                               the VPC subnet to which the NAT gateway is attached.
                         }
@@ -297776,9 +302415,11 @@ class VpcnatgatewaysOperations:
                             {
                                 "vpc_uuid": "str",  # The unique identifier of the
                                   VPC to which the NAT gateway is attached. Required.
-                                "default_gateway": bool,  # Optional. The
-                                  classification of the NAT gateway as the default egress route for the
-                                  VPC traffic.
+                                "default_gateway": False,  # Optional. Default value
+                                  is False. Whether to make the VPC NAT gateway the default gateway for
+                                  the VPC. When ``true``"" , the VPC's default route (""
+                                  ``0.0.0.0/0``"" ) is set to send traffic through this NAT gateway,
+                                  replacing a default route to another NAT gateway.
                                 "subnet_uuid": "str"  # Optional. The unique
                                   identifier of the VPC subnet to which the NAT gateway is attached.
                             }
@@ -297855,9 +302496,11 @@ class VpcnatgatewaysOperations:
                             {
                                 "vpc_uuid": "str",  # The unique identifier of the
                                   VPC to which the NAT gateway is attached. Required.
-                                "default_gateway": bool,  # Optional. The
-                                  classification of the NAT gateway as the default egress route for the
-                                  VPC traffic.
+                                "default_gateway": False,  # Optional. Default value
+                                  is False. Whether to make the VPC NAT gateway the default gateway for
+                                  the VPC. When ``true``"" , the VPC's default route (""
+                                  ``0.0.0.0/0``"" ) is set to send traffic through this NAT gateway,
+                                  replacing a default route to another NAT gateway.
                                 "subnet_uuid": "str"  # Optional. The unique
                                   identifier of the VPC subnet to which the NAT gateway is attached.
                             }
@@ -297924,8 +302567,11 @@ class VpcnatgatewaysOperations:
                         {
                             "vpc_uuid": "str",  # The unique identifier of the VPC to
                               which the NAT gateway is attached. Required.
-                            "default_gateway": bool,  # Optional. The classification of
-                              the NAT gateway as the default egress route for the VPC traffic.
+                            "default_gateway": False,  # Optional. Default value is
+                              False. Whether to make the VPC NAT gateway the default gateway for the
+                              VPC. When ``true``"" , the VPC's default route ("" ``0.0.0.0/0``"" ) is
+                              set to send traffic through this NAT gateway, replacing a default route
+                              to another NAT gateway.
                             "subnet_uuid": "str"  # Optional. The unique identifier of
                               the VPC subnet to which the NAT gateway is attached.
                         }
@@ -297971,9 +302617,11 @@ class VpcnatgatewaysOperations:
                             {
                                 "vpc_uuid": "str",  # The unique identifier of the
                                   VPC to which the NAT gateway is attached. Required.
-                                "default_gateway": bool,  # Optional. The
-                                  classification of the NAT gateway as the default egress route for the
-                                  VPC traffic.
+                                "default_gateway": False,  # Optional. Default value
+                                  is False. Whether to make the VPC NAT gateway the default gateway for
+                                  the VPC. When ``true``"" , the VPC's default route (""
+                                  ``0.0.0.0/0``"" ) is set to send traffic through this NAT gateway,
+                                  replacing a default route to another NAT gateway.
                                 "subnet_uuid": "str"  # Optional. The unique
                                   identifier of the VPC subnet to which the NAT gateway is attached.
                             }
@@ -298138,6 +302786,10 @@ class VpcnatgatewaysOperations:
                           gateway was last updated.
                         "vpcs": [
                             {
+                                "default_gateway": bool,  # Optional. Whether the VPC
+                                  NAT gateway is the default gateway for the VPC. When ``true``"" , the
+                                  VPC's default route ("" ``0.0.0.0/0``"" ) sends traffic through this
+                                  NAT gateway.
                                 "gateway_ip": "str",  # Optional. The gateway IP
                                   address of the VPC NAT gateway.
                                 "subnet_uuid": "str",  # Optional. The unique
@@ -298280,8 +302932,12 @@ class VpcnatgatewaysOperations:
                       NAT gateway.
                     "vpcs": [
                         {
-                            "default_gateway": bool,  # Optional. The classification of
-                              the NAT gateway as the default egress route for the VPC traffic.
+                            "default_gateway": False,  # Optional. Default value is
+                              False. Whether to make the VPC NAT gateway the default gateway for the
+                              VPC. When ``true``"" , the VPC's default route ("" ``0.0.0.0/0``"" ) is
+                              set to send traffic through this NAT gateway, replacing a default route
+                              to another NAT gateway. When ``false`` or omitted, the default route is
+                              removed if it points to this NAT gateway.
                             "subnet_uuid": "str",  # Optional. The unique identifier of
                               the VPC subnet to which the NAT gateway is attached.
                             "vpc_uuid": "str"  # Optional. The unique identifier of the
@@ -298304,9 +302960,13 @@ class VpcnatgatewaysOperations:
                           the VPC NAT gateway.
                         "vpcs": [
                             {
-                                "default_gateway": bool,  # Optional. The
-                                  classification of the NAT gateway as the default egress route for the
-                                  VPC traffic.
+                                "default_gateway": False,  # Optional. Default value
+                                  is False. Whether to make the VPC NAT gateway the default gateway for
+                                  the VPC. When ``true``"" , the VPC's default route (""
+                                  ``0.0.0.0/0``"" ) is set to send traffic through this NAT gateway,
+                                  replacing a default route to another NAT gateway. When ``false`` or
+                                  omitted, the default route is removed if it points to this NAT
+                                  gateway.
                                 "subnet_uuid": "str",  # Optional. The unique
                                   identifier of the VPC subnet to which the NAT gateway is attached.
                                 "vpc_uuid": "str"  # Optional. The unique identifier
@@ -298372,9 +303032,13 @@ class VpcnatgatewaysOperations:
                           the VPC NAT gateway.
                         "vpcs": [
                             {
-                                "default_gateway": bool,  # Optional. The
-                                  classification of the NAT gateway as the default egress route for the
-                                  VPC traffic.
+                                "default_gateway": False,  # Optional. Default value
+                                  is False. Whether to make the VPC NAT gateway the default gateway for
+                                  the VPC. When ``true``"" , the VPC's default route (""
+                                  ``0.0.0.0/0``"" ) is set to send traffic through this NAT gateway,
+                                  replacing a default route to another NAT gateway. When ``false`` or
+                                  omitted, the default route is removed if it points to this NAT
+                                  gateway.
                                 "subnet_uuid": "str",  # Optional. The unique
                                   identifier of the VPC subnet to which the NAT gateway is attached.
                                 "vpc_uuid": "str"  # Optional. The unique identifier
@@ -298430,8 +303094,12 @@ class VpcnatgatewaysOperations:
                       NAT gateway.
                     "vpcs": [
                         {
-                            "default_gateway": bool,  # Optional. The classification of
-                              the NAT gateway as the default egress route for the VPC traffic.
+                            "default_gateway": False,  # Optional. Default value is
+                              False. Whether to make the VPC NAT gateway the default gateway for the
+                              VPC. When ``true``"" , the VPC's default route ("" ``0.0.0.0/0``"" ) is
+                              set to send traffic through this NAT gateway, replacing a default route
+                              to another NAT gateway. When ``false`` or omitted, the default route is
+                              removed if it points to this NAT gateway.
                             "subnet_uuid": "str",  # Optional. The unique identifier of
                               the VPC subnet to which the NAT gateway is attached.
                             "vpc_uuid": "str"  # Optional. The unique identifier of the
@@ -298454,9 +303122,13 @@ class VpcnatgatewaysOperations:
                           the VPC NAT gateway.
                         "vpcs": [
                             {
-                                "default_gateway": bool,  # Optional. The
-                                  classification of the NAT gateway as the default egress route for the
-                                  VPC traffic.
+                                "default_gateway": False,  # Optional. Default value
+                                  is False. Whether to make the VPC NAT gateway the default gateway for
+                                  the VPC. When ``true``"" , the VPC's default route (""
+                                  ``0.0.0.0/0``"" ) is set to send traffic through this NAT gateway,
+                                  replacing a default route to another NAT gateway. When ``false`` or
+                                  omitted, the default route is removed if it points to this NAT
+                                  gateway.
                                 "subnet_uuid": "str",  # Optional. The unique
                                   identifier of the VPC subnet to which the NAT gateway is attached.
                                 "vpc_uuid": "str"  # Optional. The unique identifier
