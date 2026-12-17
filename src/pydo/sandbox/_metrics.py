@@ -6,16 +6,26 @@
 
 from __future__ import annotations
 
+import json
 import math
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
+from ._transport import call
 from .errors import SandboxError
 
 # Insights cell GetMetrics queries. Guest hostmetrics for this fleet live in mem1.
 DEFAULT_INSIGHTS_REGION = "mem1"
+
+# Preview sandbox hosts (and other non-Insights edges) answer HTML for
+# /v2/insights/*; the generated client then fails with a bare JSON decode error.
+INSIGHTS_UNAVAILABLE = (
+    "host metrics require the Insights API on https://api.digitalocean.com "
+    "(token scopes insights:read or monitoring:read); "
+    "this API URL returned a non-JSON Insights response"
+)
 
 _METRICS = (
     ("cpu_count", "do.mars.system.cpu.logical.count"),
@@ -63,13 +73,21 @@ def get_metrics(
     def one(key_name: Tuple[str, str]) -> Tuple[str, Any]:
         key, name = key_name
         query = '{__name__="%s",sandbox_id="%s"}' % (name, sandbox_id)
-        body = client.insights.get_prom_query_range(
-            DEFAULT_INSIGHTS_REGION,
-            query=query,
-            start=start_s,
-            end=end_s,
-            step="%ds" % step_s,
-        )
+        try:
+            # Through call() so HTML gateway pages become typed SandboxError
+            # instead of a bare JSONDecodeError from the generated client.
+            body = call(
+                client.insights.get_prom_query_range,
+                DEFAULT_INSIGHTS_REGION,
+                query=query,
+                start=start_s,
+                end=end_s,
+                step="%ds" % step_s,
+            )
+        except SandboxError as err:
+            raise _insights_error(err) from err
+        except (ValueError, TypeError, json.JSONDecodeError) as err:
+            raise SandboxError(INSIGHTS_UNAVAILABLE) from err
         return key, body
 
     results: Dict[str, Any] = {}
@@ -77,6 +95,25 @@ def get_metrics(
         for key, body in pool.map(one, _METRICS):
             results[key] = body
     return assemble(results)
+
+
+def _insights_error(err: SandboxError) -> SandboxError:
+    """Rewrites a non-JSON Insights answer into a concrete next-step message."""
+    text = str(err).lower()
+    if (
+        "text/html" in text
+        or "non-json" in text
+        or "unexpected" in text
+        or ("json" in text and "decode" in text)
+    ):
+        return SandboxError(
+            INSIGHTS_UNAVAILABLE,
+            status=err.status,
+            code=err.code,
+            request_id=err.request_id,
+            retry_after=err.retry_after,
+        )
+    return err
 
 
 def assemble(results: Mapping[str, Any]) -> List[Metric]:

@@ -512,7 +512,9 @@ class Sandbox:
     ) -> List[Metric]:
         """Returns E2B-shaped host metrics from Insights PromQL.
 
-        The token needs ``insights:read`` or ``monitoring:read``.
+        The token needs ``insights:read`` or ``monitoring:read``. Insights is
+        served on ``https://api.digitalocean.com``; the sandbox preview host
+        returns a non-JSON page and raises :class:`SandboxError`.
 
         Also callable as ``Sandbox.get_metrics(sandbox_id, start, end)`` without
         fetching the sandbox first (same dual shape as :meth:`pause` / :meth:`kill`).
