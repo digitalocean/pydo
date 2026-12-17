@@ -43,8 +43,9 @@ class Commands:
 
     def start(
         self,
-        cmd: str,
+        cmd: Optional[str] = None,
         *,
+        command: Optional[str] = None,
         args: Optional[List[str]] = None,
         cwd: Optional[str] = None,
         env_vars: Optional[Mapping[str, str]] = None,
@@ -53,13 +54,16 @@ class Commands:
     ) -> "Command":
         """Starts an executable and returns once it is running.
 
-        It keeps running after this call returns. For a shell string use
-        :meth:`run`, or pass ``"bash"`` with ``args=["-lc", "..."]``.
+        It keeps running after this call returns. For a shell string pass
+        ``command="..."`` (run as ``bash -lc``) instead of ``cmd``; set one of
+        the two, not both. ``command`` needs an API that accepts it.
 
         :keyword stdin: Leave stdin open, so :meth:`Command.write_stdin` can write to it.
         :keyword timeout_seconds: Kill the command after this long. Omit or 0 for no timeout.
         """
-        body = _c.start_body(cmd, args, cwd, env_vars, stdin, timeout_seconds)
+        body = _c.start_body(
+            cmd, args, cwd, env_vars, stdin, timeout_seconds, command
+        )
         res = _call(self._client.sandboxes.create_command, self._sandbox_id, body)
         pid = (res or {}).get("pid")
         if pid is None:

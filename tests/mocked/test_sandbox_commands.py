@@ -81,6 +81,30 @@ def test_start_validates_before_sending(sandbox):
         sb.commands.start(" ")
 
 
+def test_start_sends_a_shell_command_as_command(sandbox):
+    sb, rsps = sandbox
+    rsps.add(responses.POST, API + "/v2/sandboxes/%s/commands" % ID, json={"pid": 7})
+    cmd = sb.commands.start(command="echo hi && ls", cwd="/workspace")
+    assert cmd.pid == 7
+    assert body_of(rsps) == {"command": "echo hi && ls", "cwd": "/workspace"}
+
+
+@pytest.mark.parametrize(
+    "kwargs, match",
+    [
+        ({"cmd": "ls", "command": "ls"}, "not both"),
+        ({"command": "ls", "args": ["-l"]}, "args"),
+        ({}, "required"),
+    ],
+)
+def test_start_rejects_mixed_or_missing_forms(sandbox, kwargs, match):
+    sb, rsps = sandbox
+    before = len(rsps.calls)
+    with pytest.raises(SandboxError, match=match):
+        sb.commands.start(**kwargs)
+    assert len(rsps.calls) == before
+
+
 def test_list_returns_the_running_commands(sandbox):
     sb, rsps = sandbox
     rsps.add(

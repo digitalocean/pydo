@@ -39,8 +39,9 @@ class Commands:
 
     async def start(
         self,
-        cmd: str,
+        cmd: Optional[str] = None,
         *,
+        command: Optional[str] = None,
         args: Optional[List[str]] = None,
         cwd: Optional[str] = None,
         env_vars: Optional[Mapping[str, str]] = None,
@@ -48,7 +49,9 @@ class Commands:
         timeout_seconds: Optional[int] = None,
     ) -> "Command":
         """Starts an executable and returns once it is running. See :meth:`pydo.sandbox.commands.Commands.start`."""
-        body = _c.start_body(cmd, args, cwd, env_vars, stdin, timeout_seconds)
+        body = _c.start_body(
+            cmd, args, cwd, env_vars, stdin, timeout_seconds, command
+        )
         res = await _call(self._client.sandboxes.create_command, self._sandbox_id, body)
         pid = (res or {}).get("pid")
         if pid is None:

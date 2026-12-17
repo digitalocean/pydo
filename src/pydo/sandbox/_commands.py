@@ -69,17 +69,28 @@ class CommandEvent:
 
 
 def start_body(
-    cmd: str,
+    cmd: Optional[str],
     args: Optional[List[str]],
     cwd: Optional[str],
     env_vars: Optional[Mapping[str, str]],
     stdin: Optional[bool],
     timeout_seconds: Optional[int],
+    command: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Validates start arguments and builds the request body."""
-    if not cmd or not str(cmd).strip():
-        raise SandboxError("commands.start: `cmd` is required")
-    body: Dict[str, Any] = {"cmd": cmd}
+    """Validates start arguments and builds the request body.
+
+    Set ``cmd`` (with ``args``) to run an executable, or ``command`` to run a
+    shell string as ``bash -lc``; not both.
+    """
+    has_cmd = bool(cmd and str(cmd).strip())
+    has_command = bool(command and str(command).strip())
+    if has_cmd and (has_command or command is not None):
+        raise SandboxError("commands.start: set either `cmd` or `command`, not both")
+    if has_command and args:
+        raise SandboxError("commands.start: `args` goes with `cmd`, not `command`")
+    if not has_cmd and not has_command:
+        raise SandboxError("commands.start: `cmd` or `command` is required")
+    body: Dict[str, Any] = {"command": command} if has_command else {"cmd": cmd}
     if args:
         body["args"] = list(args)
     if cwd:
