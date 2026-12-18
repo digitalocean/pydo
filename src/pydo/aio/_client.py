@@ -22,8 +22,12 @@ from .operations import (
     AppsOperations,
     AutoscalepoolsOperations,
     BalanceOperations,
+    BandwidthUsageOperations,
+    BillingCostDimensionsOperations,
+    BillingCostsOperations,
     BillingHistoryOperations,
     BillingInsightsOperations,
+    BillingStandingOperations,
     ByoipPrefixesOperations,
     CatalogOperations,
     CdnOperations,
@@ -55,6 +59,8 @@ from .operations import (
     McpServersOperations,
     MicrovmAccessTokensOperations,
     MicrovmCheckpointsOperations,
+    MicrovmImageCategoriesOperations,
+    MicrovmImagesOperations,
     MicrovmURLsOperations,
     MicrovmsOperations,
     MonitoringOperations,
@@ -63,8 +69,7 @@ from .operations import (
     OrganizationsOperations,
     OutputViewsOperations,
     PartnerAttachmentsOperations,
-    PrepaymentConfigOperations,
-    PrepaymentStatusOperations,
+    PaymentMethodsOperations,
     ProjectsOperations,
     ProviderCredentialsOperations,
     RegionsOperations,
@@ -81,6 +86,7 @@ from .operations import (
     SizesOperations,
     SnapshotsOperations,
     SpacesKeyOperations,
+    SpendAlertsOperations,
     SshKeysOperations,
     TagsOperations,
     ToolbeltsOperations,
@@ -97,6 +103,9 @@ from .operations import (
     VpcSubnetsOperations,
     VpcnatgatewaysOperations,
     VpcsOperations,
+    WalletAutoReloadOperations,
+    WalletDepositsOperations,
+    WalletsOperations,
 )
 
 if TYPE_CHECKING:
@@ -157,16 +166,30 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype certificates: pydo.aio.operations.CertificatesOperations
     :ivar balance: BalanceOperations operations
     :vartype balance: pydo.aio.operations.BalanceOperations
-    :ivar prepayment_config: PrepaymentConfigOperations operations
-    :vartype prepayment_config: pydo.aio.operations.PrepaymentConfigOperations
-    :ivar prepayment_status: PrepaymentStatusOperations operations
-    :vartype prepayment_status: pydo.aio.operations.PrepaymentStatusOperations
     :ivar billing_history: BillingHistoryOperations operations
     :vartype billing_history: pydo.aio.operations.BillingHistoryOperations
     :ivar invoices: InvoicesOperations operations
     :vartype invoices: pydo.aio.operations.InvoicesOperations
     :ivar billing_insights: BillingInsightsOperations operations
     :vartype billing_insights: pydo.aio.operations.BillingInsightsOperations
+    :ivar wallets: WalletsOperations operations
+    :vartype wallets: pydo.aio.operations.WalletsOperations
+    :ivar wallet_auto_reload: WalletAutoReloadOperations operations
+    :vartype wallet_auto_reload: pydo.aio.operations.WalletAutoReloadOperations
+    :ivar wallet_deposits: WalletDepositsOperations operations
+    :vartype wallet_deposits: pydo.aio.operations.WalletDepositsOperations
+    :ivar spend_alerts: SpendAlertsOperations operations
+    :vartype spend_alerts: pydo.aio.operations.SpendAlertsOperations
+    :ivar billing_standing: BillingStandingOperations operations
+    :vartype billing_standing: pydo.aio.operations.BillingStandingOperations
+    :ivar bandwidth_usage: BandwidthUsageOperations operations
+    :vartype bandwidth_usage: pydo.aio.operations.BandwidthUsageOperations
+    :ivar payment_methods: PaymentMethodsOperations operations
+    :vartype payment_methods: pydo.aio.operations.PaymentMethodsOperations
+    :ivar billing_costs: BillingCostsOperations operations
+    :vartype billing_costs: pydo.aio.operations.BillingCostsOperations
+    :ivar billing_cost_dimensions: BillingCostDimensionsOperations operations
+    :vartype billing_cost_dimensions: pydo.aio.operations.BillingCostDimensionsOperations
     :ivar catalog: CatalogOperations operations
     :vartype catalog: pydo.aio.operations.CatalogOperations
     :ivar databases: DatabasesOperations operations
@@ -203,6 +226,10 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
     :vartype microvms: pydo.aio.operations.MicrovmsOperations
     :ivar microvm_checkpoints: MicrovmCheckpointsOperations operations
     :vartype microvm_checkpoints: pydo.aio.operations.MicrovmCheckpointsOperations
+    :ivar microvm_image_categories: MicrovmImageCategoriesOperations operations
+    :vartype microvm_image_categories: pydo.aio.operations.MicrovmImageCategoriesOperations
+    :ivar microvm_images: MicrovmImagesOperations operations
+    :vartype microvm_images: pydo.aio.operations.MicrovmImagesOperations
     :ivar microvm_urls: MicrovmURLsOperations operations
     :vartype microvm_urls: pydo.aio.operations.MicrovmURLsOperations
     :ivar microvm_access_tokens: MicrovmAccessTokensOperations operations
@@ -390,12 +417,6 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
         self.balance = BalanceOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
-        self.prepayment_config = PrepaymentConfigOperations(
-            self._client, self._config, self._serialize, self._deserialize
-        )
-        self.prepayment_status = PrepaymentStatusOperations(
-            self._client, self._config, self._serialize, self._deserialize
-        )
         self.billing_history = BillingHistoryOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
@@ -403,6 +424,33 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
             self._client, self._config, self._serialize, self._deserialize
         )
         self.billing_insights = BillingInsightsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.wallets = WalletsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.wallet_auto_reload = WalletAutoReloadOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.wallet_deposits = WalletDepositsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.spend_alerts = SpendAlertsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.billing_standing = BillingStandingOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.bandwidth_usage = BandwidthUsageOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.payment_methods = PaymentMethodsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.billing_costs = BillingCostsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.billing_cost_dimensions = BillingCostDimensionsOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.catalog = CatalogOperations(
@@ -457,6 +505,12 @@ class GeneratedClient:  # pylint: disable=client-accepts-api-version-keyword,too
             self._client, self._config, self._serialize, self._deserialize
         )
         self.microvm_checkpoints = MicrovmCheckpointsOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.microvm_image_categories = MicrovmImageCategoriesOperations(
+            self._client, self._config, self._serialize, self._deserialize
+        )
+        self.microvm_images = MicrovmImagesOperations(
             self._client, self._config, self._serialize, self._deserialize
         )
         self.microvm_urls = MicrovmURLsOperations(

@@ -29,11 +29,18 @@ from ._operations import AppsOperations
 from ._operations import CdnOperations
 from ._operations import CertificatesOperations
 from ._operations import BalanceOperations
-from ._operations import PrepaymentConfigOperations
-from ._operations import PrepaymentStatusOperations
 from ._operations import BillingHistoryOperations
 from ._operations import InvoicesOperations
 from ._operations import BillingInsightsOperations
+from ._operations import WalletsOperations
+from ._operations import WalletAutoReloadOperations
+from ._operations import WalletDepositsOperations
+from ._operations import SpendAlertsOperations
+from ._operations import BillingStandingOperations
+from ._operations import BandwidthUsageOperations
+from ._operations import PaymentMethodsOperations
+from ._operations import BillingCostsOperations
+from ._operations import BillingCostDimensionsOperations
 from ._operations import CatalogOperations
 from ._operations import DatabasesOperations
 from ._operations import DedicatedInferencesOperations
@@ -52,6 +59,8 @@ from ._operations import KubernetesOperations
 from ._operations import LoadBalancersOperations
 from ._operations import MicrovmsOperations
 from ._operations import MicrovmCheckpointsOperations
+from ._operations import MicrovmImageCategoriesOperations
+from ._operations import MicrovmImagesOperations
 from ._operations import MicrovmURLsOperations
 from ._operations import MicrovmAccessTokensOperations
 from ._operations import MonitoringOperations
@@ -118,11 +127,18 @@ __all__ = [
     "CdnOperations",
     "CertificatesOperations",
     "BalanceOperations",
-    "PrepaymentConfigOperations",
-    "PrepaymentStatusOperations",
     "BillingHistoryOperations",
     "InvoicesOperations",
     "BillingInsightsOperations",
+    "WalletsOperations",
+    "WalletAutoReloadOperations",
+    "WalletDepositsOperations",
+    "SpendAlertsOperations",
+    "BillingStandingOperations",
+    "BandwidthUsageOperations",
+    "PaymentMethodsOperations",
+    "BillingCostsOperations",
+    "BillingCostDimensionsOperations",
     "CatalogOperations",
     "DatabasesOperations",
     "DedicatedInferencesOperations",
@@ -141,6 +157,8 @@ __all__ = [
     "LoadBalancersOperations",
     "MicrovmsOperations",
     "MicrovmCheckpointsOperations",
+    "MicrovmImageCategoriesOperations",
+    "MicrovmImagesOperations",
     "MicrovmURLsOperations",
     "MicrovmAccessTokensOperations",
     "MonitoringOperations",
