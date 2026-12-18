@@ -167,6 +167,25 @@ while pages.has_next:
         print(sb.sandbox_id)
 ```
 
+Give a sandbox a name and labels to find it again from another process. A name is unique among your team's live sandboxes; `get_or_create` returns the one holding it, or creates it, so concurrent workers end up with one sandbox:
+
+```python
+from pydo.sandbox import AlreadyExistsError
+
+sbx = Sandbox.get_or_create(name="launch-7f3a", template="coding-base",
+                            labels={"launch": "launch-7f3a", "rollout": "r-1"})
+print(sbx.created)                     # False when another call created it
+
+sbx = Sandbox.get("launch-7f3a")       # a name or a sandbox id
+for sb in Sandbox.list(labels={"rollout": "r-1"}, state="running"):
+    print(sb.sandbox_id, sb.name, sb.labels)
+
+try:
+    Sandbox.create(name="launch-7f3a", template="coding-base")
+except AlreadyExistsError as err:      # a ConflictError
+    existing = Sandbox.get(err.sandbox_id)
+```
+
 Clean up:
 
 ```python
@@ -215,7 +234,7 @@ except RateLimitError as err:
     print("retry in", err.retry_after, "s")
 ```
 
-The other types are `AuthenticationError` (401), `PermissionDeniedError` (403), `InvalidRequestError` (400, 422), `ConflictError` (409), `ServiceError` (5xx) and `SandboxTimeoutError`. An argument the SDK does not support, such as `timeout=` on `create`, raises `TypeError` before any request is sent.
+The other types are `AuthenticationError` (401), `PermissionDeniedError` (403), `InvalidRequestError` (400, 422), `ConflictError` (409; `AlreadyExistsError` with `sandbox_id` for a taken name), `ServiceError` (5xx) and `SandboxTimeoutError`. An argument the SDK does not support, such as `timeout=` on `create`, raises `TypeError` before any request is sent.
 
 Run commands with `sandbox.commands`:
 

@@ -21,7 +21,7 @@ match the rest of pydo.
 import logging
 import time
 from datetime import datetime
-from typing import Any, Iterator, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence
 
 from . import _exec as _e
 from . import _metrics as _m
@@ -35,15 +35,25 @@ from .exec import Exec
 from .files import Files
 from .ingress import PreviewUrl, expose as _expose
 from . import _snapshots as _snap
-from .errors import NotFoundError, SandboxError, SandboxTimeoutError
+from .errors import (
+    AlreadyExistsError,
+    ConflictError,
+    NotFoundError,
+    SandboxError,
+    SandboxTimeoutError,
+)
 from .snapshots import Snapshot, _create as _create_snapshot
 from .types import (
     ForkError,
     ForkResult,
     SandboxInfo,
     SandboxState,
+    check_name,
     create_body,
+    is_sandbox_id,
+    list_params,
     require_id,
+    state_filter,
     to_info,
 )
 
@@ -79,6 +89,9 @@ class Sandbox:
         self.files = Files(client, info.sandbox_id)
         #: Run processes in this sandbox and stream their output, with stdin and PTY.
         self.exec = Exec(client, info.sandbox_id)
+        #: True when :meth:`create` or :meth:`get_or_create` started this sandbox,
+        #: False when it already existed.
+        self.created = False
 
     def __repr__(self) -> str:
         return "Sandbox(sandbox_id=%r, state=%r)" % (self.sandbox_id, self.state)
@@ -95,6 +108,14 @@ class Sandbox:
     def template(self) -> str:
         return self.info.template
 
+    @property
+    def name(self) -> Optional[str]:
+        return self.info.name
+
+    @property
+    def labels(self) -> Dict[str, str]:
+        return self.info.labels
+
     # -- constructors --------------------------------------------------
 
     @classmethod
@@ -110,6 +131,8 @@ class Sandbox:
         mounts: Optional[Sequence[Mapping[str, Any]]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        name: Optional[str] = None,
+        labels: Optional[Mapping[str, str]] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
@@ -140,6 +163,14 @@ class Sandbox:
             :meth:`expose`. At most 5, each from 1024 to 65535, no duplicates. Leave it out for
             the defaults (8642, 8080, 9090, 8000, 9000); a list replaces them. Fixed for the
             life of the sandbox. The ``openhands`` template publishes none.
+        :keyword name: A name unique among your team's live sandboxes, compared
+            without case: 1 to 64 letters, digits, ``-``, ``.`` and ``_``, starting and
+            ending with a letter or digit, never in UUID form. A taken name raises
+            :class:`~pydo.sandbox.AlreadyExistsError` with the holder's ``sandbox_id``;
+            see :meth:`get_or_create`.
+        :keyword labels: Up to 50 key-value labels to find the sandbox by with
+            :meth:`list`. Keys are 1 to 63 letters, digits, ``-``, ``.`` and ``_``;
+            values are at most 255 characters.
         :keyword token: An API token. Defaults to ``DIGITALOCEAN_ACCESS_TOKEN``.
         :keyword api_url: The API origin. Defaults to ``DIGITALOCEAN_API_URL``,
             then https://api.digitalocean.com.
@@ -154,10 +185,64 @@ class Sandbox:
             mounts,
             workspace_id,
             ingress_ports,
+            name,
+            labels,
         )
         client = _make_client(token, api_url)
         try:
-            return cls(client, to_info(_call(client.sandboxes.create, body)))
+            sandbox = cls(client, to_info(_call(client.sandboxes.create, body)))
+        except BaseException:
+            client.close()
+            raise
+        sandbox.created = True
+        return sandbox
+
+    @classmethod
+    def get_or_create(
+        cls,
+        *,
+        name: str,
+        template: Optional[str] = None,
+        size: Optional[str] = None,
+        allow_internet_access: Optional[bool] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        restore_from_snapshot_id: Optional[str] = None,
+        network: Optional[Mapping[str, Any]] = None,
+        mounts: Optional[Sequence[Mapping[str, Any]]] = None,
+        workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
+        labels: Optional[Mapping[str, str]] = None,
+        token: Optional[str] = None,
+        api_url: Optional[str] = None,
+    ) -> "Sandbox":
+        """Returns the live sandbox named ``name``, creating it if there is none.
+
+        Safe to call from many processes at once: exactly one creates the sandbox
+        and the others get it. When another call holds the name, this waits until
+        that sandbox is running or paused (never returns one still being created).
+        If it disappears first, the create is tried again, at most 3 times in all.
+        ``sandbox.created`` tells whether this call created it.
+
+        The name wins: an existing sandbox is returned even if its template, size or
+        labels differ from the arguments. The other arguments are those of
+        :meth:`create`.
+        """
+        body = create_body(
+            template,
+            size,
+            allow_internet_access,
+            env_vars,
+            restore_from_snapshot_id,
+            network,
+            mounts,
+            workspace_id,
+            ingress_ports,
+            check_name(name, "Sandbox.get_or_create"),
+            labels,
+        )
+        client = _make_client(token, api_url)
+        try:
+            return _get_or_create(cls, client, body)
         except BaseException:
             client.close()
             raise
@@ -165,17 +250,20 @@ class Sandbox:
     @classmethod
     def get(
         cls,
-        sandbox_id: str,
+        name_or_id: str,
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
-        """Fetches a sandbox by id."""
+        """Fetches a sandbox by id, or by name.
+
+        A value in UUID form is a sandbox id. Anything else is looked up as the
+        name of a live sandbox; :class:`~pydo.sandbox.NotFoundError` if none has it.
+        """
+        require_id(name_or_id)
         client = _make_client(token, api_url)
         try:
-            return cls(
-                client, to_info(_call(client.sandboxes.get, require_id(sandbox_id)))
-            )
+            return cls(client, _lookup(client, name_or_id))
         except BaseException:
             client.close()
             raise
@@ -188,7 +276,7 @@ class Sandbox:
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "Sandbox":
-        """Fetches a sandbox by id and resumes it if it is paused."""
+        """Fetches a sandbox as :meth:`get` does and resumes it if it is paused."""
         sandbox = cls.get(sandbox_id, token=token, api_url=api_url)
         if sandbox.state == _t.PAUSED:
             sandbox.resume()
@@ -199,21 +287,33 @@ class Sandbox:
         cls,
         *,
         state: Optional[SandboxState] = None,
+        labels: Optional[Mapping[str, str]] = None,
+        name: Optional[str] = None,
+        template: Optional[str] = None,
         limit: Optional[int] = None,
         next_token: Optional[str] = None,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
     ) -> "SandboxPaginator":
-        """Lists the team's sandboxes.
+        """Lists the team's sandboxes, newest first.
 
         Iterate the result to walk every page, or call
         :meth:`SandboxPaginator.next_items` for one page at a time.
+
+        :keyword state: Only sandboxes in this state: ``running``, ``paused``,
+            ``creating`` or a ``SANDBOX_STATE_*`` value.
+        :keyword labels: Only sandboxes that have every one of these labels, matched
+            exactly and with case.
+        :keyword name: Only the sandbox with this name, compared without case.
+        :keyword template: Only sandboxes created from this template.
         """
+        params = list_params(name, labels, template)
         return SandboxPaginator(
             _make_client(token, api_url),
-            state=state,
+            state=state_filter(state),
             limit=limit,
             next_token=next_token,
+            params=params,
         )
 
     # -- instance operations ------------------------------------------
@@ -509,12 +609,15 @@ class SandboxPaginator:
         state: Optional[SandboxState],
         limit: Optional[int],
         next_token: Optional[str],
+        params: Optional[Mapping[str, Any]] = None,
     ) -> None:
         self._client = client
         self._state = state
         self._limit = limit
         self._token = next_token or None
         self._started = False
+        # The page token does not carry the filters: every page sends them again.
+        self._params = dict(params or {})
 
     @property
     def has_next(self) -> bool:
@@ -530,11 +633,13 @@ class SandboxPaginator:
         """Reads the next page."""
         if not self.has_next:
             raise SandboxError("no more sandboxes to list")
+        filters = {"params": dict(self._params)} if self._params else {}
         res = _call(
             self._client.sandboxes.list,
             page_size=self._limit,
             page_token=self._token,
             state=self._state,
+            **filters,
         )
         self._started = True
         self._token = (res or {}).get("next_page_token") or None
@@ -577,3 +682,83 @@ def _delete(client: Any, sandbox_id: str) -> bool:
         return True
     except NotFoundError:
         return False
+
+
+def _lookup(client: Any, name_or_id: str) -> SandboxInfo:
+    """Reads a sandbox by id, or lists by name when the value is not in UUID form."""
+    if is_sandbox_id(name_or_id):
+        return to_info(_call(client.sandboxes.get, name_or_id))
+    res = _call(
+        client.sandboxes.list,
+        page_size=2,
+        state=None,
+        params=list_params(name_or_id, None, None),
+    )
+    return pick_named(res, name_or_id)
+
+
+def pick_named(res: Any, name: str) -> SandboxInfo:
+    """The one sandbox in a list-by-name response. Raises if there is none."""
+    items = (res or {}).get("sandboxes") or []
+    if not items:
+        raise NotFoundError(
+            "no live sandbox is named %r" % name, status=404, code="not_found"
+        )
+    if len(items) > 1:
+        # TODO(MSANDBOX-934): names are unique among live sandboxes; confirm the list
+        # never returns a failed or deleted one with the same name.
+        raise SandboxError("more than one sandbox is named %r" % name)
+    return to_info({"sandbox": items[0]})
+
+
+def _wait_for_holder(client: Any, sandbox_id: str) -> Optional[SandboxInfo]:
+    """Polls the sandbox holding a name until it is running or paused.
+
+    ``None`` when it is gone or will not start, so the create can be tried again.
+    """
+    deadline = time.monotonic() + _t.HOLDER_WAIT_TIMEOUT
+    while True:
+        try:
+            info = to_info(_call(client.sandboxes.get, sandbox_id))
+        except NotFoundError:
+            return None
+        if info.state in (_t.RUNNING, _t.PAUSED):
+            return info
+        if info.state != _t.CREATING:
+            return None
+        if time.monotonic() >= deadline:
+            raise SandboxTimeoutError(
+                "sandbox %s, which holds the name, was not running in time "
+                "(last state %s)" % (sandbox_id, info.state)
+            )
+        time.sleep(_t.HOLDER_POLL_INTERVAL)
+
+
+def _get_or_create(cls: Any, client: Any, body: dict) -> Any:
+    last: Optional[AlreadyExistsError] = None
+    for _ in range(_t.GET_OR_CREATE_ATTEMPTS):
+        try:
+            info = to_info(_call(client.sandboxes.create, body))
+        except AlreadyExistsError as err:
+            if not err.sandbox_id:
+                raise
+            last = err
+            held = _wait_for_holder(client, err.sandbox_id)
+            if held is not None:
+                return cls(client, held)
+            continue
+        sandbox = cls(client, info)
+        sandbox.created = True
+        return sandbox
+    raise give_up_error(body, last) from last
+
+
+def give_up_error(body: dict, last: Optional[AlreadyExistsError]) -> ConflictError:
+    """The error ``get_or_create`` raises once every attempt met a vanishing holder."""
+    return ConflictError(
+        "Sandbox.get_or_create: the name %r was held by a sandbox that did not "
+        "start, %d times" % (body.get("name"), _t.GET_OR_CREATE_ATTEMPTS),
+        status=409,
+        code="name_conflict",
+        request_id=last.request_id if last else None,
+    )

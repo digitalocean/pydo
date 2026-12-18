@@ -9,6 +9,7 @@ Hand-written; preserved across ``make generate``. The async twin of
 """
 
 from pydo.sandbox.errors import (
+    AlreadyExistsError,
     AuthenticationError,
     CommandError,
     ConflictError,
@@ -54,6 +55,7 @@ from .templates import Pages, Template
 from .sandbox import Sandbox, SandboxPaginator
 
 __all__ = [
+    "AlreadyExistsError",
     "AuthenticationError",
     "DEFAULT_PREVIEW_PORTS",
     "PreviewUrl",

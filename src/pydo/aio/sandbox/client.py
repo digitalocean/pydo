@@ -31,6 +31,8 @@ class _BoundSandbox:
         env_vars: Optional[Mapping[str, str]] = None,
         workspace_id: Optional[str] = None,
         ingress_ports: Optional[Sequence[int]] = None,
+        name: Optional[str] = None,
+        labels: Optional[Mapping[str, str]] = None,
     ) -> Sandbox:
         return await Sandbox.create(
             template=template,
@@ -39,11 +41,37 @@ class _BoundSandbox:
             env_vars=env_vars,
             workspace_id=workspace_id,
             ingress_ports=ingress_ports,
+            name=name,
+            labels=labels,
             **self._conn,
         )
 
-    async def get(self, sandbox_id: str) -> Sandbox:
-        return await Sandbox.get(sandbox_id, **self._conn)
+    async def get_or_create(
+        self,
+        *,
+        name: str,
+        template: Optional[str] = None,
+        size: Optional[str] = None,
+        allow_internet_access: Optional[bool] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        workspace_id: Optional[str] = None,
+        ingress_ports: Optional[Sequence[int]] = None,
+        labels: Optional[Mapping[str, str]] = None,
+    ) -> Sandbox:
+        return await Sandbox.get_or_create(
+            name=name,
+            template=template,
+            size=size,
+            allow_internet_access=allow_internet_access,
+            env_vars=env_vars,
+            workspace_id=workspace_id,
+            ingress_ports=ingress_ports,
+            labels=labels,
+            **self._conn,
+        )
+
+    async def get(self, name_or_id: str) -> Sandbox:
+        return await Sandbox.get(name_or_id, **self._conn)
 
     async def connect(self, sandbox_id: str) -> Sandbox:
         return await Sandbox.connect(sandbox_id, **self._conn)
@@ -52,11 +80,20 @@ class _BoundSandbox:
         self,
         *,
         state: Optional[SandboxState] = None,
+        labels: Optional[Mapping[str, str]] = None,
+        name: Optional[str] = None,
+        template: Optional[str] = None,
         limit: Optional[int] = None,
         next_token: Optional[str] = None,
     ) -> SandboxPaginator:
         return Sandbox.list(
-            state=state, limit=limit, next_token=next_token, **self._conn
+            state=state,
+            labels=labels,
+            name=name,
+            template=template,
+            limit=limit,
+            next_token=next_token,
+            **self._conn,
         )
 
     async def kill(self, sandbox_id: str) -> bool:

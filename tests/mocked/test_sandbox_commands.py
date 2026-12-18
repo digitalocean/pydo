@@ -13,7 +13,7 @@ from pydo.sandbox._commands import JsonObjectReader
 
 API = "https://sandbox.test"
 CONN = {"token": "test-token", "api_url": API}
-ID = "sb-1"
+ID = "00000000-0000-4000-8000-000000000001"
 RAW = {
     "sandbox_id": ID,
     "template": "coding-base",

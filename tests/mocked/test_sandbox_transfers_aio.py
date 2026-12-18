@@ -30,7 +30,7 @@ from .sandbox_transfer_fake import API, FakeTransfers, attach_async
 
 pytestmark = pytest.mark.asyncio
 
-SANDBOX = "sb-1"
+SANDBOX = "00000000-0000-4000-8000-000000000001"
 DATA = b"0123456789"
 DIGEST = hashlib.sha256(DATA).hexdigest()
 PAYLOAD = b"hello, sandbox\n"

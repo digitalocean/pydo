@@ -22,6 +22,7 @@ from pydo.sandbox import (
 )
 
 API = "https://sandbox.test"
+SB = "00000000-0000-4000-8000-000000000001"
 CONN = {"token": "test-token", "api_url": API}
 
 
@@ -44,7 +45,7 @@ def clean_env(monkeypatch):
 @responses.activate
 def test_create_sends_body_and_returns_sandbox():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     sb = Sandbox.create(
         template="coding-base",
@@ -60,7 +61,7 @@ def test_create_sends_body_and_returns_sandbox():
         "env_vars": {"A": "1"},
     }
     assert responses.calls[0].request.headers["Authorization"] == "Bearer test-token"
-    assert sb.sandbox_id == "sb-1"
+    assert sb.sandbox_id == SB
     assert sb.state == "SANDBOX_STATE_RUNNING"
     assert sb.info.created_at.year == 2026
 
@@ -68,7 +69,7 @@ def test_create_sends_body_and_returns_sandbox():
 @responses.activate
 def test_create_defaults_size():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     Sandbox.create(template="coding-base", **CONN)
     assert json.loads(responses.calls[0].request.body) == {
@@ -80,7 +81,7 @@ def test_create_defaults_size():
 @responses.activate
 def test_create_sends_restore_id_and_network_with_the_defaults():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     Sandbox.create(
         restore_from_snapshot_id="snap-1",
@@ -98,7 +99,7 @@ def test_create_sends_restore_id_and_network_with_the_defaults():
 @responses.activate
 def test_create_restore_sends_an_explicit_size():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     Sandbox.create(restore_from_snapshot_id="snap-1", size="mars-4vcpu-8gb", **CONN)
     assert json.loads(responses.calls[0].request.body) == {
@@ -139,7 +140,7 @@ MOUNT = {
 @responses.activate
 def test_create_sends_mounts():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     Sandbox.create(mounts=[MOUNT], **CONN)
     assert json.loads(responses.calls[0].request.body)["mounts"] == [MOUNT]
@@ -166,12 +167,12 @@ def test_create_rejects_bad_mounts_before_sending():
 @responses.activate
 def test_rollback_sends_the_snapshot_id_and_updates_info():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     responses.add(
         responses.POST,
-        API + "/v2/sandboxes/sb-1/rollback",
-        json={"sandbox": {**raw("sb-1"), "restored_from_snapshot_id": "snap-1"}},
+        API + "/v2/sandboxes/" + SB + "/rollback",
+        json={"sandbox": {**raw(SB), "restored_from_snapshot_id": "snap-1"}},
         status=200,
     )
     sb = Sandbox.create(**CONN)
@@ -186,11 +187,11 @@ def test_rollback_sends_the_snapshot_id_and_updates_info():
 @responses.activate
 def test_fork_returns_each_result_in_order():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     responses.add(
         responses.POST,
-        API + "/v2/sandboxes/sb-1/fork",
+        API + "/v2/sandboxes/" + SB + "/fork",
         json={
             "forks": [
                 {
@@ -228,7 +229,7 @@ def test_fork_returns_each_result_in_order():
 @responses.activate
 def test_create_defaults_the_template():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     Sandbox.create(**CONN)
     assert json.loads(responses.calls[0].request.body) == {
@@ -252,38 +253,36 @@ def test_create_validates_before_sending():
 def test_token_and_url_come_from_the_environment(monkeypatch):
     monkeypatch.setenv("DIGITALOCEAN_ACCESS_TOKEN", "test-token")
     monkeypatch.setenv("DIGITALOCEAN_API_URL", API)
-    responses.add(
-        responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")}
-    )
-    Sandbox.get("sb-1")
+    responses.add(responses.GET, API + "/v2/sandboxes/" + SB, json={"sandbox": raw(SB)})
+    Sandbox.get(SB)
     assert responses.calls[0].request.headers["Authorization"] == "Bearer test-token"
 
 
 @responses.activate
 def test_pause_resume_kill():
-    responses.add(
-        responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")}
-    )
-    sb = Sandbox.get("sb-1", **CONN)
+    responses.add(responses.GET, API + "/v2/sandboxes/" + SB, json={"sandbox": raw(SB)})
+    sb = Sandbox.get(SB, **CONN)
     responses.add(
         responses.POST,
-        API + "/v2/sandboxes/sb-1/pause",
-        json={"sandbox": raw("sb-1", "SANDBOX_STATE_PAUSED")},
+        API + "/v2/sandboxes/" + SB + "/pause",
+        json={"sandbox": raw(SB, "SANDBOX_STATE_PAUSED")},
     )
     assert sb.pause().state == "SANDBOX_STATE_PAUSED"
     responses.add(
-        responses.POST, API + "/v2/sandboxes/sb-1/resume", json={"sandbox": raw("sb-1")}
+        responses.POST,
+        API + "/v2/sandboxes/" + SB + "/resume",
+        json={"sandbox": raw(SB)},
     )
     sb.resume()
     assert sb.state == "SANDBOX_STATE_RUNNING"
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
+    responses.add(responses.DELETE, API + "/v2/sandboxes/" + SB, status=204)
     assert sb.kill() is True
 
 
 @responses.activate
 def test_by_id_kill_and_pause_on_the_class():
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
-    assert Sandbox.kill("sb-1", **CONN) is True
+    responses.add(responses.DELETE, API + "/v2/sandboxes/" + SB, status=204)
+    assert Sandbox.kill(SB, **CONN) is True
     responses.add(
         responses.POST,
         API + "/v2/sandboxes/sb-2/pause",
@@ -307,13 +306,15 @@ def test_kill_returns_false_when_gone():
 def test_connect_resumes_a_paused_sandbox():
     responses.add(
         responses.GET,
-        API + "/v2/sandboxes/sb-1",
-        json={"sandbox": raw("sb-1", "SANDBOX_STATE_PAUSED")},
+        API + "/v2/sandboxes/" + SB,
+        json={"sandbox": raw(SB, "SANDBOX_STATE_PAUSED")},
     )
     responses.add(
-        responses.POST, API + "/v2/sandboxes/sb-1/resume", json={"sandbox": raw("sb-1")}
+        responses.POST,
+        API + "/v2/sandboxes/" + SB + "/resume",
+        json={"sandbox": raw(SB)},
     )
-    assert Sandbox.connect("sb-1", **CONN).state == "SANDBOX_STATE_RUNNING"
+    assert Sandbox.connect(SB, **CONN).state == "SANDBOX_STATE_RUNNING"
 
 
 @responses.activate
@@ -402,30 +403,30 @@ def test_errors_are_typed():
     assert limited.value.retry_after == 1
     responses.add(
         responses.POST,
-        API + "/v2/sandboxes/sb-1/pause",
+        API + "/v2/sandboxes/" + SB + "/pause",
         json={"id": "bad_request", "message": "cannot be paused"},
         status=400,
     )
     with pytest.raises(InvalidRequestError):
-        Sandbox.pause("sb-1", **CONN)
+        Sandbox.pause(SB, **CONN)
     assert issubclass(NotFoundError, SandboxError)
 
 
 @responses.activate
 def test_sandbox_client_binds_options():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     sb = SandboxClient(**CONN).Sandbox.create(template="coding-base")
-    assert sb.sandbox_id == "sb-1"
+    assert sb.sandbox_id == SB
 
 
 @responses.activate
 def test_context_manager_kills_the_sandbox():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
+    responses.add(responses.DELETE, API + "/v2/sandboxes/" + SB, status=204)
     with Sandbox.create(template="coding-base", **CONN):
         pass
     assert responses.calls[-1].request.method == "DELETE"
@@ -440,20 +441,20 @@ GATEWAY_PAGE = {
 @responses.activate
 def test_kill_retries_a_gateway_html_503():
     responses.add(
-        responses.DELETE, API + "/v2/sandboxes/sb-1", status=503, **GATEWAY_PAGE
+        responses.DELETE, API + "/v2/sandboxes/" + SB, status=503, **GATEWAY_PAGE
     )
-    responses.add(responses.DELETE, API + "/v2/sandboxes/sb-1", status=204)
-    assert Sandbox.kill("sb-1", **CONN) is True
+    responses.add(responses.DELETE, API + "/v2/sandboxes/" + SB, status=204)
+    assert Sandbox.kill(SB, **CONN) is True
     assert len(responses.calls) == 2
 
 
 @responses.activate
 def test_get_retries_a_gateway_html_502():
-    responses.add(responses.GET, API + "/v2/sandboxes/sb-1", status=502, **GATEWAY_PAGE)
     responses.add(
-        responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")}
+        responses.GET, API + "/v2/sandboxes/" + SB, status=502, **GATEWAY_PAGE
     )
-    assert Sandbox.get("sb-1", **CONN).sandbox_id == "sb-1"
+    responses.add(responses.GET, API + "/v2/sandboxes/" + SB, json={"sandbox": raw(SB)})
+    assert Sandbox.get(SB, **CONN).sandbox_id == SB
     assert len(responses.calls) == 2
 
 
@@ -471,10 +472,10 @@ def test_create_does_not_retry_a_gateway_html_503():
 @responses.activate
 def test_kill_does_not_retry_a_gateway_html_403():
     responses.add(
-        responses.DELETE, API + "/v2/sandboxes/sb-1", status=403, **GATEWAY_PAGE
+        responses.DELETE, API + "/v2/sandboxes/" + SB, status=403, **GATEWAY_PAGE
     )
     with pytest.raises(SandboxError) as failed:
-        Sandbox.kill("sb-1", **CONN)
+        Sandbox.kill(SB, **CONN)
     assert failed.value.status == 403
     assert len(responses.calls) == 1
 
@@ -482,11 +483,11 @@ def test_kill_does_not_retry_a_gateway_html_403():
 @responses.activate
 def test_context_manager_keeps_the_body_error_when_kill_fails():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     responses.add(
         responses.DELETE,
-        API + "/v2/sandboxes/sb-1",
+        API + "/v2/sandboxes/" + SB,
         json={"id": "forbidden", "message": "denied"},
         status=403,
     )
@@ -498,11 +499,11 @@ def test_context_manager_keeps_the_body_error_when_kill_fails():
 @responses.activate
 def test_context_manager_raises_the_kill_error_when_the_body_passed():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     responses.add(
         responses.DELETE,
-        API + "/v2/sandboxes/sb-1",
+        API + "/v2/sandboxes/" + SB,
         json={"id": "forbidden", "message": "denied"},
         status=403,
     )
@@ -516,12 +517,12 @@ def test_context_manager_raises_the_kill_error_when_the_body_passed():
 def test_wait_until_running_polls_a_creating_sandbox():
     responses.add(
         responses.GET,
-        API + "/v2/sandboxes/sb-1",
-        json={"sandbox": raw("sb-1", "SANDBOX_STATE_CREATING")},
+        API + "/v2/sandboxes/" + SB,
+        json={"sandbox": raw(SB, "SANDBOX_STATE_CREATING")},
     )
-    sb = Sandbox.get("sb-1", **CONN)
+    sb = Sandbox.get(SB, **CONN)
     responses.replace(
-        responses.GET, API + "/v2/sandboxes/sb-1", json={"sandbox": raw("sb-1")}
+        responses.GET, API + "/v2/sandboxes/" + SB, json={"sandbox": raw(SB)}
     )
     sb.wait_until_running(poll_interval=0.01)
     assert sb.state == "SANDBOX_STATE_RUNNING"
@@ -593,11 +594,11 @@ def test_a_missing_sandbox_package_only_breaks_sandbox():
 @responses.activate
 def test_fork_defaults_to_one_copy():
     responses.add(
-        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw("sb-1")}, status=201
+        responses.POST, API + "/v2/sandboxes", json={"sandbox": raw(SB)}, status=201
     )
     responses.add(
         responses.POST,
-        API + "/v2/sandboxes/sb-1/fork",
+        API + "/v2/sandboxes/" + SB + "/fork",
         json={
             "forks": [
                 {
