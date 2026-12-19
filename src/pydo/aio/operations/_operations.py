@@ -39,6 +39,7 @@ from azure.core.utils import case_insensitive_dict
 
 from ...operations._operations import (
     build_account_get_request,
+    build_account_list_resource_limits_request,
     build_actions_get_request,
     build_actions_list_request,
     build_actor_limits_delete_request,
@@ -100,8 +101,12 @@ from ...operations._operations import (
     build_autoscalepools_list_request,
     build_autoscalepools_update_request,
     build_balance_get_request,
+    build_bandwidth_usage_get_request,
+    build_billing_cost_dimensions_list_request,
+    build_billing_costs_list_request,
     build_billing_history_list_request,
     build_billing_insights_list_request,
+    build_billing_standing_get_request,
     build_byoip_prefixes_create_request,
     build_byoip_prefixes_delete_request,
     build_byoip_prefixes_get_request,
@@ -582,6 +587,7 @@ from ...operations._operations import (
     build_invoices_get_by_uuid_request,
     build_invoices_get_csv_by_uuid_request,
     build_invoices_get_pdf_by_uuid_request,
+    build_invoices_get_preview_request,
     build_invoices_get_summary_by_uuid_request,
     build_invoices_list_request,
     build_kubernetes_add_node_pool_request,
@@ -638,6 +644,9 @@ from ...operations._operations import (
     build_microvm_checkpoints_delete_request,
     build_microvm_checkpoints_get_request,
     build_microvm_checkpoints_list_request,
+    build_microvm_image_categories_list_request,
+    build_microvm_images_get_request,
+    build_microvm_images_list_request,
     build_microvm_urls_create_request,
     build_microvm_urls_delete_request,
     build_microvms_create_request,
@@ -755,8 +764,7 @@ from ...operations._operations import (
     build_partner_attachments_list_remote_routes_request,
     build_partner_attachments_list_request,
     build_partner_attachments_patch_request,
-    build_prepayment_config_get_request,
-    build_prepayment_status_get_request,
+    build_payment_methods_list_request,
     build_projects_assign_resources_default_request,
     build_projects_assign_resources_request,
     build_projects_create_request,
@@ -926,6 +934,11 @@ from ...operations._operations import (
     build_spaces_key_list_request,
     build_spaces_key_patch_request,
     build_spaces_key_update_request,
+    build_spend_alerts_create_request,
+    build_spend_alerts_delete_request,
+    build_spend_alerts_get_request,
+    build_spend_alerts_list_request,
+    build_spend_alerts_update_request,
     build_ssh_keys_create_request,
     build_ssh_keys_delete_request,
     build_ssh_keys_get_request,
@@ -1023,6 +1036,11 @@ from ...operations._operations import (
     build_vpcs_patch_peerings_request,
     build_vpcs_patch_request,
     build_vpcs_update_request,
+    build_wallet_auto_reload_patch_request,
+    build_wallet_deposits_create_request,
+    build_wallet_deposits_get_preview_request,
+    build_wallet_deposits_list_request,
+    build_wallets_list_request,
 )
 from .._vendor import raise_if_not_implemented
 
@@ -3361,18 +3379,15 @@ class ConnectionsOperations:
         ``api_key``\\ ), or ``none``
         become active immediately.
 
-        By default, each DigitalOcean user holds one connection per provider and ``user_id``\\ ;
-        creating
-        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Use the
-        existing
+        Each DigitalOcean user can have up to 10 connections per provider and ``user_id`` in a team.
+        You can share only one connection per provider and ``user_id`` with your team.
+
+        Creating another private connection gives it a new ID. To restore access, use the existing
         connection ID with ``POST /v2/action-gateway/connections/{id}/reconnect`` for
         DigitalOcean-hosted
-        consent, ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
-        callback,
-        or ``PATCH /v2/action-gateway/connections/{id}`` to change configuration. When multiple
-        connections
-        are enabled for your account, private connections always create a new record (up to 10 per
-        provider and ``user_id``\\ ); team-shared connections remain one per provider and ``user_id``.
+        consent or ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
+        callback.
+        To change the connection's configuration, use ``PATCH /v2/action-gateway/connections/{id}``.
 
         :param body: Required.
         :type body: JSON
@@ -3416,8 +3431,7 @@ class ConnectionsOperations:
                     "deletion_protected": False,  # Optional. Default value is False. Protect
                       this connection from deletion unless ``force=true`` is passed.
                     "name": "str",  # Optional. Optional editable label (1-128 characters after
-                      trimming). Requires multiple connections to be enabled for your account (400
-                      otherwise).
+                      trimming).
                     "network": {
                         "vpc": {
                             "destinations": [
@@ -3617,18 +3631,15 @@ class ConnectionsOperations:
         ``api_key``\\ ), or ``none``
         become active immediately.
 
-        By default, each DigitalOcean user holds one connection per provider and ``user_id``\\ ;
-        creating
-        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Use the
-        existing
+        Each DigitalOcean user can have up to 10 connections per provider and ``user_id`` in a team.
+        You can share only one connection per provider and ``user_id`` with your team.
+
+        Creating another private connection gives it a new ID. To restore access, use the existing
         connection ID with ``POST /v2/action-gateway/connections/{id}/reconnect`` for
         DigitalOcean-hosted
-        consent, ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
-        callback,
-        or ``PATCH /v2/action-gateway/connections/{id}`` to change configuration. When multiple
-        connections
-        are enabled for your account, private connections always create a new record (up to 10 per
-        provider and ``user_id``\\ ); team-shared connections remain one per provider and ``user_id``.
+        consent or ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
+        callback.
+        To change the connection's configuration, use ``PATCH /v2/action-gateway/connections/{id}``.
 
         :param body: Required.
         :type body: IO[bytes]
@@ -3811,18 +3822,15 @@ class ConnectionsOperations:
         ``api_key``\\ ), or ``none``
         become active immediately.
 
-        By default, each DigitalOcean user holds one connection per provider and ``user_id``\\ ;
-        creating
-        another while one exists (including ``pending`` or ``expired``\\ ) returns 409. Use the
-        existing
+        Each DigitalOcean user can have up to 10 connections per provider and ``user_id`` in a team.
+        You can share only one connection per provider and ``user_id`` with your team.
+
+        Creating another private connection gives it a new ID. To restore access, use the existing
         connection ID with ``POST /v2/action-gateway/connections/{id}/reconnect`` for
         DigitalOcean-hosted
-        consent, ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
-        callback,
-        or ``PATCH /v2/action-gateway/connections/{id}`` to change configuration. When multiple
-        connections
-        are enabled for your account, private connections always create a new record (up to 10 per
-        provider and ``user_id``\\ ); team-shared connections remain one per provider and ``user_id``.
+        consent or ``POST /v2/action-gateway/connections/{id}/authorization/start`` for your own
+        callback.
+        To change the connection's configuration, use ``PATCH /v2/action-gateway/connections/{id}``.
 
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -3863,8 +3871,7 @@ class ConnectionsOperations:
                     "deletion_protected": False,  # Optional. Default value is False. Protect
                       this connection from deletion unless ``force=true`` is passed.
                     "name": "str",  # Optional. Optional editable label (1-128 characters after
-                      trimming). Requires multiple connections to be enabled for your account (400
-                      otherwise).
+                      trimming).
                     "network": {
                         "vpc": {
                             "destinations": [
@@ -4747,12 +4754,10 @@ class ConnectionsOperations:
                     "is_default": bool,  # Optional. Set to ``true`` with ``is_default`` as the
                       only ``update_mask`` path to make this active connection your default for its
                       provider and ``user_id``. The new default applies to every ``single`` endpoint
-                      version for that actor. Clearing the default is not supported. Requires a
-                      connection you own and multiple connections enabled for your account. Team-shared
-                      connections cannot be the default.
-                    "name": "str",  # Optional. Replacement label. Requires ``name`` in
-                      ``update_mask`` and multiple connections enabled for your account (400
-                      otherwise).
+                      version for that actor. You can only choose a private connection you own. You
+                      cannot clear the default.
+                    "name": "str",  # Optional. Replacement label. Include ``name`` in
+                      ``update_mask``.
                     "network": {
                         "vpc": {
                             "destinations": [
@@ -5116,12 +5121,10 @@ class ConnectionsOperations:
                     "is_default": bool,  # Optional. Set to ``true`` with ``is_default`` as the
                       only ``update_mask`` path to make this active connection your default for its
                       provider and ``user_id``. The new default applies to every ``single`` endpoint
-                      version for that actor. Clearing the default is not supported. Requires a
-                      connection you own and multiple connections enabled for your account. Team-shared
-                      connections cannot be the default.
-                    "name": "str",  # Optional. Replacement label. Requires ``name`` in
-                      ``update_mask`` and multiple connections enabled for your account (400
-                      otherwise).
+                      version for that actor. You can only choose a private connection you own. You
+                      cannot clear the default.
+                    "name": "str",  # Optional. Replacement label. Include ``name`` in
+                      ``update_mask``.
                     "network": {
                         "vpc": {
                             "destinations": [
@@ -5404,7 +5407,9 @@ class ConnectionsOperations:
 
         Marks the connection revoked and returns it. Stored OAuth tokens and per-user MCP API keys are
         deleted. Protected connections require ``force=true`` (returns 400 otherwise). Only the creator
-        can delete a connection; otherwise returns 404.
+        can delete a connection; otherwise returns 404. You can reconnect the first connection you
+        created for an actor and provider after deleting it. Deleting any later connection is
+        permanent.
 
         :param id: Connection ID. Required.
         :type id: str
@@ -5635,9 +5640,13 @@ class ConnectionsOperations:
 
         Reconnects an existing account using its connection ID, actor, and credential. Use the
         DigitalOcean token of the user who owns the connection. Send an empty JSON object to resume a
-        pending flow or restart an expired or revoked default connection. For DigitalOcean-hosted
-        consent, show the returned ``authorization.connect_url`` and verification code to the user.
-        An active connection with valid access needs no further authorization.
+        pending flow or restart an expired or revoked connection. If you deleted a connection, only
+        the first connection you created for that actor and provider can be reconnected.
+
+        If the provider rejects an active direct OAuth grant, send ``{"force": true}`` to require fresh
+        consent without changing the connection ID. Calls that use the connection fail until the user
+        grants access again. For DigitalOcean-hosted consent, show the returned
+        ``authorization.connect_url`` and verification code to the user.
 
         If your OAuth app hosts the callback, use
         ``POST /v2/action-gateway/connections/{id}/authorization/start`` to get the provider consent
@@ -5827,9 +5836,13 @@ class ConnectionsOperations:
 
         Reconnects an existing account using its connection ID, actor, and credential. Use the
         DigitalOcean token of the user who owns the connection. Send an empty JSON object to resume a
-        pending flow or restart an expired or revoked default connection. For DigitalOcean-hosted
-        consent, show the returned ``authorization.connect_url`` and verification code to the user.
-        An active connection with valid access needs no further authorization.
+        pending flow or restart an expired or revoked connection. If you deleted a connection, only
+        the first connection you created for that actor and provider can be reconnected.
+
+        If the provider rejects an active direct OAuth grant, send ``{"force": true}`` to require fresh
+        consent without changing the connection ID. Calls that use the connection fail until the user
+        grants access again. For DigitalOcean-hosted consent, show the returned
+        ``authorization.connect_url`` and verification code to the user.
 
         If your OAuth app hosts the callback, use
         ``POST /v2/action-gateway/connections/{id}/authorization/start`` to get the provider consent
@@ -6007,9 +6020,13 @@ class ConnectionsOperations:
 
         Reconnects an existing account using its connection ID, actor, and credential. Use the
         DigitalOcean token of the user who owns the connection. Send an empty JSON object to resume a
-        pending flow or restart an expired or revoked default connection. For DigitalOcean-hosted
-        consent, show the returned ``authorization.connect_url`` and verification code to the user.
-        An active connection with valid access needs no further authorization.
+        pending flow or restart an expired or revoked connection. If you deleted a connection, only
+        the first connection you created for that actor and provider can be reconnected.
+
+        If the provider rejects an active direct OAuth grant, send ``{"force": true}`` to require fresh
+        consent without changing the connection ID. Calls that use the connection fail until the user
+        grants access again. For DigitalOcean-hosted consent, show the returned
+        ``authorization.connect_url`` and verification code to the user.
 
         If your OAuth app hosts the callback, use
         ``POST /v2/action-gateway/connections/{id}/authorization/start`` to get the provider consent
@@ -6343,7 +6360,13 @@ class ConnectionsOperations:
         starts a new flow under the same ID. Save the returned state in the user's server-side session
         and redirect the user to ``authorization.authorization_url``.
 
-        An active connection needs no redirect. To let the user choose additional Google Drive files,
+        If you deleted a connection, you can reconnect only the first connection you created for
+        that actor and provider. Deleting a later connection is permanent.
+
+        An active connection needs no redirect. If the provider has revoked access, send
+        ``{"force": true}`` to ``POST /v2/action-gateway/connections/{id}/reconnect`` to request fresh
+        consent without changing the connection ID. To let the user choose additional Google Drive
+        files,
         send ``trigger_onepick: true``. Have the user choose files with the Google account they
         connected.
 
@@ -6536,7 +6559,13 @@ class ConnectionsOperations:
         starts a new flow under the same ID. Save the returned state in the user's server-side session
         and redirect the user to ``authorization.authorization_url``.
 
-        An active connection needs no redirect. To let the user choose additional Google Drive files,
+        If you deleted a connection, you can reconnect only the first connection you created for
+        that actor and provider. Deleting a later connection is permanent.
+
+        An active connection needs no redirect. If the provider has revoked access, send
+        ``{"force": true}`` to ``POST /v2/action-gateway/connections/{id}/reconnect`` to request fresh
+        consent without changing the connection ID. To let the user choose additional Google Drive
+        files,
         send ``trigger_onepick: true``. Have the user choose files with the Google account they
         connected.
 
@@ -6716,7 +6745,13 @@ class ConnectionsOperations:
         starts a new flow under the same ID. Save the returned state in the user's server-side session
         and redirect the user to ``authorization.authorization_url``.
 
-        An active connection needs no redirect. To let the user choose additional Google Drive files,
+        If you deleted a connection, you can reconnect only the first connection you created for
+        that actor and provider. Deleting a later connection is permanent.
+
+        An active connection needs no redirect. If the provider has revoked access, send
+        ``{"force": true}`` to ``POST /v2/action-gateway/connections/{id}/reconnect`` to request fresh
+        consent without changing the connection ID. To let the user choose additional Google Drive
+        files,
         send ``trigger_onepick: true``. Have the user choose files with the Google account they
         connected.
 
@@ -12130,8 +12165,8 @@ class EndpointsOperations:
                         "additional_connection_ids": [
                             "str"  # Optional. Extra connection IDs in your team (owned
                               by you or shared with your team) added alongside the actor's own
-                              connections. Requires ``actor_id`` and multiple connections enabled.
-                              Cannot be combined with ``selected`` mode.
+                              connections. Requires ``actor_id``. Cannot be combined with ``selected``
+                              mode.
                         ],
                         "config": {
                             "cache": {
@@ -12168,9 +12203,9 @@ class EndpointsOperations:
                           actor's default connection for the provider. ``multiple`` requires the call
                           to name a connection when the version can use several for the provider.
                           ``selected`` limits the version to ``selected_connection_ids``. Setting a
-                          mode requires ``actor_id`` and multiple connections enabled on your account.
-                          When the endpoint's current version uses ``selected``"" , the request must
-                          set this field. Known values are: "single", "multiple", and "selected".
+                          mode requires ``actor_id``. When the endpoint's current version uses
+                          ``selected``"" , the request must set this field. Known values are: "single",
+                          "multiple", and "selected".
                         "insights": {
                             "logs": bool,  # Optional. Explicit true enables customer
                               logs and false disables them. Omission preserves the existing choice
@@ -12202,7 +12237,6 @@ class EndpointsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -12284,7 +12318,7 @@ class EndpointsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -12443,7 +12477,6 @@ class EndpointsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -12624,7 +12657,7 @@ class EndpointsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -12783,7 +12816,6 @@ class EndpointsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -12925,8 +12957,8 @@ class EndpointsOperations:
                         "additional_connection_ids": [
                             "str"  # Optional. Extra connection IDs in your team (owned
                               by you or shared with your team) added alongside the actor's own
-                              connections. Requires ``actor_id`` and multiple connections enabled.
-                              Cannot be combined with ``selected`` mode.
+                              connections. Requires ``actor_id``. Cannot be combined with ``selected``
+                              mode.
                         ],
                         "config": {
                             "cache": {
@@ -12963,9 +12995,9 @@ class EndpointsOperations:
                           actor's default connection for the provider. ``multiple`` requires the call
                           to name a connection when the version can use several for the provider.
                           ``selected`` limits the version to ``selected_connection_ids``. Setting a
-                          mode requires ``actor_id`` and multiple connections enabled on your account.
-                          When the endpoint's current version uses ``selected``"" , the request must
-                          set this field. Known values are: "single", "multiple", and "selected".
+                          mode requires ``actor_id``. When the endpoint's current version uses
+                          ``selected``"" , the request must set this field. Known values are: "single",
+                          "multiple", and "selected".
                         "insights": {
                             "logs": bool,  # Optional. Explicit true enables customer
                               logs and false disables them. Omission preserves the existing choice
@@ -12997,7 +13029,6 @@ class EndpointsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -13079,7 +13110,7 @@ class EndpointsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -13238,7 +13269,6 @@ class EndpointsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -13561,8 +13591,7 @@ class EndpointsOperations:
                                               endpoint actor or ``additional_connection_ids``"" , or be
                                               listed in ``selected_connection_ids`` on a ``selected``
                                               version). ``tool`` may be ``*`` for all tools on that
-                                              connection's provider. Requires multiple connections
-                                              enabled.
+                                              connection's provider.
                                             "connectionProvider": "str",
                                               # Optional. Output only. Provider slug (or MCP
                                               ``serverRef``"" ) of ``connectionId`` when ``tool`` is
@@ -13886,8 +13915,7 @@ class EndpointsOperations:
                                               endpoint actor or ``additional_connection_ids``"" , or be
                                               listed in ``selected_connection_ids`` on a ``selected``
                                               version). ``tool`` may be ``*`` for all tools on that
-                                              connection's provider. Requires multiple connections
-                                              enabled.
+                                              connection's provider.
                                             "connectionProvider": "str",
                                               # Optional. Output only. Provider slug (or MCP
                                               ``serverRef``"" ) of ``connectionId`` when ``tool`` is
@@ -14183,7 +14211,7 @@ class EndpointsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -14509,7 +14537,7 @@ class EndpointsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -14727,7 +14755,7 @@ class EndpointsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -14952,7 +14980,7 @@ class EndpointsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -15387,8 +15415,7 @@ class EndpointVersionsOperations:
                     "additional_connection_ids": [
                         "str"  # Optional. Extra connection IDs in your team (owned by you or
                           shared with your team) added alongside the actor's own connections. Requires
-                          ``actor_id`` and multiple connections enabled. Cannot be combined with
-                          ``selected`` mode.
+                          ``actor_id``. Cannot be combined with ``selected`` mode.
                     ],
                     "config": {
                         "cache": {
@@ -15423,9 +15450,9 @@ class EndpointVersionsOperations:
                       actor's default connection for the provider. ``multiple`` requires the call to
                       name a connection when the version can use several for the provider. ``selected``
                       limits the version to ``selected_connection_ids``. Setting a mode requires
-                      ``actor_id`` and multiple connections enabled on your account. When the
-                      endpoint's current version uses ``selected``"" , the request must set this field.
-                      Known values are: "single", "multiple", and "selected".
+                      ``actor_id``. When the endpoint's current version uses ``selected``"" , the
+                      request must set this field. Known values are: "single", "multiple", and
+                      "selected".
                     "insights": {
                         "logs": bool,  # Optional. Explicit true enables customer logs and
                           false disables them. Omission preserves the existing choice without an
@@ -15456,8 +15483,7 @@ class EndpointVersionsOperations:
                                   connection (must belong to the endpoint actor or
                                   ``additional_connection_ids``"" , or be listed in
                                   ``selected_connection_ids`` on a ``selected`` version). ``tool`` may
-                                  be ``*`` for all tools on that connection's provider. Requires
-                                  multiple connections enabled.
+                                  be ``*`` for all tools on that connection's provider.
                                 "connectionProvider": "str",  # Optional. Output
                                   only. Provider slug (or MCP ``serverRef``"" ) of ``connectionId``
                                   when ``tool`` is ``*``.
@@ -15528,7 +15554,7 @@ class EndpointVersionsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -15687,7 +15713,6 @@ class EndpointVersionsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -15880,7 +15905,7 @@ class EndpointVersionsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -16039,7 +16064,6 @@ class EndpointVersionsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -16188,8 +16212,7 @@ class EndpointVersionsOperations:
                     "additional_connection_ids": [
                         "str"  # Optional. Extra connection IDs in your team (owned by you or
                           shared with your team) added alongside the actor's own connections. Requires
-                          ``actor_id`` and multiple connections enabled. Cannot be combined with
-                          ``selected`` mode.
+                          ``actor_id``. Cannot be combined with ``selected`` mode.
                     ],
                     "config": {
                         "cache": {
@@ -16224,9 +16247,9 @@ class EndpointVersionsOperations:
                       actor's default connection for the provider. ``multiple`` requires the call to
                       name a connection when the version can use several for the provider. ``selected``
                       limits the version to ``selected_connection_ids``. Setting a mode requires
-                      ``actor_id`` and multiple connections enabled on your account. When the
-                      endpoint's current version uses ``selected``"" , the request must set this field.
-                      Known values are: "single", "multiple", and "selected".
+                      ``actor_id``. When the endpoint's current version uses ``selected``"" , the
+                      request must set this field. Known values are: "single", "multiple", and
+                      "selected".
                     "insights": {
                         "logs": bool,  # Optional. Explicit true enables customer logs and
                           false disables them. Omission preserves the existing choice without an
@@ -16257,8 +16280,7 @@ class EndpointVersionsOperations:
                                   connection (must belong to the endpoint actor or
                                   ``additional_connection_ids``"" , or be listed in
                                   ``selected_connection_ids`` on a ``selected`` version). ``tool`` may
-                                  be ``*`` for all tools on that connection's provider. Requires
-                                  multiple connections enabled.
+                                  be ``*`` for all tools on that connection's provider.
                                 "connectionProvider": "str",  # Optional. Output
                                   only. Provider slug (or MCP ``serverRef``"" ) of ``connectionId``
                                   when ``tool`` is ``*``.
@@ -16329,7 +16351,7 @@ class EndpointVersionsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -16488,7 +16510,6 @@ class EndpointVersionsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -16797,7 +16818,7 @@ class EndpointVersionsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -17092,7 +17113,7 @@ class EndpointVersionsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -17251,7 +17272,6 @@ class EndpointVersionsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -17443,7 +17463,7 @@ class EndpointVersionsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -17602,7 +17622,6 @@ class EndpointVersionsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -17794,7 +17813,7 @@ class EndpointVersionsOperations:
                                           ``additional_connection_ids``"" , or be listed in
                                           ``selected_connection_ids`` on a ``selected`` version).
                                           ``tool`` may be ``*`` for all tools on that connection's
-                                          provider. Requires multiple connections enabled.
+                                          provider.
                                         "connectionProvider": "str",  #
                                           Optional. Output only. Provider slug (or MCP ``serverRef``""
                                           ) of ``connectionId`` when ``tool`` is ``*``.
@@ -17953,7 +17972,6 @@ class EndpointVersionsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -18239,7 +18257,6 @@ class EndpointVersionsOperations:
                                       ``additional_connection_ids``"" , or be listed in
                                       ``selected_connection_ids`` on a ``selected`` version). ``tool``
                                       may be ``*`` for all tools on that connection's provider.
-                                      Requires multiple connections enabled.
                                     "connectionProvider": "str",  # Optional.
                                       Output only. Provider slug (or MCP ``serverRef``"" ) of
                                       ``connectionId`` when ``tool`` is ``*``.
@@ -24350,7 +24367,8 @@ class GatewayToolsOperations:
         group, so you can see which tools serve which goal. Results include each tool's
         ``inputSchema``\\ , so you can call a tool with ``POST /tools/invoke`` without another lookup.
 
-        Results include only tools that the session can call. If the session policy requires approval
+        Search respects the session's tool selection and policy. A result does not guarantee that the
+        provider still accepts the connection's credentials. If the session policy requires approval
         for ``action_search``\\ , the response is a failed result with ``_meta.status`` set to
         ``requires_approval``.
 
@@ -24396,8 +24414,9 @@ class GatewayToolsOperations:
                               to 512 bytes and 32 search terms, with at least one letter or digit.
                               Required.
                             "connection_id": "str",  # Optional. Limits the query to
-                              tools that run on this connection, which the endpoint version must be
-                              able to use. Excludes tools that need no connection. Endpoints only.
+                              tools that require this connection's provider. The endpoint version must
+                              include the connection. Search can return results for a revoked
+                              connection. Check its ``status`` before calling a tool. Endpoints only.
                             "known_fields": "str"  # Optional. Known workflow inputs as
                               one string of comma-separated ``key:value`` pairs, such as identifiers or
                               settings. Used as context, not for keyword matching.
@@ -24467,21 +24486,43 @@ class GatewayToolsOperations:
                                                 "connection_id":
                                                   "str",  # Optional. Pass as ``connection_id`` on the
                                                   call to run it on this connection.
+                                                "credential_kind":
+                                                  "str",  # Optional. ``digitalocean_oauth``"" ,
+                                                  ``private_oauth``"" , ``team_api_key``"" , or
+                                                  ``none``. Absent on a query that sets
+                                                  ``connection_id``. Known values are:
+                                                  "digitalocean_oauth", "private_oauth",
+                                                  "team_api_key", and "none".
                                                 "default": bool,  #
                                                   Optional. True for the connection a call that names
                                                   no connection runs on. No connection is marked when
-                                                  the call must name one.
+                                                  the call must name one. Absent on a query that sets
+                                                  ``connection_id``.
                                                 "name": "str",  #
                                                   Optional. The connection's label. Names can repeat.
+                                                "provider_data": {
+                                                    "str": {}  #
+                                                      Optional. Account or workspace details the
+                                                      provider returned when the account was connected,
+                                                      such as an account email or workspace name, to
+                                                      help the agent choose between accounts. Fields
+                                                      depend on the provider. Credentials are removed.
+                                                      Absent when the provider returned none.
+                                                },
+                                                "reusable_by_team":
+                                                  bool,  # Optional. True when the connection is shared
+                                                  with your team. Absent on a query that sets
+                                                  ``connection_id``.
                                                 "status": "str"  #
-                                                  Optional. For a tool that needs a connection, the
-                                                  connections a call can run on. Present on endpoint
-                                                  versions that use ``multiple`` or ``selected`` mode
-                                                  or list ``additional_connection_ids``"" , and on a
-                                                  query that sets ``connection_id``. Empty before the
-                                                  actor connects an account. Omits connections the
-                                                  policy denies for the tool. Absent for tools that
-                                                  need no connection or when the lookup fails.
+                                                  Optional. Connections for a tool that needs an
+                                                  account. Present on endpoint versions that use
+                                                  ``multiple`` or ``selected`` mode or list
+                                                  ``additional_connection_ids``"" , and on a query that
+                                                  sets ``connection_id``. A query with
+                                                  ``connection_id`` can return a revoked connection.
+                                                  Omits connections the policy denies for the tool.
+                                                  Absent for tools that need no connection or when the
+                                                  lookup fails.
                                             }
                                         ],
                                         "description": "str",  # Optional.
@@ -24560,7 +24601,8 @@ class GatewayToolsOperations:
         group, so you can see which tools serve which goal. Results include each tool's
         ``inputSchema``\\ , so you can call a tool with ``POST /tools/invoke`` without another lookup.
 
-        Results include only tools that the session can call. If the session policy requires approval
+        Search respects the session's tool selection and policy. A result does not guarantee that the
+        provider still accepts the connection's credentials. If the session policy requires approval
         for ``action_search``\\ , the response is a failed result with ``_meta.status`` set to
         ``requires_approval``.
 
@@ -24650,21 +24692,43 @@ class GatewayToolsOperations:
                                                 "connection_id":
                                                   "str",  # Optional. Pass as ``connection_id`` on the
                                                   call to run it on this connection.
+                                                "credential_kind":
+                                                  "str",  # Optional. ``digitalocean_oauth``"" ,
+                                                  ``private_oauth``"" , ``team_api_key``"" , or
+                                                  ``none``. Absent on a query that sets
+                                                  ``connection_id``. Known values are:
+                                                  "digitalocean_oauth", "private_oauth",
+                                                  "team_api_key", and "none".
                                                 "default": bool,  #
                                                   Optional. True for the connection a call that names
                                                   no connection runs on. No connection is marked when
-                                                  the call must name one.
+                                                  the call must name one. Absent on a query that sets
+                                                  ``connection_id``.
                                                 "name": "str",  #
                                                   Optional. The connection's label. Names can repeat.
+                                                "provider_data": {
+                                                    "str": {}  #
+                                                      Optional. Account or workspace details the
+                                                      provider returned when the account was connected,
+                                                      such as an account email or workspace name, to
+                                                      help the agent choose between accounts. Fields
+                                                      depend on the provider. Credentials are removed.
+                                                      Absent when the provider returned none.
+                                                },
+                                                "reusable_by_team":
+                                                  bool,  # Optional. True when the connection is shared
+                                                  with your team. Absent on a query that sets
+                                                  ``connection_id``.
                                                 "status": "str"  #
-                                                  Optional. For a tool that needs a connection, the
-                                                  connections a call can run on. Present on endpoint
-                                                  versions that use ``multiple`` or ``selected`` mode
-                                                  or list ``additional_connection_ids``"" , and on a
-                                                  query that sets ``connection_id``. Empty before the
-                                                  actor connects an account. Omits connections the
-                                                  policy denies for the tool. Absent for tools that
-                                                  need no connection or when the lookup fails.
+                                                  Optional. Connections for a tool that needs an
+                                                  account. Present on endpoint versions that use
+                                                  ``multiple`` or ``selected`` mode or list
+                                                  ``additional_connection_ids``"" , and on a query that
+                                                  sets ``connection_id``. A query with
+                                                  ``connection_id`` can return a revoked connection.
+                                                  Omits connections the policy denies for the tool.
+                                                  Absent for tools that need no connection or when the
+                                                  lookup fails.
                                             }
                                         ],
                                         "description": "str",  # Optional.
@@ -24742,7 +24806,8 @@ class GatewayToolsOperations:
         group, so you can see which tools serve which goal. Results include each tool's
         ``inputSchema``\\ , so you can call a tool with ``POST /tools/invoke`` without another lookup.
 
-        Results include only tools that the session can call. If the session policy requires approval
+        Search respects the session's tool selection and policy. A result does not guarantee that the
+        provider still accepts the connection's credentials. If the session policy requires approval
         for ``action_search``\\ , the response is a failed result with ``_meta.status`` set to
         ``requires_approval``.
 
@@ -24785,8 +24850,9 @@ class GatewayToolsOperations:
                               to 512 bytes and 32 search terms, with at least one letter or digit.
                               Required.
                             "connection_id": "str",  # Optional. Limits the query to
-                              tools that run on this connection, which the endpoint version must be
-                              able to use. Excludes tools that need no connection. Endpoints only.
+                              tools that require this connection's provider. The endpoint version must
+                              include the connection. Search can return results for a revoked
+                              connection. Check its ``status`` before calling a tool. Endpoints only.
                             "known_fields": "str"  # Optional. Known workflow inputs as
                               one string of comma-separated ``key:value`` pairs, such as identifiers or
                               settings. Used as context, not for keyword matching.
@@ -24856,21 +24922,43 @@ class GatewayToolsOperations:
                                                 "connection_id":
                                                   "str",  # Optional. Pass as ``connection_id`` on the
                                                   call to run it on this connection.
+                                                "credential_kind":
+                                                  "str",  # Optional. ``digitalocean_oauth``"" ,
+                                                  ``private_oauth``"" , ``team_api_key``"" , or
+                                                  ``none``. Absent on a query that sets
+                                                  ``connection_id``. Known values are:
+                                                  "digitalocean_oauth", "private_oauth",
+                                                  "team_api_key", and "none".
                                                 "default": bool,  #
                                                   Optional. True for the connection a call that names
                                                   no connection runs on. No connection is marked when
-                                                  the call must name one.
+                                                  the call must name one. Absent on a query that sets
+                                                  ``connection_id``.
                                                 "name": "str",  #
                                                   Optional. The connection's label. Names can repeat.
+                                                "provider_data": {
+                                                    "str": {}  #
+                                                      Optional. Account or workspace details the
+                                                      provider returned when the account was connected,
+                                                      such as an account email or workspace name, to
+                                                      help the agent choose between accounts. Fields
+                                                      depend on the provider. Credentials are removed.
+                                                      Absent when the provider returned none.
+                                                },
+                                                "reusable_by_team":
+                                                  bool,  # Optional. True when the connection is shared
+                                                  with your team. Absent on a query that sets
+                                                  ``connection_id``.
                                                 "status": "str"  #
-                                                  Optional. For a tool that needs a connection, the
-                                                  connections a call can run on. Present on endpoint
-                                                  versions that use ``multiple`` or ``selected`` mode
-                                                  or list ``additional_connection_ids``"" , and on a
-                                                  query that sets ``connection_id``. Empty before the
-                                                  actor connects an account. Omits connections the
-                                                  policy denies for the tool. Absent for tools that
-                                                  need no connection or when the lookup fails.
+                                                  Optional. Connections for a tool that needs an
+                                                  account. Present on endpoint versions that use
+                                                  ``multiple`` or ``selected`` mode or list
+                                                  ``additional_connection_ids``"" , and on a query that
+                                                  sets ``connection_id``. A query with
+                                                  ``connection_id`` can return a revoked connection.
+                                                  Omits connections the policy denies for the tool.
+                                                  Absent for tools that need no connection or when the
+                                                  lookup fails.
                                             }
                                         ],
                                         "description": "str",  # Optional.
@@ -27631,6 +27719,262 @@ class AccountOperations:
             deserialized = response.json()
         else:
             deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def list_resource_limits(
+        self,
+        *,
+        resources: Optional[List[str]] = None,
+        per_page: int = 20,
+        page: int = 1,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Team Resource Limits.
+
+        To retrieve the effective resource limits for the authenticated team, send a
+        GET request to ``/v2/account/resource_limits``.
+
+        The team is determined from the authenticated API token, and the caller must
+        be a member of that team. By default, the response contains all publicly
+        exposed resource limits. Use the ``resources`` query parameter to filter the
+        response to specific limits.
+
+        Exposed Limits
+        ^^^^^^^^^^^^^^
+
+        .. list-table::
+           :header-rows: 1
+
+           * - Cloud Title
+             - Product
+             - Resource
+             - Unit
+           * - Droplet
+             - ``droplet``
+             - ``droplet_count``
+             - ``count``
+           * - Droplet GPU
+             - ``droplet``
+             - ``droplet_gpu_count``
+             - ``count``
+           * - Volume - Count
+             - ``volume``
+             - ``volume_count``
+             - ``count``
+           * - Volume - Global Capacity
+             - ``volume``
+             - ``volume_global_capacity_bytes``
+             - ``bytes``
+           * - Load Balancer
+             - ``lbaas``
+             - ``lbaas_global_count``
+             - ``count``
+           * - Regional Load Balancer
+             - ``lbaas``
+             - ``lbaas_regional_count``
+             - ``count``
+           * - Domain
+             - ``domain``
+             - ``domain_count``
+             - ``count``
+           * - Reserved IP
+             - ``floating_ip``
+             - ``floating_ip_count``
+             - ``count``
+           * - Reserved IPv6
+             - ``floating_ip``
+             - ``floating_ip_reserved_ipv6_count``
+             - ``count``
+           * - GenAI Agent
+             - ``gen_ai``
+             - ``gen_ai_agent_count``
+             - ``count``
+           * - GenAI Guardrail
+             - ``gen_ai``
+             - ``gen_ai_guardrail_count``
+             - ``count``
+           * - GenAI Knowledge Base
+             - ``gen_ai``
+             - ``gen_ai_knowledge_base_count``
+             - ``count``
+           * - Dedicated Inference Endpoint
+             - ``dedicated_inference``
+             - ``dedicated_inference_endpoint_count``
+             - ``count``
+           * - DBaaS Cluster
+             - ``dbaas``
+             - ``dbaas_cluster_count``
+             - ``count``
+           * - Insights Dashboard
+             - ``insights``
+             - ``insights_dashboard_count``
+             - ``count``
+           * - Insights Alert Rule
+             - ``insights``
+             - ``insights_alert_rule_count``
+             - ``count``.
+
+        :keyword resources: Restricts the response to the limits whose ``resource`` matches one of the
+         given values. Repeat the parameter to request limits for multiple resources, for example
+         ``?resources=droplet_count&resources=droplet_gpu_count``. If omitted, all exposed limits are
+         returned. An unknown resource value returns a ``422`` ``unprocessable_entity`` error. The
+         exposed resources are listed in the operation description. Default value is None.
+        :paramtype resources: list[str]
+        :keyword per_page: Number of items returned per page. Default value is 20.
+        :paramtype per_page: int
+        :keyword page: Which 'page' of paginated results to return. Default value is 1.
+        :paramtype page: int
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "meta": {
+                        "total": 0  # Optional. Number of objects returned by the request.
+                    },
+                    "links": {
+                        "pages": {}
+                    },
+                    "resource_limits": [
+                        {
+                            "limit": 0,  # The team's limit for the resource. Required.
+                            "product": "str",  # The product the limit belongs to, for
+                              example ``droplet`` or ``volume``. Required.
+                            "resource": "str",  # The limit's identifier, for example
+                              ``droplet_count`` or ``volume_global_capacity_bytes``. Required.
+                            "unit": "str"  # The unit of ``limit``. Either ``count`` or
+                              ``bytes``. Required.
+                        }
+                    ]
+                }
+                # response body for status code(s): 400, 403, 422
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_account_list_resource_limits_request(
+            resources=resources,
+            per_page=per_page,
+            page=page,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 422]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 422:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
 
         if cls:
             return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
@@ -58957,6 +59301,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -59254,6 +59605,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -59760,6 +60118,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -60529,6 +60894,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
                                             },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
+                                            },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
                                               that this component should be scaled to. Default: 1. Must
@@ -60839,6 +61211,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -61374,6 +61753,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -62241,6 +62627,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
                                             },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
+                                            },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
                                               that this component should be scaled to. Default: 1. Must
@@ -62551,6 +62944,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -63086,6 +63486,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -63891,6 +64298,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
                                             },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
+                                            },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
                                               that this component should be scaled to. Default: 1. Must
@@ -64201,6 +64615,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -64736,6 +65157,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -65532,6 +65960,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
                                             },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
+                                            },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
                                               that this component should be scaled to. Default: 1. Must
@@ -65842,6 +66277,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -66377,6 +66819,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -67104,6 +67553,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -67367,6 +67822,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -67823,6 +68284,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -68416,6 +68883,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -68695,6 +69168,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -69172,6 +69651,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -69902,6 +70387,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -70199,6 +70691,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -70705,6 +71204,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -71530,6 +72036,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -71827,6 +72340,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -72333,6 +72853,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -73097,6 +73624,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -73394,6 +73928,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -73900,6 +74441,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -74656,6 +75204,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -74953,6 +75508,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -75459,6 +76021,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -76136,6 +76705,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -76415,6 +76990,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -76892,6 +77473,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -77622,6 +78209,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -77919,6 +78513,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -78425,6 +79026,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -79250,6 +79858,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -79547,6 +80162,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -80053,6 +80675,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -80817,6 +81446,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -81114,6 +81750,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -81620,6 +82263,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -82376,6 +83026,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -82673,6 +83330,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -83179,6 +83843,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -83828,6 +84499,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -84091,6 +84768,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -84547,6 +85230,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -85140,6 +85829,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -85419,6 +86114,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -85896,6 +86597,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -86626,6 +87333,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -86923,6 +87637,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -87429,6 +88150,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -88254,6 +88982,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -88551,6 +89286,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -89057,6 +89799,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -89821,6 +90570,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -90118,6 +90874,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -90624,6 +91387,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -91380,6 +92150,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -91677,6 +92454,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -92183,6 +92967,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -93042,6 +93833,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -93321,6 +94118,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -93798,6 +94601,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -94528,6 +95337,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -94825,6 +95641,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -95331,6 +96154,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -96156,6 +96986,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -96453,6 +97290,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -96959,6 +97803,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -97723,6 +98574,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -98020,6 +98878,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -98526,6 +99391,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -99282,6 +100154,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -99579,6 +100458,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -100085,6 +100971,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -100835,6 +101728,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -101098,6 +101997,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -101554,6 +102459,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -102148,6 +103059,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -102427,6 +103344,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -102904,6 +103827,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -103634,6 +104563,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -103931,6 +104867,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -104437,6 +105380,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -105262,6 +106212,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -105559,6 +106516,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -106065,6 +107029,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -106829,6 +107800,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -107126,6 +108104,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -107632,6 +108617,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -108388,6 +109380,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -108685,6 +109684,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -109191,6 +110197,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -109886,6 +110899,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -110165,6 +111184,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -110642,6 +111667,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -111372,6 +112403,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -111669,6 +112707,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -112175,6 +113220,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -113000,6 +114052,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -113297,6 +114356,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -113803,6 +114869,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -114567,6 +115640,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -114864,6 +115944,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -115370,6 +116457,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -116126,6 +117220,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -116423,6 +117524,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -116929,6 +118037,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -117593,6 +118708,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -117856,6 +118977,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -118312,6 +119439,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -118906,6 +120039,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -119185,6 +120324,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -119662,6 +120807,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -120392,6 +121543,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -120689,6 +121847,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -121195,6 +122360,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -122020,6 +123192,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -122317,6 +123496,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -122823,6 +124009,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -123587,6 +124780,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -123884,6 +125084,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -124390,6 +125597,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -125146,6 +126360,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -125443,6 +126664,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -125949,6 +127177,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -126844,6 +128079,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -127123,6 +128364,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -127600,6 +128847,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -128357,6 +129610,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -128636,6 +129895,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -129113,6 +130378,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -129870,6 +131141,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -130149,6 +131426,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -130626,6 +131909,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -131933,6 +133222,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -132230,6 +133526,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -132736,6 +134039,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -133590,6 +134900,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -133869,6 +135185,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -134346,6 +135668,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -135104,6 +136432,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -135383,6 +136717,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -135860,6 +137200,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -136616,6 +137962,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -136895,6 +138247,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -137372,6 +138730,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -138212,6 +139576,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -138491,6 +139861,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -138968,6 +140344,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -139795,6 +141177,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -140074,6 +141462,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -140551,6 +141945,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -142708,6 +144108,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
                                             },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
+                                            },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
                                               that this component should be scaled to. Default: 1. Must
@@ -143018,6 +144425,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -143553,6 +144967,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                                   tag. Defaults to ``latest`` if not provided and no
                                                   digest is provided. Cannot be specified if digest is
                                                   provided.
+                                            },
+                                            "insights": {
+                                                "logs": {
+                                                    "enabled":
+                                                      bool  # Optional. Whether these logs are
+                                                      collected for the component.
+                                                }
                                             },
                                             "instance_count": 1,  #
                                               Optional. Default value is 1. The amount of instances
@@ -144459,6 +145880,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -144756,6 +146184,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -145262,6 +146697,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -146157,6 +147599,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
                                         },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
+                                        },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
                                           component should be scaled to. Default: 1. Must not be set if
@@ -146454,6 +147903,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -146960,6 +148416,13 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                               Default value is "latest". The repository tag. Defaults
                                               to ``latest`` if not provided and no digest is provided.
                                               Cannot be specified if digest is provided.
+                                        },
+                                        "insights": {
+                                            "logs": {
+                                                "enabled": bool  #
+                                                  Optional. Whether these logs are collected for the
+                                                  component.
+                                            }
                                         },
                                         "instance_count": 1,  # Optional.
                                           Default value is 1. The amount of instances that this
@@ -148170,6 +149633,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -148433,6 +149902,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -148889,6 +150364,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -149472,6 +150953,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -149735,6 +151222,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -150191,6 +151684,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -150796,6 +152295,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -151059,6 +152564,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -151515,6 +153026,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -152103,6 +153620,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -152366,6 +153889,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -152822,6 +154351,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -153405,6 +154940,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
                                 },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
+                                },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
                                   Default: 1. Must not be set if autoscaling is used.
@@ -153668,6 +155209,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -154124,6 +155671,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                       "latest". The repository tag. Defaults to ``latest`` if not
                                       provided and no digest is provided. Cannot be specified if digest
                                       is provided.
+                                },
+                                "insights": {
+                                    "logs": {
+                                        "enabled": bool  # Optional. Whether
+                                          these logs are collected for the component.
+                                    }
                                 },
                                 "instance_count": 1,  # Optional. Default value is 1.
                                   The amount of instances that this component should be scaled to.
@@ -155541,6 +157094,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -155820,6 +157379,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -156297,6 +157862,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -157063,6 +158634,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -157342,6 +158919,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -157819,6 +159402,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -158588,6 +160177,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -158867,6 +160462,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -159344,6 +160945,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -160708,6 +162315,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
                                     },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
+                                    },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
                                       scaled to. Default: 1. Must not be set if autoscaling is used.
@@ -160987,6 +162600,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -161464,6 +163083,12 @@ class AppsOperations:  # pylint: disable=too-many-public-methods
                                           value is "latest". The repository tag. Defaults to ``latest``
                                           if not provided and no digest is provided. Cannot be
                                           specified if digest is provided.
+                                    },
+                                    "insights": {
+                                        "logs": {
+                                            "enabled": bool  # Optional.
+                                              Whether these logs are collected for the component.
+                                        }
                                     },
                                     "instance_count": 1,  # Optional. Default
                                       value is 1. The amount of instances that this component should be
@@ -164120,298 +165745,6 @@ class BalanceOperations:
         return cast(JSON, deserialized)  # type: ignore
 
 
-class PrepaymentConfigOperations:
-    """
-    .. warning::
-        **DO NOT** instantiate this class directly.
-
-        Instead, you should access the following operations through
-        :class:`~pydo.aio.GeneratedClient`'s
-        :attr:`prepayment_config` attribute.
-    """
-
-    def __init__(self, *args, **kwargs) -> None:
-        input_args = list(args)
-        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
-        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
-        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
-        self._deserialize = (
-            input_args.pop(0) if input_args else kwargs.pop("deserializer")
-        )
-
-    @distributed_trace_async
-    async def get(self, **kwargs: Any) -> JSON:
-        # pylint: disable=line-too-long
-        """Get Customer Prepayment Configuration.
-
-        To retrieve the prepayment configuration and current prepayment status for a customer's
-        account, send a GET request to ``/v2/customers/my/prepayment_config``.
-
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 200
-                response == {
-                    "config": {
-                        "created_at": "2020-02-20 00:00:00",  # Optional. Time at which the
-                          prepayment configuration was created.
-                        "is_auto_prepay_enabled": bool,  # Optional. Whether automatic
-                          prepayment top-up is enabled.
-                        "prepay_amount": "str",  # Optional. Amount to charge when auto
-                          top-up triggers. Decimal dollars, e.g. ``"50.00"``.
-                        "prepay_threshold": "str",  # Optional. Balance threshold that
-                          triggers auto top-up. Decimal dollars, e.g. ``"10.00"``.
-                        "spend_limit": "str",  # Optional. Maximum spend allowed before the
-                          prepayment gate blocks usage. Decimal dollars, e.g. ``"100.00"``.
-                        "updated_at": "2020-02-20 00:00:00"  # Optional. Time at which the
-                          prepayment configuration was last updated.
-                    },
-                    "status": {
-                        "balance": "str",  # Optional. Current prepayment balance. Decimal
-                          dollars, e.g. ``"25.00"``.
-                        "blocked": bool,  # Optional. Whether the prepayment gate is
-                          currently blocking usage.
-                        "eligible": bool,  # Optional. Whether the account is eligible for
-                          the prepayment gate experience.
-                        "is_auto_prepay_enabled": bool,  # Optional. Whether automatic
-                          prepayment top-up is enabled.
-                        "month_to_date_balance": "str"  # Optional. Current account balance
-                          including month-to-date usage. Decimal dollars, e.g. ``"75.00"``.
-                    }
-                }
-                # response body for status code(s): 404
-                response == {
-                    "id": "str",  # A short identifier corresponding to the HTTP status code
-                      returned. For  example, the ID for a response returning a 404 status code would
-                      be "not_found.". Required.
-                    "message": "str",  # A message providing additional information about the
-                      error, including  details to help resolve it when possible. Required.
-                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
-                      request ID that should be  provided when reporting bugs or opening support
-                      tickets to help  identify the issue.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_prepayment_config_get_request(
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-
-class PrepaymentStatusOperations:
-    """
-    .. warning::
-        **DO NOT** instantiate this class directly.
-
-        Instead, you should access the following operations through
-        :class:`~pydo.aio.GeneratedClient`'s
-        :attr:`prepayment_status` attribute.
-    """
-
-    def __init__(self, *args, **kwargs) -> None:
-        input_args = list(args)
-        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
-        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
-        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
-        self._deserialize = (
-            input_args.pop(0) if input_args else kwargs.pop("deserializer")
-        )
-
-    @distributed_trace_async
-    async def get(self, **kwargs: Any) -> JSON:
-        # pylint: disable=line-too-long
-        """Get Customer Prepayment Status.
-
-        To retrieve the prepayment gate status and balances for a customer's account, send a GET
-        request to ``/v2/customers/my/prepayment_status``.
-
-        :return: JSON object
-        :rtype: JSON
-        :raises ~azure.core.exceptions.HttpResponseError:
-
-        Example:
-            .. code-block:: python
-
-                # response body for status code(s): 200
-                response == {
-                    "status": {
-                        "balance": "str",  # Optional. Current prepayment balance. Decimal
-                          dollars, e.g. ``"25.00"``.
-                        "blocked": bool,  # Optional. Whether the prepayment gate is
-                          currently blocking usage.
-                        "eligible": bool,  # Optional. Whether the account is eligible for
-                          the prepayment gate experience.
-                        "is_auto_prepay_enabled": bool,  # Optional. Whether automatic
-                          prepayment top-up is enabled.
-                        "month_to_date_balance": "str"  # Optional. Current account balance
-                          including month-to-date usage. Decimal dollars, e.g. ``"75.00"``.
-                    }
-                }
-                # response body for status code(s): 404
-                response == {
-                    "id": "str",  # A short identifier corresponding to the HTTP status code
-                      returned. For  example, the ID for a response returning a 404 status code would
-                      be "not_found.". Required.
-                    "message": "str",  # A message providing additional information about the
-                      error, including  details to help resolve it when possible. Required.
-                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
-                      request ID that should be  provided when reporting bugs or opening support
-                      tickets to help  identify the issue.
-                }
-        """
-        error_map: MutableMapping[int, Type[HttpResponseError]] = {
-            404: ResourceNotFoundError,
-            409: ResourceExistsError,
-            304: ResourceNotModifiedError,
-            401: cast(
-                Type[HttpResponseError],
-                lambda response: ClientAuthenticationError(response=response),
-            ),
-            429: HttpResponseError,
-            500: HttpResponseError,
-        }
-        error_map.update(kwargs.pop("error_map", {}) or {})
-
-        _headers = kwargs.pop("headers", {}) or {}
-        _params = kwargs.pop("params", {}) or {}
-
-        cls: ClsType[JSON] = kwargs.pop("cls", None)
-
-        _request = build_prepayment_status_get_request(
-            headers=_headers,
-            params=_params,
-        )
-        _request.url = self._client.format_url(_request.url)
-
-        _stream = False
-        pipeline_response: PipelineResponse = (
-            await self._client._pipeline.run(  # pylint: disable=protected-access
-                _request, stream=_stream, **kwargs
-            )
-        )
-
-        response = pipeline_response.http_response
-
-        if response.status_code not in [200, 404]:
-            if _stream:
-                await response.read()  # Load the body in memory and close the socket
-            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
-            raise HttpResponseError(response=response)
-
-        response_headers = {}
-        if response.status_code == 200:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if response.status_code == 404:
-            response_headers["ratelimit-limit"] = self._deserialize(
-                "int", response.headers.get("ratelimit-limit")
-            )
-            response_headers["ratelimit-remaining"] = self._deserialize(
-                "int", response.headers.get("ratelimit-remaining")
-            )
-            response_headers["ratelimit-reset"] = self._deserialize(
-                "int", response.headers.get("ratelimit-reset")
-            )
-
-            if response.content:
-                deserialized = response.json()
-            else:
-                deserialized = None
-
-        if cls:
-            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
-
-        return cast(JSON, deserialized)  # type: ignore
-
-
 class BillingHistoryOperations:
     """
     .. warning::
@@ -165225,6 +166558,218 @@ class InvoicesOperations:
 
         return cast(JSON, deserialized)  # type: ignore
 
+    @distributed_trace_async
+    async def get_preview(self, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Month-to-Date Invoice Preview.
+
+        To see what this month's invoice looks like so far, send a GET request to
+        ``/v2/billing/my/invoices/preview``. The preview is generated on demand from month-to-date
+        usage, so amounts change until the month closes. This endpoint is limited to 10 requests per
+        hour per account.
+        This is different from ``/v2/customers/my/invoices/preview``\\ , which returns the invoice
+        items from the daily preview, as of the last nightly run. This endpoint generates a fresh
+        preview with the invoice's totals, product charges, credits, discounts, and taxes.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "amount": "str",  # Optional. Total amount due so far this month, in USD.
+                    "billing_period": "str",  # Optional. The billing period, in ``YYYY-MM``
+                      format.
+                    "credits": {
+                        "amount": "str",  # Optional. Total amount charged.
+                        "items": [
+                            {
+                                "amount": "str",  # Optional. Amount of the charge.
+                                "count": "str",  # Optional. Number of times the
+                                  charge was applied.
+                                "name": "str"  # Optional. Description of the charge.
+                            }
+                        ],
+                        "name": "str"  # Optional. Description of usage charges.
+                    },
+                    "credits_and_adjustments": {
+                        "amount": "str",  # Optional. Total amount charged.
+                        "items": [
+                            {
+                                "amount": "str",  # Optional. Amount of the charge.
+                                "count": "str",  # Optional. Number of times the
+                                  charge was applied.
+                                "name": "str"  # Optional. Description of the charge.
+                            }
+                        ],
+                        "name": "str"  # Optional. Description of usage charges.
+                    },
+                    "discounts": {
+                        "amount": "str",  # Optional. Total amount charged.
+                        "items": [
+                            {
+                                "amount": "str",  # Optional. Amount of the charge.
+                                "count": "str",  # Optional. Number of times the
+                                  charge was applied.
+                                "name": "str"  # Optional. Description of the charge.
+                            }
+                        ],
+                        "name": "str"  # Optional. Description of usage charges.
+                    },
+                    "due_date": "str",  # Optional. Date the invoice is due, in ``YYYY-MM-DD``
+                      format.
+                    "invoice_generated_at": "2020-02-20 00:00:00",  # Optional. When the preview
+                      was generated.
+                    "invoice_uuid": "str",  # Optional. UUID of the month-to-date invoice
+                      preview.
+                    "issue_date": "str",  # Optional. Date the preview was generated, in
+                      ``YYYY-MM-DD`` format.
+                    "overages": {
+                        "amount": "str",  # Optional. Total amount charged.
+                        "items": [
+                            {
+                                "amount": "str",  # Optional. Amount of the charge.
+                                "count": "str",  # Optional. Number of times the
+                                  charge was applied.
+                                "name": "str"  # Optional. Description of the charge.
+                            }
+                        ],
+                        "name": "str"  # Optional. Description of usage charges.
+                    },
+                    "product_charges": {
+                        "amount": "str",  # Optional. Total amount charged.
+                        "items": [
+                            {
+                                "amount": "str",  # Optional. Amount of the charge.
+                                "count": "str",  # Optional. Number of times the
+                                  charge was applied.
+                                "name": "str"  # Optional. Description of the charge.
+                            }
+                        ],
+                        "name": "str"  # Optional. Description of usage charges.
+                    },
+                    "taxes": {
+                        "amount": "str",  # Optional. Total amount charged.
+                        "items": [
+                            {
+                                "amount": "str",  # Optional. Amount of the charge.
+                                "count": "str",  # Optional. Number of times the
+                                  charge was applied.
+                                "name": "str"  # Optional. Description of the charge.
+                            }
+                        ],
+                        "name": "str"  # Optional. Description of usage charges.
+                    },
+                    "usage_total": "str",  # Optional. Usage charges so far this month before
+                      credits, discounts, and taxes, in USD.
+                    "user_billing_address": {
+                        "address_line1": "str",  # Optional. Street address line 1.
+                        "address_line2": "str",  # Optional. Street address line 2.
+                        "city": "str",  # Optional. City.
+                        "country_iso2_code": "str",  # Optional. Country (ISO2) code.
+                        "created_at": "str",  # Optional. Timestamp billing address was
+                          created.
+                        "postal_code": "str",  # Optional. Postal code.
+                        "region": "str",  # Optional. Region.
+                        "updated_at": "str"  # Optional. Timestamp billing address was
+                          updated.
+                    },
+                    "user_company": "str",  # Optional. Company name on the invoice.
+                    "user_email": "str",  # Optional. Email address on the invoice.
+                    "user_name": "str"  # Optional. Name on the invoice.
+                }
+                # response body for status code(s): 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_invoices_get_preview_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
 
 class BillingInsightsOperations:
     """
@@ -165248,7 +166793,6 @@ class BillingInsightsOperations:
     @distributed_trace_async
     async def list(
         self,
-        account_urn: str,
         start_date: datetime.date,
         end_date: datetime.date,
         *,
@@ -165265,9 +166809,6 @@ class BillingInsightsOperations:
         totaled for a given month as nightly invoice item estimates do not necessarily encompass all
         invoicing factors for the entire month.
 
-        :param account_urn: URN of the customer account, can be a team (do:team:uuid) or an
-         organization (do:teamgroup:uuid). Required.
-        :type account_urn: str
         :param start_date: Start date for billing insights in YYYY-MM-DD format. Required.
         :type start_date: ~datetime.date
         :param end_date: End date for billing insights in YYYY-MM-DD format. Must be within 31 days of
@@ -165341,7 +166882,6 @@ class BillingInsightsOperations:
         cls: ClsType[JSON] = kwargs.pop("cls", None)
 
         _request = build_billing_insights_list_request(
-            account_urn=account_urn,
             start_date=start_date,
             end_date=end_date,
             per_page=per_page,
@@ -165368,6 +166908,2955 @@ class BillingInsightsOperations:
 
         response_headers = {}
         if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class WalletsOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`wallets` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(self, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """List Wallets.
+
+        To list the account's prepaid balance, trial credit, and product wallets, send a GET request to
+        ``/v2/billing/my/wallets``. Each wallet includes its balance, supported deposit amounts, any
+        products blocked because the wallet ran out of credit, and its automatic reload settings.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "account_prepaid_balance": "str",  # Optional. Account-level prepaid balance
+                      left after month-to-date usage, in USD.
+                    "trial_credit": {
+                        "balance": "str",  # Optional. Spendable trial and promotional
+                          credit, in USD.
+                        "expires_at": "2020-02-20 00:00:00"  # Optional. When the earliest
+                          active trial or promotional credit expires. Omitted when there is no active
+                          credit.
+                    },
+                    "wallets": [
+                        {
+                            "auto_reload": {
+                                "amount": "str",  # Optional. Amount deposited when
+                                  automatic reload triggers, in decimal USD. Matches one of the
+                                  wallet's ``supported_deposit_amounts`` returned by ``GET
+                                  /v2/billing/my/wallets``.
+                                "enabled": bool,  # Optional. Whether automatic
+                                  reload is turned on.
+                                "threshold": "str"  # Optional. Wallet balance, in
+                                  USD, at or below which automatic reload triggers.
+                            },
+                            "balance": "str",  # Optional. Spendable balance in the
+                              wallet, in USD.
+                            "blocked_products": [
+                                "str"  # Optional. Products currently blocked because
+                                  the wallet ran out of credit. Empty or omitted when nothing is
+                                  blocked.
+                            ],
+                            "supported_deposit_amounts": [
+                                "str"  # Optional. Active deposit and automatic
+                                  reload pack amounts supported for this wallet, in decimal USD.
+                            ],
+                            "type": "str"  # Optional. The wallet type.
+                              "agents_and_inference"
+                        }
+                    ]
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_wallets_list_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        response_headers["ratelimit-limit"] = self._deserialize(
+            "int", response.headers.get("ratelimit-limit")
+        )
+        response_headers["ratelimit-remaining"] = self._deserialize(
+            "int", response.headers.get("ratelimit-remaining")
+        )
+        response_headers["ratelimit-reset"] = self._deserialize(
+            "int", response.headers.get("ratelimit-reset")
+        )
+
+        if response.content:
+            deserialized = response.json()
+        else:
+            deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class WalletAutoReloadOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`wallet_auto_reload` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @overload
+    async def patch(
+        self,
+        wallet_type: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update Wallet Automatic Reload Settings.
+
+        To change a wallet's automatic reload settings, send a PATCH request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/auto_reload``. Only the fields you send are changed.
+        ``amount`` must match one of the wallet's ``supported_deposit_amounts`` returned by ``GET
+        /v2/billing/my/wallets``\\ , and turning automatic reload on requires a chargeable payment
+        method on the account.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :param body: Send at least one field. Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "amount": "str",  # Optional. Amount to deposit when automatic reload
+                      triggers, in decimal USD. Must match one of the wallet's
+                      ``supported_deposit_amounts`` returned by ``GET /v2/billing/my/wallets``.
+                    "enabled": bool,  # Optional. Turns automatic reload on or off.
+                    "threshold": "str"  # Optional. Wallet balance, in USD, at or below which
+                      automatic reload triggers. Must be ``0.00`` or more.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "auto_reload": {
+                        "amount": "str",  # Optional. Amount deposited when automatic reload
+                          triggers, in decimal USD. Matches one of the wallet's
+                          ``supported_deposit_amounts`` returned by ``GET /v2/billing/my/wallets``.
+                        "enabled": bool,  # Optional. Whether automatic reload is turned on.
+                        "threshold": "str"  # Optional. Wallet balance, in USD, at or below
+                          which automatic reload triggers.
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def patch(
+        self,
+        wallet_type: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update Wallet Automatic Reload Settings.
+
+        To change a wallet's automatic reload settings, send a PATCH request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/auto_reload``. Only the fields you send are changed.
+        ``amount`` must match one of the wallet's ``supported_deposit_amounts`` returned by ``GET
+        /v2/billing/my/wallets``\\ , and turning automatic reload on requires a chargeable payment
+        method on the account.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :param body: Send at least one field. Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "auto_reload": {
+                        "amount": "str",  # Optional. Amount deposited when automatic reload
+                          triggers, in decimal USD. Matches one of the wallet's
+                          ``supported_deposit_amounts`` returned by ``GET /v2/billing/my/wallets``.
+                        "enabled": bool,  # Optional. Whether automatic reload is turned on.
+                        "threshold": "str"  # Optional. Wallet balance, in USD, at or below
+                          which automatic reload triggers.
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def patch(
+        self, wallet_type: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update Wallet Automatic Reload Settings.
+
+        To change a wallet's automatic reload settings, send a PATCH request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/auto_reload``. Only the fields you send are changed.
+        ``amount`` must match one of the wallet's ``supported_deposit_amounts`` returned by ``GET
+        /v2/billing/my/wallets``\\ , and turning automatic reload on requires a chargeable payment
+        method on the account.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :param body: Send at least one field. Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "amount": "str",  # Optional. Amount to deposit when automatic reload
+                      triggers, in decimal USD. Must match one of the wallet's
+                      ``supported_deposit_amounts`` returned by ``GET /v2/billing/my/wallets``.
+                    "enabled": bool,  # Optional. Turns automatic reload on or off.
+                    "threshold": "str"  # Optional. Wallet balance, in USD, at or below which
+                      automatic reload triggers. Must be ``0.00`` or more.
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "auto_reload": {
+                        "amount": "str",  # Optional. Amount deposited when automatic reload
+                          triggers, in decimal USD. Matches one of the wallet's
+                          ``supported_deposit_amounts`` returned by ``GET /v2/billing/my/wallets``.
+                        "enabled": bool,  # Optional. Whether automatic reload is turned on.
+                        "threshold": "str"  # Optional. Wallet balance, in USD, at or below
+                          which automatic reload triggers.
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_wallet_auto_reload_patch_request(
+            wallet_type=wallet_type,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class WalletDepositsOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`wallet_deposits` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(
+        self, wallet_type: str, *, per_page: int = 20, page: int = 1, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Wallet Deposits.
+
+        To list a wallet's deposits, including automatic reloads, send a GET request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/deposits``. Deposits are returned newest first, 25 per
+        page by default.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :keyword per_page: Number of items returned per page. Default value is 20.
+        :paramtype per_page: int
+        :keyword page: Which 'page' of paginated results to return. Default value is 1.
+        :paramtype page: int
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "meta": {
+                        "total": 0  # Optional. Number of objects returned by the request.
+                    },
+                    "deposits": [
+                        {
+                            "amount": "str",  # Optional. Amount added to the wallet, in
+                              USD.
+                            "completed_at": "2020-02-20 00:00:00",  # Optional. When the
+                              deposit completed. Omitted until it completes.
+                            "created_at": "2020-02-20 00:00:00",  # Optional. When the
+                              deposit was created.
+                            "id": "str",  # Optional. The ID of the deposit.
+                            "source": "str",  # Optional. Whether the deposit was made
+                              manually or by automatic reload. Known values are: "manual" and
+                              "auto_reload".
+                            "status": "str",  # Optional. The deposit status.
+                              ``settling`` means the payment, such as a bank transfer, hasn't cleared
+                              yet. Known values are: "completed", "settling", and "failed".
+                            "tax_amount": "str",  # Optional. Tax charged with the
+                              deposit, in USD. ``0.00`` when the deposit is taxed on the monthly
+                              invoice instead.
+                            "total_amount": "str"  # Optional. Total charged to the
+                              payment method, in USD.
+                        }
+                    ],
+                    "links": {
+                        "pages": {}
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_wallet_deposits_list_request(
+            wallet_type=wallet_type,
+            per_page=per_page,
+            page=page,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create(
+        self,
+        wallet_type: str,
+        body: JSON,
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Deposit Into a Wallet.
+
+        To buy credit for a wallet, send a POST request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/deposits`` with the ``amount`` (valid
+        amounts are listed in ``supported_deposit_amounts`` from
+        ``GET /v2/billing/my/wallets``\\ ). The account's default payment method is
+        charged right away. The request fails if the account has an outstanding
+        balance or the payment is declined.
+
+        Send an ``Idempotency-Key`` header to make retries safe. Retrying with the
+        same key returns the original deposit instead of charging again. Without
+        ``Idempotency-Key``\\ , retrying a request charges the payment method again as a
+        new purchase.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :param body: Required.
+        :type body: JSON
+        :keyword idempotency_key: Optional key that makes retries safe. Retrying with the same key
+         returns the original deposit instead of charging again, and reusing a key with a different
+         ``amount`` returns ``400``. Up to 176 bytes. Without this header, retrying a request charges
+         the payment method again as a new purchase. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "amount": "str"  # Amount to add to the wallet, in decimal USD. Must match
+                      one of the wallet's ``supported_deposit_amounts`` returned by ``GET
+                      /v2/billing/my/wallets``. Required.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "deposit": {
+                        "amount": "str",  # Optional. Amount added to the wallet, in USD.
+                        "completed_at": "2020-02-20 00:00:00",  # Optional. When the deposit
+                          completed. Omitted until it completes.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the deposit
+                          was created.
+                        "id": "str",  # Optional. The ID of the deposit.
+                        "source": "str",  # Optional. Whether the deposit was made manually
+                          or by automatic reload. Known values are: "manual" and "auto_reload".
+                        "status": "str",  # Optional. The deposit status. ``settling`` means
+                          the payment, such as a bank transfer, hasn't cleared yet. Known values are:
+                          "completed", "settling", and "failed".
+                        "tax_amount": "str",  # Optional. Tax charged with the deposit, in
+                          USD. ``0.00`` when the deposit is taxed on the monthly invoice instead.
+                        "total_amount": "str"  # Optional. Total charged to the payment
+                          method, in USD.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def create(
+        self,
+        wallet_type: str,
+        body: IO[bytes],
+        *,
+        idempotency_key: Optional[str] = None,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Deposit Into a Wallet.
+
+        To buy credit for a wallet, send a POST request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/deposits`` with the ``amount`` (valid
+        amounts are listed in ``supported_deposit_amounts`` from
+        ``GET /v2/billing/my/wallets``\\ ). The account's default payment method is
+        charged right away. The request fails if the account has an outstanding
+        balance or the payment is declined.
+
+        Send an ``Idempotency-Key`` header to make retries safe. Retrying with the
+        same key returns the original deposit instead of charging again. Without
+        ``Idempotency-Key``\\ , retrying a request charges the payment method again as a
+        new purchase.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Retrying with the same key
+         returns the original deposit instead of charging again, and reusing a key with a different
+         ``amount`` returns ``400``. Up to 176 bytes. Without this header, retrying a request charges
+         the payment method again as a new purchase. Default value is None.
+        :paramtype idempotency_key: str
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 201
+                response == {
+                    "deposit": {
+                        "amount": "str",  # Optional. Amount added to the wallet, in USD.
+                        "completed_at": "2020-02-20 00:00:00",  # Optional. When the deposit
+                          completed. Omitted until it completes.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the deposit
+                          was created.
+                        "id": "str",  # Optional. The ID of the deposit.
+                        "source": "str",  # Optional. Whether the deposit was made manually
+                          or by automatic reload. Known values are: "manual" and "auto_reload".
+                        "status": "str",  # Optional. The deposit status. ``settling`` means
+                          the payment, such as a bank transfer, hasn't cleared yet. Known values are:
+                          "completed", "settling", and "failed".
+                        "tax_amount": "str",  # Optional. Tax charged with the deposit, in
+                          USD. ``0.00`` when the deposit is taxed on the monthly invoice instead.
+                        "total_amount": "str"  # Optional. Total charged to the payment
+                          method, in USD.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def create(
+        self,
+        wallet_type: str,
+        body: Union[JSON, IO[bytes]],
+        *,
+        idempotency_key: Optional[str] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Deposit Into a Wallet.
+
+        To buy credit for a wallet, send a POST request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/deposits`` with the ``amount`` (valid
+        amounts are listed in ``supported_deposit_amounts`` from
+        ``GET /v2/billing/my/wallets``\\ ). The account's default payment method is
+        charged right away. The request fails if the account has an outstanding
+        balance or the payment is declined.
+
+        Send an ``Idempotency-Key`` header to make retries safe. Retrying with the
+        same key returns the original deposit instead of charging again. Without
+        ``Idempotency-Key``\\ , retrying a request charges the payment method again as a
+        new purchase.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :keyword idempotency_key: Optional key that makes retries safe. Retrying with the same key
+         returns the original deposit instead of charging again, and reusing a key with a different
+         ``amount`` returns ``400``. Up to 176 bytes. Without this header, retrying a request charges
+         the payment method again as a new purchase. Default value is None.
+        :paramtype idempotency_key: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "amount": "str"  # Amount to add to the wallet, in decimal USD. Must match
+                      one of the wallet's ``supported_deposit_amounts`` returned by ``GET
+                      /v2/billing/my/wallets``. Required.
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "deposit": {
+                        "amount": "str",  # Optional. Amount added to the wallet, in USD.
+                        "completed_at": "2020-02-20 00:00:00",  # Optional. When the deposit
+                          completed. Omitted until it completes.
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the deposit
+                          was created.
+                        "id": "str",  # Optional. The ID of the deposit.
+                        "source": "str",  # Optional. Whether the deposit was made manually
+                          or by automatic reload. Known values are: "manual" and "auto_reload".
+                        "status": "str",  # Optional. The deposit status. ``settling`` means
+                          the payment, such as a bank transfer, hasn't cleared yet. Known values are:
+                          "completed", "settling", and "failed".
+                        "tax_amount": "str",  # Optional. Tax charged with the deposit, in
+                          USD. ``0.00`` when the deposit is taxed on the monthly invoice instead.
+                        "total_amount": "str"  # Optional. Total charged to the payment
+                          method, in USD.
+                    }
+                }
+                # response body for status code(s): 400, 404, 409
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_wallet_deposits_create_request(
+            wallet_type=wallet_type,
+            idempotency_key=idempotency_key,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [201, 400, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 201:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_preview(
+        self, wallet_type: str, *, amount: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Preview a Wallet Deposit.
+
+        To see what a deposit would cost before making it, send a GET request to
+        ``/v2/billing/my/wallets/$WALLET_TYPE/deposits/preview`` with the ``amount`` (valid amounts are
+        listed in ``supported_deposit_amounts`` from ``GET /v2/billing/my/wallets``\\ ). The response
+        includes the tax charged with the deposit and the total the default payment method would be
+        charged. Nothing is charged.
+
+        :param wallet_type: The wallet type. Only ``agents_and_inference`` is currently supported.
+         "agents_and_inference" Required.
+        :type wallet_type: str
+        :keyword amount: The deposit amount in decimal USD. Must match one of the wallet's
+         ``supported_deposit_amounts`` returned by ``GET /v2/billing/my/wallets``. Required.
+        :paramtype amount: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "amount": "str",  # Optional. Amount that would be added to the wallet, in
+                      USD.
+                    "tax_amount": "str",  # Optional. Tax that would be charged with the deposit,
+                      in USD. ``0.00`` when the deposit is taxed on the monthly invoice instead.
+                    "total_amount": "str"  # Optional. Total the default payment method would be
+                      charged, in USD. This is ``amount`` plus ``tax_amount``.
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_wallet_deposits_get_preview_request(
+            wallet_type=wallet_type,
+            amount=amount,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class SpendAlertsOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`spend_alerts` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(self, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """List Spend Alerts.
+
+        To list the account's spend alerts, send a GET request to ``/v2/billing/my/spend_alerts``.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "spend_alerts": [
+                        {
+                            "created_at": "2020-02-20 00:00:00",  # Optional. When the
+                              spend alert was created.
+                            "id": "str",  # Optional. The ID of the spend alert, as a
+                              string.
+                            "milestones_percentages": [
+                                0  # Optional. Percentages of ``threshold_amount``
+                                  that send a notification, sorted in ascending order.
+                            ],
+                            "name": "str",  # Optional. The name of the spend alert.
+                            "pause_requests_enabled": bool,  # Optional. Whether requests
+                              made with the model access key are paused when spend reaches the
+                              threshold. Only applies to ``model_access_key`` alerts. Omitted when
+                              ``false``.
+                            "scope": {
+                                "model_access_key_name": "str",  # Optional. Name of
+                                  the model access key. Read-only, and only present when ``type`` is
+                                  ``model_access_key``.
+                                "model_access_key_uuid": "str",  # Optional. UUID of
+                                  the model access key. Only present when ``type`` is
+                                  ``model_access_key``.
+                                "type": "str"  # Optional. ``account`` covers all
+                                  spend on the account: one team, or the whole organization when the
+                                  token belongs to an organization owner. ``model_access_key`` covers
+                                  one model access key. It's returned for alerts created in the control
+                                  panel and can't be created or updated through the API yet. Known
+                                  values are: "account" and "model_access_key".
+                            },
+                            "threshold_amount": "str",  # Optional. Spend amount the
+                              milestones are measured against, in USD.
+                            "updated_at": "2020-02-20 00:00:00"  # Optional. When the
+                              spend alert was last updated.
+                        }
+                    ]
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_spend_alerts_list_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        response_headers["ratelimit-limit"] = self._deserialize(
+            "int", response.headers.get("ratelimit-limit")
+        )
+        response_headers["ratelimit-remaining"] = self._deserialize(
+            "int", response.headers.get("ratelimit-remaining")
+        )
+        response_headers["ratelimit-reset"] = self._deserialize(
+            "int", response.headers.get("ratelimit-reset")
+        )
+
+        if response.content:
+            deserialized = response.json()
+        else:
+            deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def create(
+        self, body: JSON, *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Spend Alert.
+
+        To create a spend alert, send a POST request to ``/v2/billing/my/spend_alerts``. A notification
+        is sent each time spend reaches one of the ``milestones_percentages`` of ``threshold_amount``.
+        ``scope`` is optional and defaults to ``{"type": "account"}`` when omitted. An account can have
+        up to 50 spend alerts; creating more returns a 400.
+
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "milestones_percentages": [
+                        0  # Percentages of ``threshold_amount`` that send a notification.
+                          Between 1 and 10 unique values, each from 1 to 100. Required.
+                    ],
+                    "name": "str",  # The name of the spend alert, up to 255 characters.
+                      Required.
+                    "threshold_amount": "str",  # Spend amount the milestones are measured
+                      against, in USD. Must be more than ``0``"" , with at most 2 decimal places.
+                      Required.
+                    "scope": {
+                        "type": "str"  # Required. "account"
+                    }
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "spend_alert": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the spend
+                          alert was created.
+                        "id": "str",  # Optional. The ID of the spend alert, as a string.
+                        "milestones_percentages": [
+                            0  # Optional. Percentages of ``threshold_amount`` that send
+                              a notification, sorted in ascending order.
+                        ],
+                        "name": "str",  # Optional. The name of the spend alert.
+                        "pause_requests_enabled": bool,  # Optional. Whether requests made
+                          with the model access key are paused when spend reaches the threshold. Only
+                          applies to ``model_access_key`` alerts. Omitted when ``false``.
+                        "scope": {
+                            "model_access_key_name": "str",  # Optional. Name of the
+                              model access key. Read-only, and only present when ``type`` is
+                              ``model_access_key``.
+                            "model_access_key_uuid": "str",  # Optional. UUID of the
+                              model access key. Only present when ``type`` is ``model_access_key``.
+                            "type": "str"  # Optional. ``account`` covers all spend on
+                              the account: one team, or the whole organization when the token belongs
+                              to an organization owner. ``model_access_key`` covers one model access
+                              key. It's returned for alerts created in the control panel and can't be
+                              created or updated through the API yet. Known values are: "account" and
+                              "model_access_key".
+                        },
+                        "threshold_amount": "str",  # Optional. Spend amount the milestones
+                          are measured against, in USD.
+                        "updated_at": "2020-02-20 00:00:00"  # Optional. When the spend alert
+                          was last updated.
+                    }
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def create(
+        self, body: IO[bytes], *, content_type: str = "application/json", **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Spend Alert.
+
+        To create a spend alert, send a POST request to ``/v2/billing/my/spend_alerts``. A notification
+        is sent each time spend reaches one of the ``milestones_percentages`` of ``threshold_amount``.
+        ``scope`` is optional and defaults to ``{"type": "account"}`` when omitted. An account can have
+        up to 50 spend alerts; creating more returns a 400.
+
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 201
+                response == {
+                    "spend_alert": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the spend
+                          alert was created.
+                        "id": "str",  # Optional. The ID of the spend alert, as a string.
+                        "milestones_percentages": [
+                            0  # Optional. Percentages of ``threshold_amount`` that send
+                              a notification, sorted in ascending order.
+                        ],
+                        "name": "str",  # Optional. The name of the spend alert.
+                        "pause_requests_enabled": bool,  # Optional. Whether requests made
+                          with the model access key are paused when spend reaches the threshold. Only
+                          applies to ``model_access_key`` alerts. Omitted when ``false``.
+                        "scope": {
+                            "model_access_key_name": "str",  # Optional. Name of the
+                              model access key. Read-only, and only present when ``type`` is
+                              ``model_access_key``.
+                            "model_access_key_uuid": "str",  # Optional. UUID of the
+                              model access key. Only present when ``type`` is ``model_access_key``.
+                            "type": "str"  # Optional. ``account`` covers all spend on
+                              the account: one team, or the whole organization when the token belongs
+                              to an organization owner. ``model_access_key`` covers one model access
+                              key. It's returned for alerts created in the control panel and can't be
+                              created or updated through the API yet. Known values are: "account" and
+                              "model_access_key".
+                        },
+                        "threshold_amount": "str",  # Optional. Spend amount the milestones
+                          are measured against, in USD.
+                        "updated_at": "2020-02-20 00:00:00"  # Optional. When the spend alert
+                          was last updated.
+                    }
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def create(self, body: Union[JSON, IO[bytes]], **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Create a Spend Alert.
+
+        To create a spend alert, send a POST request to ``/v2/billing/my/spend_alerts``. A notification
+        is sent each time spend reaches one of the ``milestones_percentages`` of ``threshold_amount``.
+        ``scope`` is optional and defaults to ``{"type": "account"}`` when omitted. An account can have
+        up to 50 spend alerts; creating more returns a 400.
+
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "milestones_percentages": [
+                        0  # Percentages of ``threshold_amount`` that send a notification.
+                          Between 1 and 10 unique values, each from 1 to 100. Required.
+                    ],
+                    "name": "str",  # The name of the spend alert, up to 255 characters.
+                      Required.
+                    "threshold_amount": "str",  # Spend amount the milestones are measured
+                      against, in USD. Must be more than ``0``"" , with at most 2 decimal places.
+                      Required.
+                    "scope": {
+                        "type": "str"  # Required. "account"
+                    }
+                }
+
+                # response body for status code(s): 201
+                response == {
+                    "spend_alert": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the spend
+                          alert was created.
+                        "id": "str",  # Optional. The ID of the spend alert, as a string.
+                        "milestones_percentages": [
+                            0  # Optional. Percentages of ``threshold_amount`` that send
+                              a notification, sorted in ascending order.
+                        ],
+                        "name": "str",  # Optional. The name of the spend alert.
+                        "pause_requests_enabled": bool,  # Optional. Whether requests made
+                          with the model access key are paused when spend reaches the threshold. Only
+                          applies to ``model_access_key`` alerts. Omitted when ``false``.
+                        "scope": {
+                            "model_access_key_name": "str",  # Optional. Name of the
+                              model access key. Read-only, and only present when ``type`` is
+                              ``model_access_key``.
+                            "model_access_key_uuid": "str",  # Optional. UUID of the
+                              model access key. Only present when ``type`` is ``model_access_key``.
+                            "type": "str"  # Optional. ``account`` covers all spend on
+                              the account: one team, or the whole organization when the token belongs
+                              to an organization owner. ``model_access_key`` covers one model access
+                              key. It's returned for alerts created in the control panel and can't be
+                              created or updated through the API yet. Known values are: "account" and
+                              "model_access_key".
+                        },
+                        "threshold_amount": "str",  # Optional. Spend amount the milestones
+                          are measured against, in USD.
+                        "updated_at": "2020-02-20 00:00:00"  # Optional. When the spend alert
+                          was last updated.
+                    }
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_spend_alerts_create_request(
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [201, 400]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 201:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get(self, spend_alert_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Spend Alert.
+
+        To retrieve a spend alert, send a GET request to
+        ``/v2/billing/my/spend_alerts/$SPEND_ALERT_ID``.
+
+        :param spend_alert_id: The ID of the spend alert, as returned in its ``id`` field. A numeric
+         string. Required.
+        :type spend_alert_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "spend_alert": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the spend
+                          alert was created.
+                        "id": "str",  # Optional. The ID of the spend alert, as a string.
+                        "milestones_percentages": [
+                            0  # Optional. Percentages of ``threshold_amount`` that send
+                              a notification, sorted in ascending order.
+                        ],
+                        "name": "str",  # Optional. The name of the spend alert.
+                        "pause_requests_enabled": bool,  # Optional. Whether requests made
+                          with the model access key are paused when spend reaches the threshold. Only
+                          applies to ``model_access_key`` alerts. Omitted when ``false``.
+                        "scope": {
+                            "model_access_key_name": "str",  # Optional. Name of the
+                              model access key. Read-only, and only present when ``type`` is
+                              ``model_access_key``.
+                            "model_access_key_uuid": "str",  # Optional. UUID of the
+                              model access key. Only present when ``type`` is ``model_access_key``.
+                            "type": "str"  # Optional. ``account`` covers all spend on
+                              the account: one team, or the whole organization when the token belongs
+                              to an organization owner. ``model_access_key`` covers one model access
+                              key. It's returned for alerts created in the control panel and can't be
+                              created or updated through the API yet. Known values are: "account" and
+                              "model_access_key".
+                        },
+                        "threshold_amount": "str",  # Optional. Spend amount the milestones
+                          are measured against, in USD.
+                        "updated_at": "2020-02-20 00:00:00"  # Optional. When the spend alert
+                          was last updated.
+                    }
+                }
+                # response body for status code(s): 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_spend_alerts_get_request(
+            spend_alert_id=spend_alert_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def update(
+        self,
+        spend_alert_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Spend Alert.
+
+        To replace a spend alert, send a PUT request to
+        ``/v2/billing/my/spend_alerts/$SPEND_ALERT_ID``. ``scope`` is optional and defaults to
+        ``{"type": "account"}`` when omitted. Alerts with a ``model_access_key`` scope can't be updated
+        through the API yet.
+
+        :param spend_alert_id: The ID of the spend alert, as returned in its ``id`` field. A numeric
+         string. Required.
+        :type spend_alert_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "milestones_percentages": [
+                        0  # Percentages of ``threshold_amount`` that send a notification.
+                          Between 1 and 10 unique values, each from 1 to 100. Required.
+                    ],
+                    "name": "str",  # The name of the spend alert, up to 255 characters.
+                      Required.
+                    "threshold_amount": "str",  # Spend amount the milestones are measured
+                      against, in USD. Must be more than ``0``"" , with at most 2 decimal places.
+                      Required.
+                    "scope": {
+                        "type": "str"  # Required. "account"
+                    }
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "spend_alert": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the spend
+                          alert was created.
+                        "id": "str",  # Optional. The ID of the spend alert, as a string.
+                        "milestones_percentages": [
+                            0  # Optional. Percentages of ``threshold_amount`` that send
+                              a notification, sorted in ascending order.
+                        ],
+                        "name": "str",  # Optional. The name of the spend alert.
+                        "pause_requests_enabled": bool,  # Optional. Whether requests made
+                          with the model access key are paused when spend reaches the threshold. Only
+                          applies to ``model_access_key`` alerts. Omitted when ``false``.
+                        "scope": {
+                            "model_access_key_name": "str",  # Optional. Name of the
+                              model access key. Read-only, and only present when ``type`` is
+                              ``model_access_key``.
+                            "model_access_key_uuid": "str",  # Optional. UUID of the
+                              model access key. Only present when ``type`` is ``model_access_key``.
+                            "type": "str"  # Optional. ``account`` covers all spend on
+                              the account: one team, or the whole organization when the token belongs
+                              to an organization owner. ``model_access_key`` covers one model access
+                              key. It's returned for alerts created in the control panel and can't be
+                              created or updated through the API yet. Known values are: "account" and
+                              "model_access_key".
+                        },
+                        "threshold_amount": "str",  # Optional. Spend amount the milestones
+                          are measured against, in USD.
+                        "updated_at": "2020-02-20 00:00:00"  # Optional. When the spend alert
+                          was last updated.
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @overload
+    async def update(
+        self,
+        spend_alert_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Spend Alert.
+
+        To replace a spend alert, send a PUT request to
+        ``/v2/billing/my/spend_alerts/$SPEND_ALERT_ID``. ``scope`` is optional and defaults to
+        ``{"type": "account"}`` when omitted. Alerts with a ``model_access_key`` scope can't be updated
+        through the API yet.
+
+        :param spend_alert_id: The ID of the spend alert, as returned in its ``id`` field. A numeric
+         string. Required.
+        :type spend_alert_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "spend_alert": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the spend
+                          alert was created.
+                        "id": "str",  # Optional. The ID of the spend alert, as a string.
+                        "milestones_percentages": [
+                            0  # Optional. Percentages of ``threshold_amount`` that send
+                              a notification, sorted in ascending order.
+                        ],
+                        "name": "str",  # Optional. The name of the spend alert.
+                        "pause_requests_enabled": bool,  # Optional. Whether requests made
+                          with the model access key are paused when spend reaches the threshold. Only
+                          applies to ``model_access_key`` alerts. Omitted when ``false``.
+                        "scope": {
+                            "model_access_key_name": "str",  # Optional. Name of the
+                              model access key. Read-only, and only present when ``type`` is
+                              ``model_access_key``.
+                            "model_access_key_uuid": "str",  # Optional. UUID of the
+                              model access key. Only present when ``type`` is ``model_access_key``.
+                            "type": "str"  # Optional. ``account`` covers all spend on
+                              the account: one team, or the whole organization when the token belongs
+                              to an organization owner. ``model_access_key`` covers one model access
+                              key. It's returned for alerts created in the control panel and can't be
+                              created or updated through the API yet. Known values are: "account" and
+                              "model_access_key".
+                        },
+                        "threshold_amount": "str",  # Optional. Spend amount the milestones
+                          are measured against, in USD.
+                        "updated_at": "2020-02-20 00:00:00"  # Optional. When the spend alert
+                          was last updated.
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+
+    @distributed_trace_async
+    async def update(
+        self, spend_alert_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Spend Alert.
+
+        To replace a spend alert, send a PUT request to
+        ``/v2/billing/my/spend_alerts/$SPEND_ALERT_ID``. ``scope`` is optional and defaults to
+        ``{"type": "account"}`` when omitted. Alerts with a ``model_access_key`` scope can't be updated
+        through the API yet.
+
+        :param spend_alert_id: The ID of the spend alert, as returned in its ``id`` field. A numeric
+         string. Required.
+        :type spend_alert_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "milestones_percentages": [
+                        0  # Percentages of ``threshold_amount`` that send a notification.
+                          Between 1 and 10 unique values, each from 1 to 100. Required.
+                    ],
+                    "name": "str",  # The name of the spend alert, up to 255 characters.
+                      Required.
+                    "threshold_amount": "str",  # Spend amount the milestones are measured
+                      against, in USD. Must be more than ``0``"" , with at most 2 decimal places.
+                      Required.
+                    "scope": {
+                        "type": "str"  # Required. "account"
+                    }
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "spend_alert": {
+                        "created_at": "2020-02-20 00:00:00",  # Optional. When the spend
+                          alert was created.
+                        "id": "str",  # Optional. The ID of the spend alert, as a string.
+                        "milestones_percentages": [
+                            0  # Optional. Percentages of ``threshold_amount`` that send
+                              a notification, sorted in ascending order.
+                        ],
+                        "name": "str",  # Optional. The name of the spend alert.
+                        "pause_requests_enabled": bool,  # Optional. Whether requests made
+                          with the model access key are paused when spend reaches the threshold. Only
+                          applies to ``model_access_key`` alerts. Omitted when ``false``.
+                        "scope": {
+                            "model_access_key_name": "str",  # Optional. Name of the
+                              model access key. Read-only, and only present when ``type`` is
+                              ``model_access_key``.
+                            "model_access_key_uuid": "str",  # Optional. UUID of the
+                              model access key. Only present when ``type`` is ``model_access_key``.
+                            "type": "str"  # Optional. ``account`` covers all spend on
+                              the account: one team, or the whole organization when the token belongs
+                              to an organization owner. ``model_access_key`` covers one model access
+                              key. It's returned for alerts created in the control panel and can't be
+                              created or updated through the API yet. Known values are: "account" and
+                              "model_access_key".
+                        },
+                        "threshold_amount": "str",  # Optional. Spend amount the milestones
+                          are measured against, in USD.
+                        "updated_at": "2020-02-20 00:00:00"  # Optional. When the spend alert
+                          was last updated.
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_spend_alerts_update_request(
+            spend_alert_id=spend_alert_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def delete(self, spend_alert_id: str, **kwargs: Any) -> Optional[JSON]:
+        # pylint: disable=line-too-long
+        """Delete a Spend Alert.
+
+        To delete a spend alert, send a DELETE request to
+        ``/v2/billing/my/spend_alerts/$SPEND_ALERT_ID``. A ``204`` status code with no body is returned
+        when the alert is deleted. Deleting a ``model_access_key`` alert that paused its key resumes
+        the key.
+
+        :param spend_alert_id: The ID of the spend alert, as returned in its ``id`` field. A numeric
+         string. Required.
+        :type spend_alert_id: str
+        :return: JSON object or None
+        :rtype: JSON or None
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[Optional[JSON]] = kwargs.pop("cls", None)
+
+        _request = build_spend_alerts_delete_request(
+            spend_alert_id=spend_alert_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [204, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        deserialized = None
+        response_headers = {}
+        if response.status_code == 204:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, deserialized, response_headers)  # type: ignore
+
+        return deserialized  # type: ignore
+
+
+class BillingStandingOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`billing_standing` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def get(self, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve Billing Standing.
+
+        To check whether the account is in good standing, send a GET request to
+        ``/v2/billing/my/standing``. When a payment is past due, the response says how much to pay to
+        return to good standing.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "standing": {
+                        "has_payment_method": bool,  # Optional. Whether the account has a
+                          payment method on file.
+                        "message": "str",  # Optional. What the customer needs to do to
+                          return to good standing. Omitted when the account is in good standing.
+                        "min_payment_required": "str",  # Optional. Minimum payment, in USD,
+                          needed to return to good standing. ``0.00`` when no payment is needed.
+                        "status": "str"  # Optional. The account's billing standing. Known
+                          values are: "good_standing", "past_due", "restricted", and "suspended".
+                    }
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_billing_standing_get_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        response_headers["ratelimit-limit"] = self._deserialize(
+            "int", response.headers.get("ratelimit-limit")
+        )
+        response_headers["ratelimit-remaining"] = self._deserialize(
+            "int", response.headers.get("ratelimit-remaining")
+        )
+        response_headers["ratelimit-reset"] = self._deserialize(
+            "int", response.headers.get("ratelimit-reset")
+        )
+
+        if response.content:
+            deserialized = response.json()
+        else:
+            deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class BandwidthUsageOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`bandwidth_usage` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def get(self, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve Droplet Bandwidth Usage.
+
+        To retrieve the account's pooled Droplet bandwidth usage for the current and previous billing
+        periods, send a GET request to ``/v2/billing/my/bandwidth_usage``.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "current": {
+                        "as_of": "2020-02-20 00:00:00",  # Optional. When the usage was last
+                          measured.
+                        "billing_period": "str",  # Optional. Billing period in ``YYYY-MM``
+                          format.
+                        "projected_quota_gb": "str",  # Optional. Bandwidth the pool is
+                          projected to include by the end of the period, in GB.
+                        "quota_gb": "str",  # Optional. Bandwidth included in the account's
+                          pool for the period, in GB.
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the record was
+                          last updated.
+                        "usage_gb": "str"  # Optional. Bandwidth used so far in the period,
+                          in GB.
+                    },
+                    "previous": {
+                        "as_of": "2020-02-20 00:00:00",  # Optional. When the usage was last
+                          measured.
+                        "billing_period": "str",  # Optional. Billing period in ``YYYY-MM``
+                          format.
+                        "projected_quota_gb": "str",  # Optional. Bandwidth the pool is
+                          projected to include by the end of the period, in GB.
+                        "quota_gb": "str",  # Optional. Bandwidth included in the account's
+                          pool for the period, in GB.
+                        "updated_at": "2020-02-20 00:00:00",  # Optional. When the record was
+                          last updated.
+                        "usage_gb": "str"  # Optional. Bandwidth used so far in the period,
+                          in GB.
+                    }
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_bandwidth_usage_get_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        response_headers["ratelimit-limit"] = self._deserialize(
+            "int", response.headers.get("ratelimit-limit")
+        )
+        response_headers["ratelimit-remaining"] = self._deserialize(
+            "int", response.headers.get("ratelimit-remaining")
+        )
+        response_headers["ratelimit-reset"] = self._deserialize(
+            "int", response.headers.get("ratelimit-reset")
+        )
+
+        if response.content:
+            deserialized = response.json()
+        else:
+            deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class PaymentMethodsOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`payment_methods` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(self, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """List Payment Methods.
+
+        To list the account's payment methods, send a GET request to
+        ``/v2/billing/my/payment_methods``.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "payment_methods": [
+                        {
+                            "address": {
+                                "address_line_1": "str",  # Optional. Billing address
+                                  on the payment method.
+                                "address_line_2": "str",  # Optional. Billing address
+                                  on the payment method.
+                                "city": "str",  # Optional. Billing address on the
+                                  payment method.
+                                "country": "str",  # Optional. Billing address on the
+                                  payment method.
+                                "name": "str",  # Optional. Billing address on the
+                                  payment method.
+                                "postal_code": "str",  # Optional. Billing address on
+                                  the payment method.
+                                "region": "str"  # Optional. Billing address on the
+                                  payment method.
+                            },
+                            "currency": "str",  # Optional. Currency of the payment
+                              method, when known.
+                            "description": "str",  # Optional. A description of the
+                              payment method.
+                            "details": {
+                                "str": "str"  # Optional. Type-specific details, such
+                                  as the card brand and last four digits, or the PayPal email address.
+                            },
+                            "expiration_date": "str",  # Optional. When the payment
+                              method expires, in ``MM/YYYY`` format, if it does.
+                            "id": "str",  # Optional. The ID of the payment method, as a
+                              string.
+                            "is_default": bool,  # Optional. Whether this is the
+                              account's default payment method. Omitted when ``false``.
+                            "supported_currencies": [
+                                "str"  # Optional. Currencies the payment method can
+                                  be charged in.
+                            ],
+                            "type": "str"  # Optional. The payment method type.
+                        }
+                    ]
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_payment_methods_list_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        response_headers["ratelimit-limit"] = self._deserialize(
+            "int", response.headers.get("ratelimit-limit")
+        )
+        response_headers["ratelimit-remaining"] = self._deserialize(
+            "int", response.headers.get("ratelimit-remaining")
+        )
+        response_headers["ratelimit-reset"] = self._deserialize(
+            "int", response.headers.get("ratelimit-reset")
+        )
+
+        if response.content:
+            deserialized = response.json()
+        else:
+            deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class BillingCostsOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`billing_costs` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(
+        self,
+        *,
+        start_date: datetime.date,
+        end_date: datetime.date,
+        granularity: str = "monthly",
+        group_by: str = "product",
+        filter: Optional[List[str]] = None,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Costs.
+
+        To list the account's costs for a date range, send a GET request to ``/v2/billing/my/costs``
+        with ``start_date`` and ``end_date``. Each period is broken down by ``group_by``\\ , and
+        ``filter`` limits the response to specific values. Data starts on ``2025-12-01``. ``daily``
+        granularity covers at most 31 days per request.
+
+        :keyword start_date: First day of the range, in ``YYYY-MM-DD`` format (UTC). Can't be earlier
+         than ``2025-12-01``. Required.
+        :paramtype start_date: ~datetime.date
+        :keyword end_date: Last day of the range, inclusive, in ``YYYY-MM-DD`` format (UTC). Can't be
+         before ``start_date``. Required.
+        :paramtype end_date: ~datetime.date
+        :keyword granularity: Size of each period in the response. Known values are: "daily", "weekly",
+         "monthly", and "yearly". Default value is "monthly".
+        :paramtype granularity: str
+        :keyword group_by: Dimension used to break down each period. ``tag`` and ``project`` items also
+         include a ``resource_count``. Known values are: "product", "tag", "project", "model",
+         "token_type", and "model_access_key". Default value is "product".
+        :paramtype group_by: str
+        :keyword filter: Only return items whose ``group_by`` value matches one of these values. Repeat
+         the parameter for more than one value, up to 10. Get the valid values from
+         ``/v2/billing/my/costs/dimensions/{type}``. Default value is None.
+        :paramtype filter: list[str]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "periods": [
+                        {
+                            "gross_total": "str",  # Optional. Total before discounts and
+                              credits, in USD.
+                            "items": [
+                                {
+                                    "credit": "str",  # Optional. Credits
+                                      applied, in USD.
+                                    "discount": "str",  # Optional. Discounts
+                                      applied, in USD.
+                                    "gross": "str",  # Optional. Cost before
+                                      discounts and credits, in USD.
+                                    "name": "str",  # Optional. The ``group_by``
+                                      value. Costs with no value are grouped under ``Untagged`` (tags),
+                                      ``No project`` (projects), or ``Other usage`` (models, token
+                                      types, and model access keys).
+                                    "net": "str",  # Optional. Cost after
+                                      discounts and credits, in USD.
+                                    "resource_count": 0  # Optional. Number of
+                                      resources in the group. Only present when ``group_by`` is ``tag``
+                                      or ``project``.
+                                }
+                            ],
+                            "net_total": "str",  # Optional. Total after discounts and
+                              credits, in USD.
+                            "period_end": "2020-02-20",  # Optional. Last day of the
+                              period.
+                            "period_start": "2020-02-20",  # Optional. First day of the
+                              period.
+                            "status": "str"  # Optional. ``final`` once the period is
+                              invoiced. ``estimated`` while usage can still change. Known values are:
+                              "final" and "estimated".
+                        }
+                    ]
+                }
+                # response body for status code(s): 400
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_billing_costs_list_request(
+            start_date=start_date,
+            end_date=end_date,
+            granularity=granularity,
+            group_by=group_by,
+            filter=filter,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class BillingCostDimensionsOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`billing_cost_dimensions` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(
+        self,
+        type: str,
+        *,
+        start_date: datetime.date,
+        end_date: datetime.date,
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List Cost Dimension Values.
+
+        To list the values of a dimension that had costs in a date range, send a GET request to
+        ``/v2/billing/my/costs/dimensions/$TYPE`` with ``start_date`` and ``end_date``. Use these
+        values as ``filter`` on ``/v2/billing/my/costs``.
+
+        :param type: The dimension to list values for. Known values are: "products", "tags",
+         "projects", "models", "token_types", and "model_access_keys". Required.
+        :type type: str
+        :keyword start_date: First day of the range, in ``YYYY-MM-DD`` format (UTC). Can't be earlier
+         than ``2025-12-01``. Required.
+        :paramtype start_date: ~datetime.date
+        :keyword end_date: Last day of the range, inclusive, in ``YYYY-MM-DD`` format (UTC). Can't be
+         before ``start_date``. Required.
+        :paramtype end_date: ~datetime.date
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "type": "str",  # Optional. The requested dimension.
+                    "values": [
+                        "str"  # Optional. Values that had costs in the range. Costs with no
+                          value appear as ``Untagged``"" , ``No project``"" , or ``Other usage``.
+                    ]
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "id": "str",  # A short identifier corresponding to the HTTP status code
+                      returned. For  example, the ID for a response returning a 404 status code would
+                      be "not_found.". Required.
+                    "message": "str",  # A message providing additional information about the
+                      error, including  details to help resolve it when possible. Required.
+                    "request_id": "str"  # Optional. Optionally, some endpoints may include a
+                      request ID that should be  provided when reporting bugs or opening support
+                      tickets to help  identify the issue.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_billing_cost_dimensions_list_request(
+            type=type,
+            start_date=start_date,
+            end_date=end_date,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -172246,7 +176735,8 @@ class DatabasesOperations:  # pylint: disable=too-many-public-methods
                     ],
                     "backup_progress": "str",  # Optional. If a backup is currently in progress,
                       this attribute shows the percentage of completion. If no backup is in progress,
-                      this attribute will be hidden.
+                      this attribute will be hidden. **Note**"" : This attribute is not available for
+                      PostgreSQL and MySQL Advanced Edition clusters.
                     "scheduled_backup_time": {
                         "backup_hour": 0,  # Optional. The hour of the day when the backup is
                           scheduled (in UTC).
@@ -234266,6 +238756,26 @@ class MicrovmsOperations:
                               MicroVM's HTTP port serves. ``null`` if the protocol was not set when the
                               MicroVM was created. Known values are: "http" and "http2".
                             "id": "str",  # Optional. The unique ID of the MicroVM.
+                            "image_mounts": [
+                                {
+                                    "oci_ref": "str",  # The OCI image to mount.
+                                      It must be a public image, pulled anonymously, or an image in
+                                      your team's own DigitalOcean Container Registry. An image in
+                                      another team's registry returns 403. Private images in other
+                                      registries are not supported: ``source.registry_credential``
+                                      covers only the workload image. A digest pin (""
+                                      ``@sha256:...``"" ) is recommended. Stored and returned in
+                                      canonical form. Required.
+                                    "target": "str"  # The absolute path inside
+                                      the workload container where the image's root filesystem is
+                                      mounted read-only. It must not be ``/``"" , must not overlap
+                                      ``/proc``"" , ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" ,
+                                      ``/etc/hosts``"" , ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or
+                                      platform CA trust paths, and must not equal or nest inside
+                                      another mount's ``target``. File ownership and permissions from
+                                      the image are preserved. Required.
+                                }
+                            ],
                             "name": "str",  # Optional. The name of the MicroVM. Must be
                               unique in the region and contain 1 to 63 lowercase letters, digits, and
                               hyphens.
@@ -234278,6 +238788,9 @@ class MicrovmsOperations:
                                   MicroVM, including the HTTP port. During the public preview, only the
                                   HTTP port is reachable through the MicroVM's endpoint.
                             ],
+                            "privileged": bool,  # Optional. Whether the workload runs
+                              under the privileged profile, which an image that runs its own container
+                              engine, such as Docker, needs. Fixed at create.
                             "project_id": "str",  # Optional. The project the MicroVM
                               belongs to. Omitted when the project could not be resolved.
                             "region": "str",  # Optional. The slug of the region the
@@ -234526,6 +239039,24 @@ class MicrovmsOperations:
                       ports.
                     "http_protocol": "str",  # Optional. The protocol the HTTP port serves. Known
                       values are: "http" and "http2".
+                    "image_mounts": [
+                        {
+                            "oci_ref": "str",  # The OCI image to mount. It must be a
+                              public image, pulled anonymously, or an image in your team's own
+                              DigitalOcean Container Registry. An image in another team's registry
+                              returns 403. Private images in other registries are not supported:
+                              ``source.registry_credential`` covers only the workload image. A digest
+                              pin ("" ``@sha256:...``"" ) is recommended. Stored and returned in
+                              canonical form. Required.
+                            "target": "str"  # The absolute path inside the workload
+                              container where the image's root filesystem is mounted read-only. It must
+                              not be ``/``"" , must not overlap ``/proc``"" , ``/sys``"" , ``/dev``"" ,
+                              ``/var/lib/docker``"" , ``/etc/hosts``"" , ``/etc/resolv.conf``"" ,
+                              ``/etc/mtab``"" , or platform CA trust paths, and must not equal or nest
+                              inside another mount's ``target``. File ownership and permissions from
+                              the image are preserved. Required.
+                        }
+                    ],
                     "ingress": True,  # Optional. Default value is True. Whether to create the
                       MicroVM with a default public URL. Defaults to ``true``. Set to ``false`` to
                       create the MicroVM without one; URLs can be added later with POST
@@ -234538,6 +239069,17 @@ class MicrovmsOperations:
                           ``http_port``. Defaults to only the HTTP port. During the public preview,
                           only the HTTP port is reachable through the MicroVM's endpoint.
                     ],
+                    "privileged": bool,  # Optional. Whether the workload runs under the
+                      privileged profile, which an image that runs its own container engine, such as
+                      Docker, needs. A privileged workload has every Linux capability, access to the
+                      MicroVM's devices, and a writable ``/sys``. Fixed at create.  Omit it to use your
+                      team's default: privileged when Docker workloads are enabled for your team, and
+                      unprivileged otherwise. Set it to ``false`` to run this MicroVM unprivileged on a
+                      team that has Docker workloads enabled. ``true`` is rejected for a team that does
+                      not.  Only valid with ``source.oci_ref``. With ``source.checkpoint_id``"" ,
+                      setting it at all is rejected: a MicroVM restored from a checkpoint captured from
+                      a MicroVM keeps its origin's value, and a MicroVM created from a checkpoint
+                      prepared from an image is unprivileged.
                     "project_id": "str",  # Optional. The project to place the MicroVM in. Omit
                       to use the team's default project. A project that does not belong to the team is
                       rejected.
@@ -234614,6 +239156,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -234625,6 +239186,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "project_id": "str",  # Optional. The project the MicroVM belongs to.
                           Omitted when the project could not be resolved.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
@@ -234777,6 +239341,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -234788,6 +239371,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "project_id": "str",  # Optional. The project the MicroVM belongs to.
                           Omitted when the project could not be resolved.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
@@ -234967,6 +239553,24 @@ class MicrovmsOperations:
                       ports.
                     "http_protocol": "str",  # Optional. The protocol the HTTP port serves. Known
                       values are: "http" and "http2".
+                    "image_mounts": [
+                        {
+                            "oci_ref": "str",  # The OCI image to mount. It must be a
+                              public image, pulled anonymously, or an image in your team's own
+                              DigitalOcean Container Registry. An image in another team's registry
+                              returns 403. Private images in other registries are not supported:
+                              ``source.registry_credential`` covers only the workload image. A digest
+                              pin ("" ``@sha256:...``"" ) is recommended. Stored and returned in
+                              canonical form. Required.
+                            "target": "str"  # The absolute path inside the workload
+                              container where the image's root filesystem is mounted read-only. It must
+                              not be ``/``"" , must not overlap ``/proc``"" , ``/sys``"" , ``/dev``"" ,
+                              ``/var/lib/docker``"" , ``/etc/hosts``"" , ``/etc/resolv.conf``"" ,
+                              ``/etc/mtab``"" , or platform CA trust paths, and must not equal or nest
+                              inside another mount's ``target``. File ownership and permissions from
+                              the image are preserved. Required.
+                        }
+                    ],
                     "ingress": True,  # Optional. Default value is True. Whether to create the
                       MicroVM with a default public URL. Defaults to ``true``. Set to ``false`` to
                       create the MicroVM without one; URLs can be added later with POST
@@ -234979,6 +239583,17 @@ class MicrovmsOperations:
                           ``http_port``. Defaults to only the HTTP port. During the public preview,
                           only the HTTP port is reachable through the MicroVM's endpoint.
                     ],
+                    "privileged": bool,  # Optional. Whether the workload runs under the
+                      privileged profile, which an image that runs its own container engine, such as
+                      Docker, needs. A privileged workload has every Linux capability, access to the
+                      MicroVM's devices, and a writable ``/sys``. Fixed at create.  Omit it to use your
+                      team's default: privileged when Docker workloads are enabled for your team, and
+                      unprivileged otherwise. Set it to ``false`` to run this MicroVM unprivileged on a
+                      team that has Docker workloads enabled. ``true`` is rejected for a team that does
+                      not.  Only valid with ``source.oci_ref``. With ``source.checkpoint_id``"" ,
+                      setting it at all is rejected: a MicroVM restored from a checkpoint captured from
+                      a MicroVM keeps its origin's value, and a MicroVM created from a checkpoint
+                      prepared from an image is unprivileged.
                     "project_id": "str",  # Optional. The project to place the MicroVM in. Omit
                       to use the team's default project. A project that does not belong to the team is
                       rejected.
@@ -235055,6 +239670,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -235066,6 +239700,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "project_id": "str",  # Optional. The project the MicroVM belongs to.
                           Omitted when the project could not be resolved.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
@@ -235435,6 +240072,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -235446,6 +240102,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "project_id": "str",  # Optional. The project the MicroVM belongs to.
                           Omitted when the project could not be resolved.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
@@ -235801,6 +240460,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -235812,6 +240490,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "project_id": "str",  # Optional. The project the MicroVM belongs to.
                           Omitted when the project could not be resolved.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
@@ -235970,6 +240651,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -235981,6 +240681,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "project_id": "str",  # Optional. The project the MicroVM belongs to.
                           Omitted when the project could not be resolved.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
@@ -236153,6 +240856,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -236164,6 +240886,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "project_id": "str",  # Optional. The project the MicroVM belongs to.
                           Omitted when the project could not be resolved.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
@@ -236426,6 +241151,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -236437,6 +241181,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
                           in.
                         "size": {
@@ -236664,6 +241411,25 @@ class MicrovmsOperations:
                           port serves. ``null`` if the protocol was not set when the MicroVM was
                           created. Known values are: "http" and "http2".
                         "id": "str",  # Optional. The unique ID of the MicroVM.
+                        "image_mounts": [
+                            {
+                                "oci_ref": "str",  # The OCI image to mount. It must
+                                  be a public image, pulled anonymously, or an image in your team's own
+                                  DigitalOcean Container Registry. An image in another team's registry
+                                  returns 403. Private images in other registries are not supported:
+                                  ``source.registry_credential`` covers only the workload image. A
+                                  digest pin ("" ``@sha256:...``"" ) is recommended. Stored and
+                                  returned in canonical form. Required.
+                                "target": "str"  # The absolute path inside the
+                                  workload container where the image's root filesystem is mounted
+                                  read-only. It must not be ``/``"" , must not overlap ``/proc``"" ,
+                                  ``/sys``"" , ``/dev``"" , ``/var/lib/docker``"" , ``/etc/hosts``"" ,
+                                  ``/etc/resolv.conf``"" , ``/etc/mtab``"" , or platform CA trust
+                                  paths, and must not equal or nest inside another mount's ``target``.
+                                  File ownership and permissions from the image are preserved.
+                                  Required.
+                            }
+                        ],
                         "name": "str",  # Optional. The name of the MicroVM. Must be unique
                           in the region and contain 1 to 63 lowercase letters, digits, and hyphens.
                         "networking": "public",  # Optional. Default value is "public".
@@ -236675,6 +241441,9 @@ class MicrovmsOperations:
                               including the HTTP port. During the public preview, only the HTTP port is
                               reachable through the MicroVM's endpoint.
                         ],
+                        "privileged": bool,  # Optional. Whether the workload runs under the
+                          privileged profile, which an image that runs its own container engine, such
+                          as Docker, needs. Fixed at create.
                         "region": "str",  # Optional. The slug of the region the MicroVM is
                           in.
                         "size": {
@@ -238737,6 +243506,679 @@ class MicrovmCheckpointsOperations:
 
         response_headers = {}
         if response.status_code == 201:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class MicrovmImageCategoriesOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`microvm_image_categories` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(self, **kwargs: Any) -> JSON:
+        """List MicroVM image categories.
+
+        To list the categories that group the MicroVM image catalog, in listing
+        order, send a GET request to ``/v2/microvms/microvm_image_categories``. The list
+        is the same for every caller.
+
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "categories": [
+                        {
+                            "description": "str",  # What the category holds. Required.
+                            "name": "str",  # The display name of the category. Required.
+                            "slug": "str"  # The identifier of the category. Use it as
+                              the ``category`` filter. Required.
+                        }
+                    ]
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_microvm_image_categories_list_request(
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        response_headers["ratelimit-limit"] = self._deserialize(
+            "int", response.headers.get("ratelimit-limit")
+        )
+        response_headers["ratelimit-remaining"] = self._deserialize(
+            "int", response.headers.get("ratelimit-remaining")
+        )
+        response_headers["ratelimit-reset"] = self._deserialize(
+            "int", response.headers.get("ratelimit-reset")
+        )
+
+        if response.content:
+            deserialized = response.json()
+        else:
+            deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+
+class MicrovmImagesOperations:
+    """
+    .. warning::
+        **DO NOT** instantiate this class directly.
+
+        Instead, you should access the following operations through
+        :class:`~pydo.aio.GeneratedClient`'s
+        :attr:`microvm_images` attribute.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        input_args = list(args)
+        self._client = input_args.pop(0) if input_args else kwargs.pop("client")
+        self._config = input_args.pop(0) if input_args else kwargs.pop("config")
+        self._serialize = input_args.pop(0) if input_args else kwargs.pop("serializer")
+        self._deserialize = (
+            input_args.pop(0) if input_args else kwargs.pop("deserializer")
+        )
+
+    @distributed_trace_async
+    async def list(
+        self,
+        *,
+        page: int = 1,
+        per_page: int = 25,
+        category: Optional[str] = None,
+        arch: str = "x86_64",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """List MicroVM images.
+
+        To list the images that DigitalOcean builds and maintains, send a GET
+        request to ``/v2/microvms/microvm_images``. The list is ordered by category and
+        then by name. Each item is the newest published version of one image for one
+        architecture, and is the same for every caller. An image with no published
+        version is not listed.
+
+        To list only one category, add the ``category`` query parameter with a slug
+        from ``/v2/microvms/microvm_image_categories``.
+
+        :keyword page: Which 'page' of paginated results to return. Default value is 1.
+        :paramtype page: int
+        :keyword per_page: Number of items returned per page. Default value is 25.
+        :paramtype per_page: int
+        :keyword category: Only return the images of this category. Use a slug from
+         ``/v2/microvms/microvm_image_categories``. Omit it to list every category. Default value is
+         None.
+        :paramtype category: str
+        :keyword arch: The CPU architecture of the images. Only ``x86_64`` is available today. Default
+         value is "x86_64".
+        :paramtype arch: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "meta": {
+                        "total": 0  # Optional. Number of objects returned by the request.
+                    },
+                    "microvm_images": [
+                        {
+                            "arch": "str",  # The CPU architecture of the image.
+                              Required.
+                            "create": {
+                                "defaults": {
+                                    "size": {
+                                        "cpu": 0,  # The number of vCPUs.
+                                          Required.
+                                        "memory": 0,  # The amount of memory,
+                                          in MiB. Required.
+                                        "disk": 0  # Optional. The size of
+                                          the disk, in GB. Set by the size.
+                                    },
+                                    "egress_policy": {
+                                        "credentials": [
+                                            {
+                                                "host": "str",  # An
+                                                  exact host. Wildcards and IP addresses are not
+                                                  allowed. Required.
+                                                "secret": "str",  #
+                                                  The credential value. It is stored in a secrets
+                                                  vault, never returned by the API, and cannot be read
+                                                  back. Required.
+                                                "path_prefix": "str",
+                                                  # Optional. Only requests whose path starts with this
+                                                  prefix get the credential. Must start with ``/``.
+                                                  Defaults to every path.
+                                                "scheme": "bearer"  #
+                                                  Optional. Default value is "bearer". How the value is
+                                                  sent. ``bearer`` sends ``Bearer <secret>``"" ;
+                                                  ``raw`` sends the secret as is. Known values are:
+                                                  "bearer" and "raw".
+                                            }
+                                        ],
+                                        "default_action": "deny",  #
+                                          Optional. Default value is "deny". What to do with a
+                                          destination no rule matches. ``deny`` refuses it (an HTTP
+                                          request gets a 403 and a TLS connection is closed). Known
+                                          values are: "deny" and "allow".
+                                        "rules": [
+                                            {
+                                                "domain": "str",  #
+                                                  Optional. An exact host such as ``api.example.com``""
+                                                  , or a wildcard such as ``*.example.com``.
+                                                "ip": "str"  #
+                                                  Optional. An exact IP address. CIDR ranges are not
+                                                  supported.
+                                            }
+                                        ]
+                                    },
+                                    "http_port": 0,  # Optional. The port on
+                                      which the workload speaks HTTP. Omitted when the image has no
+                                      HTTP port.
+                                    "http_protocol": "str",  # Optional. The
+                                      protocol spoken on ``http_port``. Omitted when the image has no
+                                      HTTP port. Known values are: "http" and "http2".
+                                    "ports": [
+                                        0  # Optional. The guest ports that a
+                                          create opens for ingress.
+                                    ]
+                                },
+                                "requirements": {
+                                    "min_size": {
+                                        "cpu": 0,  # The number of vCPUs.
+                                          Required.
+                                        "memory": 0,  # The amount of memory,
+                                          in MiB. Required.
+                                        "disk": 0  # Optional. The size of
+                                          the disk, in GB. Set by the size.
+                                    },
+                                    "privileged": bool,  # True when the image
+                                      needs the privileged profile. A create is rejected for a team
+                                      that does not have it enabled. Required.
+                                    "regions": [
+                                        "str"  # The regions where a create
+                                          from this version can run. A create in another region is
+                                          rejected. The list is never empty. Required.
+                                    ],
+                                    "required_env": [
+                                        {
+                                            "name": "str"  # Required.
+                                        }
+                                    ]
+                                }
+                            },
+                            "details": {
+                                "category": "str",  # The slug of the category of the
+                                  image. Required.
+                                "name": "str",  # The display name of the image.
+                                  Required.
+                                "default_command": "str",  # Optional. What the image
+                                  runs. It is for display only.
+                                "description": "str",  # Optional. A longer
+                                  description of the image.
+                                "docs_url": "str",  # Optional. A link to the
+                                  documentation of the image.
+                                "env": [
+                                    {
+                                        "name": "str",  # Required.
+                                        "description": "str"  # Optional. The
+                                          environment variables that a create can set. The ones it must
+                                          set are in ``create.requirements.required_env``. Only names
+                                          and descriptions are listed, never a value.
+                                    }
+                                ],
+                                "icon_url": "str",  # Optional. A link to the icon of
+                                  the image.
+                                "ports": [
+                                    {
+                                        "port": 0,  # Required.
+                                        "protocol": "str",  # Required.
+                                        "description": "str"  # Optional. The
+                                          ports that the workload listens on. The ports a create opens
+                                          by default are in ``create.defaults.ports``.
+                                    }
+                                ],
+                                "tagline": "str",  # Optional. A one-line summary of
+                                  the image.
+                                "upstream": {
+                                    "license": "str",  # Optional. The SPDX
+                                      identifier of the upstream license.
+                                    "project": "str",  # Optional. The upstream
+                                      project of the image.
+                                    "url": "str"  # Optional. The upstream
+                                      project of the image.
+                                }
+                            },
+                            "slug": "str",  # The identifier of the image. Required.
+                            "version": "str",  # The newest published version. Required.
+                            "published_at": "2020-02-20 00:00:00",  # Optional. When the
+                              newest version was published.
+                            "versions": [
+                                {
+                                    "version": "str",  # The version of the
+                                      image, for example ``17.4-r3``"" : the upstream version and the
+                                      build number. Treat it as opaque. Required.
+                                    "changelog": {
+                                        "str": {}  # Optional. What changed
+                                          against the version before it. Omitted when the version has
+                                          no changelog.
+                                    },
+                                    "published_at": "2020-02-20 00:00:00"  #
+                                      Optional. When the version was published.
+                                }
+                            ]
+                        }
+                    ],
+                    "links": {
+                        "pages": {}
+                    }
+                }
+                # response body for status code(s): 400
+                response == {
+                    "code": "str",  # A service-defined error code. Required.
+                    "message": "str"  # A human-readable description of the error. Required.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_microvm_images_list_request(
+            page=page,
+            per_page=per_page,
+            category=category,
+            arch=arch,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get(self, slug: str, *, arch: str = "x86_64", **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a MicroVM image.
+
+        To show information about a MicroVM image, send a GET request to
+        ``/v2/microvms/microvm_images/{slug}``. The response includes ``versions``\\ : the
+        versions that you can pin, newest first, each with its changelog.
+
+        :param slug: The slug of the MicroVM image. Required.
+        :type slug: str
+        :keyword arch: The CPU architecture of the images. Only ``x86_64`` is available today. Default
+         value is "x86_64".
+        :paramtype arch: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "microvm_image": {
+                        "arch": "str",  # The CPU architecture of the image. Required.
+                        "create": {
+                            "defaults": {
+                                "size": {
+                                    "cpu": 0,  # The number of vCPUs. Required.
+                                    "memory": 0,  # The amount of memory, in MiB.
+                                      Required.
+                                    "disk": 0  # Optional. The size of the disk,
+                                      in GB. Set by the size.
+                                },
+                                "egress_policy": {
+                                    "credentials": [
+                                        {
+                                            "host": "str",  # An exact
+                                              host. Wildcards and IP addresses are not allowed.
+                                              Required.
+                                            "secret": "str",  # The
+                                              credential value. It is stored in a secrets vault, never
+                                              returned by the API, and cannot be read back. Required.
+                                            "path_prefix": "str",  #
+                                              Optional. Only requests whose path starts with this
+                                              prefix get the credential. Must start with ``/``.
+                                              Defaults to every path.
+                                            "scheme": "bearer"  #
+                                              Optional. Default value is "bearer". How the value is
+                                              sent. ``bearer`` sends ``Bearer <secret>``"" ; ``raw``
+                                              sends the secret as is. Known values are: "bearer" and
+                                              "raw".
+                                        }
+                                    ],
+                                    "default_action": "deny",  # Optional.
+                                      Default value is "deny". What to do with a destination no rule
+                                      matches. ``deny`` refuses it (an HTTP request gets a 403 and a
+                                      TLS connection is closed). Known values are: "deny" and "allow".
+                                    "rules": [
+                                        {
+                                            "domain": "str",  # Optional.
+                                              An exact host such as ``api.example.com``"" , or a
+                                              wildcard such as ``*.example.com``.
+                                            "ip": "str"  # Optional. An
+                                              exact IP address. CIDR ranges are not supported.
+                                        }
+                                    ]
+                                },
+                                "http_port": 0,  # Optional. The port on which the
+                                  workload speaks HTTP. Omitted when the image has no HTTP port.
+                                "http_protocol": "str",  # Optional. The protocol
+                                  spoken on ``http_port``. Omitted when the image has no HTTP port.
+                                  Known values are: "http" and "http2".
+                                "ports": [
+                                    0  # Optional. The guest ports that a create
+                                      opens for ingress.
+                                ]
+                            },
+                            "requirements": {
+                                "min_size": {
+                                    "cpu": 0,  # The number of vCPUs. Required.
+                                    "memory": 0,  # The amount of memory, in MiB.
+                                      Required.
+                                    "disk": 0  # Optional. The size of the disk,
+                                      in GB. Set by the size.
+                                },
+                                "privileged": bool,  # True when the image needs the
+                                  privileged profile. A create is rejected for a team that does not
+                                  have it enabled. Required.
+                                "regions": [
+                                    "str"  # The regions where a create from this
+                                      version can run. A create in another region is rejected. The list
+                                      is never empty. Required.
+                                ],
+                                "required_env": [
+                                    {
+                                        "name": "str"  # Required.
+                                    }
+                                ]
+                            }
+                        },
+                        "details": {
+                            "category": "str",  # The slug of the category of the image.
+                              Required.
+                            "name": "str",  # The display name of the image. Required.
+                            "default_command": "str",  # Optional. What the image runs.
+                              It is for display only.
+                            "description": "str",  # Optional. A longer description of
+                              the image.
+                            "docs_url": "str",  # Optional. A link to the documentation
+                              of the image.
+                            "env": [
+                                {
+                                    "name": "str",  # Required.
+                                    "description": "str"  # Optional. The
+                                      environment variables that a create can set. The ones it must set
+                                      are in ``create.requirements.required_env``. Only names and
+                                      descriptions are listed, never a value.
+                                }
+                            ],
+                            "icon_url": "str",  # Optional. A link to the icon of the
+                              image.
+                            "ports": [
+                                {
+                                    "port": 0,  # Required.
+                                    "protocol": "str",  # Required.
+                                    "description": "str"  # Optional. The ports
+                                      that the workload listens on. The ports a create opens by default
+                                      are in ``create.defaults.ports``.
+                                }
+                            ],
+                            "tagline": "str",  # Optional. A one-line summary of the
+                              image.
+                            "upstream": {
+                                "license": "str",  # Optional. The SPDX identifier of
+                                  the upstream license.
+                                "project": "str",  # Optional. The upstream project
+                                  of the image.
+                                "url": "str"  # Optional. The upstream project of the
+                                  image.
+                            }
+                        },
+                        "slug": "str",  # The identifier of the image. Required.
+                        "version": "str",  # The newest published version. Required.
+                        "published_at": "2020-02-20 00:00:00",  # Optional. When the newest
+                          version was published.
+                        "versions": [
+                            {
+                                "version": "str",  # The version of the image, for
+                                  example ``17.4-r3``"" : the upstream version and the build number.
+                                  Treat it as opaque. Required.
+                                "changelog": {
+                                    "str": {}  # Optional. What changed against
+                                      the version before it. Omitted when the version has no changelog.
+                                },
+                                "published_at": "2020-02-20 00:00:00"  # Optional.
+                                  When the version was published.
+                            }
+                        ]
+                    }
+                }
+                # response body for status code(s): 400, 404
+                response == {
+                    "code": "str",  # A service-defined error code. Required.
+                    "message": "str"  # A human-readable description of the error. Required.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_microvm_images_get_request(
+            slug=slug,
+            arch=arch,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
