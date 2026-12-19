@@ -37,7 +37,7 @@ from .sandbox_transfer_fake import (
     attach_sync,
 )
 
-SANDBOX = "sb-1"
+SANDBOX = "00000000-0000-4000-8000-000000000001"
 DATA = b"0123456789"
 DIGEST = hashlib.sha256(DATA).hexdigest()
 

@@ -36,6 +36,7 @@ from .ingress import PreviewUrl
 from ._workspaces import WorkspaceInfo, WorkspaceState
 from .workspaces import Workspace
 from .errors import (
+    AlreadyExistsError,
     AuthenticationError,
     CommandError,
     ConflictError,
@@ -60,6 +61,7 @@ from .types import (
 )
 
 __all__ = [
+    "AlreadyExistsError",
     "DEFAULT_INSIGHTS_REGION",
     "DEFAULT_PREVIEW_PORTS",
     "PreviewUrl",

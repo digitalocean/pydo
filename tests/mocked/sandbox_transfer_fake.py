@@ -69,7 +69,7 @@ def api_error(status: int, message: str, headers: Optional[Dict[str, str]] = Non
 class FakeTransfers:
     """The eight routes of ``/v2/sandboxes/{id}/files`` for one sandbox."""
 
-    sandbox_id: str = "sb-1"
+    sandbox_id: str = "00000000-0000-4000-8000-000000000001"
     upload_id: str = "up-1"
     download_id: str = "dl-1"
     #: Bytes per part the start response asks for.

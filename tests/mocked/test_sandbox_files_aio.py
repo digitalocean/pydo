@@ -30,11 +30,12 @@ from .sandbox_transfer_fake import FakeTransfers, attach_async
 pytestmark = pytest.mark.asyncio
 
 API = "https://sandbox.test"
+SB = "00000000-0000-4000-8000-000000000001"
 CONN = {"token": "test-token", "api_url": API}
 
 
 def route(name):
-    return re.compile(rf"^{re.escape(API)}/v2/sandboxes/sb-1/files/{name}(\?.*)?$")
+    return re.compile(rf"^{re.escape(API)}/v2/sandboxes/{SB}/files/{name}(\?.*)?$")
 
 
 def entry(**extra):
@@ -81,16 +82,16 @@ def mock():
 @pytest_asyncio.fixture
 async def sandbox(mock):
     mock.get(
-        API + "/v2/sandboxes/sb-1",
+        API + "/v2/sandboxes/" + SB,
         payload={
             "sandbox": {
-                "sandbox_id": "sb-1",
+                "sandbox_id": SB,
                 "template": "coding-base",
                 "state": "SANDBOX_STATE_RUNNING",
             }
         },
     )
-    sb = await Sandbox.get("sb-1", **CONN)
+    sb = await Sandbox.get(SB, **CONN)
     mock.requests.clear()
     yield sb
     await sb.close()

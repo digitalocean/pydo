@@ -22,6 +22,7 @@ from pydo.aio.sandbox import (
 from pydo.aio.sandbox import sandbox as sandbox_module
 
 pytestmark = pytest.mark.asyncio
+SB = "00000000-0000-4000-8000-000000000001"
 
 
 def raw(sandbox_id, state="SANDBOX_STATE_RUNNING"):
@@ -89,9 +90,9 @@ def fake(monkeypatch):
 async def test_create_pause_resume_kill(fake):
     clients = fake(
         {
-            "create": [(201, {"sandbox": raw("sb-1")})],
-            "post_pause": [(200, {"sandbox": raw("sb-1", "SANDBOX_STATE_PAUSED")})],
-            "post_resume": [(200, {"sandbox": raw("sb-1")})],
+            "create": [(201, {"sandbox": raw(SB)})],
+            "post_pause": [(200, {"sandbox": raw(SB, "SANDBOX_STATE_PAUSED")})],
+            "post_resume": [(200, {"sandbox": raw(SB)})],
             "delete": [(200, {})],
         }
     )
@@ -121,11 +122,11 @@ async def test_by_id_pause(fake):
 async def test_connect_resumes_a_paused_sandbox(fake):
     fake(
         {
-            "get": [(200, {"sandbox": raw("sb-1", "SANDBOX_STATE_PAUSED")})],
-            "post_resume": [(200, {"sandbox": raw("sb-1")})],
+            "get": [(200, {"sandbox": raw(SB, "SANDBOX_STATE_PAUSED")})],
+            "post_resume": [(200, {"sandbox": raw(SB)})],
         }
     )
-    assert (await Sandbox.connect("sb-1")).state == "SANDBOX_STATE_RUNNING"
+    assert (await Sandbox.connect(SB)).state == "SANDBOX_STATE_RUNNING"
 
 
 async def test_list_pages_and_async_for(fake):
@@ -234,11 +235,11 @@ async def test_options_are_validated_before_sending(fake):
 
 
 async def test_async_with_kills_and_closes(fake):
-    clients = fake({"create": [(201, {"sandbox": raw("sb-1")})], "delete": [(200, {})]})
+    clients = fake({"create": [(201, {"sandbox": raw(SB)})], "delete": [(200, {})]})
     async with await SandboxClient(token="t").Sandbox.create(
         template="coding-base"
     ) as sb:
-        assert sb.sandbox_id == "sb-1"
+        assert sb.sandbox_id == SB
     assert clients[0].sandboxes.calls[-1][0] == "delete"
     assert clients[0].closed
 
@@ -246,7 +247,7 @@ async def test_async_with_kills_and_closes(fake):
 async def test_async_with_keeps_the_body_error_when_kill_fails(fake):
     clients = fake(
         {
-            "create": [(201, {"sandbox": raw("sb-1")})],
+            "create": [(201, {"sandbox": raw(SB)})],
             "delete": [(403, {"id": "forbidden", "message": "denied"})],
         }
     )
@@ -259,7 +260,7 @@ async def test_async_with_keeps_the_body_error_when_kill_fails(fake):
 async def test_async_with_raises_the_kill_error_when_the_body_passed(fake):
     clients = fake(
         {
-            "create": [(201, {"sandbox": raw("sb-1")})],
+            "create": [(201, {"sandbox": raw(SB)})],
             "delete": [(403, {"id": "forbidden", "message": "denied"})],
         }
     )
@@ -274,11 +275,11 @@ async def test_wait_until_running_polls(fake):
     fake(
         {
             "get": [
-                (200, {"sandbox": raw("sb-1", "SANDBOX_STATE_CREATING")}),
-                (200, {"sandbox": raw("sb-1")}),
+                (200, {"sandbox": raw(SB, "SANDBOX_STATE_CREATING")}),
+                (200, {"sandbox": raw(SB)}),
             ]
         }
     )
-    sb = await Sandbox.get("sb-1")
+    sb = await Sandbox.get(SB)
     await sb.wait_until_running(poll_interval=0.001)
     assert sb.state == "SANDBOX_STATE_RUNNING"

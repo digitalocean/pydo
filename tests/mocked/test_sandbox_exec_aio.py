@@ -17,7 +17,7 @@ from pydo.aio.sandbox import sandbox as sandbox_module
 
 pytestmark = pytest.mark.asyncio
 
-ID = "sb-1"
+ID = "00000000-0000-4000-8000-000000000001"
 RAW = {
     "sandbox_id": ID,
     "template": "coding-base",
@@ -116,7 +116,7 @@ def install(monkeypatch):
     return make
 
 
-EXEC_URL = ("https://sandbox.test/v2/sandboxes/sb-1/exec", True)
+EXEC_URL = ("https://sandbox.test/v2/sandboxes/" + ID + "/exec", True)
 
 
 async def test_run_streams_and_collects_output(install):
@@ -289,7 +289,9 @@ async def test_list_returns_keep_alive_execs(install):
     client = install(
         stream=FakeStreamResponse(200, []),
         pipeline_handlers={
-            "/v2/sandboxes/sb-1/exec": FakeStreamResponse(
+            "/v2/sandboxes/"
+            + ID
+            + "/exec": FakeStreamResponse(
                 200,
                 body={
                     "execs": [
@@ -312,7 +314,7 @@ async def test_list_returns_keep_alive_execs(install):
     assert listed[0].workdir == "/w"
     assert listed[0].started_at is not None
     assert any(
-        url.endswith("/v2/sandboxes/sb-1/exec") and not stream
+        url.endswith("/v2/sandboxes/" + ID + "/exec") and not stream
         for url, stream in client.requested
     )
 
@@ -382,7 +384,7 @@ async def test_kill_posts_to_the_exec_kill_route(install):
     sb = await Sandbox.get(ID)
     await sb.exec.kill("ex-1")
     assert any(
-        url.endswith("/v2/sandboxes/sb-1/exec/ex-1/kill") and not stream
+        url.endswith("/v2/sandboxes/" + ID + "/exec/ex-1/kill") and not stream
         for url, stream in client.requested
     )
 

@@ -22,7 +22,7 @@ from pydo.sandbox._exec import JsonObjectReader, parse_duration
 
 API = "https://sandbox.test"
 CONN = {"token": "test-token", "api_url": API}
-ID = "sb-1"
+ID = "00000000-0000-4000-8000-000000000001"
 EXEC = API + f"/v2/sandboxes/{ID}/exec"
 RAW = {
     "sandbox_id": ID,

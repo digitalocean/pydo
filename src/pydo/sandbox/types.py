@@ -4,9 +4,12 @@
 # ------------------------------------
 """Types shared by the sync and async Sandbox SDK."""
 
-from dataclasses import dataclass
+import re
+import unicodedata
+from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence
+from urllib.parse import quote
 
 from .errors import SandboxError
 
@@ -24,6 +27,23 @@ DEFAULT_TEMPLATE = "coding-base"
 #: ``size_slug`` used when ``size`` is omitted. It must be an enabled size.
 DEFAULT_SIZE = "mars-2vcpu-4gb"
 
+#: Create attempts ``get_or_create`` makes before it gives up.
+GET_OR_CREATE_ATTEMPTS = 3
+
+#: Seconds ``get_or_create`` waits for the sandbox holding the name to be running
+#: or paused, and how often it reads it meanwhile. Same as ``wait_until_running``.
+HOLDER_WAIT_TIMEOUT = 120.0
+HOLDER_POLL_INTERVAL = 1.0
+
+# TODO(MSANDBOX-934): the ticket's examples filter with ``state=running`` while the
+# API takes ``SANDBOX_STATE_RUNNING``. Friendly values are mapped here until the
+# wire format is settled; anything else is sent as given.
+_FRIENDLY_STATES = {
+    "running": RUNNING,
+    "paused": PAUSED,
+    "creating": CREATING,
+}
+
 
 @dataclass
 class SandboxInfo:
@@ -38,6 +58,10 @@ class SandboxInfo:
     restored_from_snapshot_id: Optional[str] = None
     #: The persistent workspace attached to the sandbox, if any.
     workspace_id: Optional[str] = None
+    #: The name given at create, unique among the team's live sandboxes, if any.
+    name: Optional[str] = None
+    #: Key-value labels given at create.
+    labels: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -75,6 +99,8 @@ def to_info(body: Any) -> SandboxInfo:
         created_at=_parse_time(created) if created else None,
         restored_from_snapshot_id=raw.get("restored_from_snapshot_id"),
         workspace_id=raw.get("workspace_id"),
+        name=raw.get("name") or None,
+        labels=dict(raw.get("labels") or {}),
     )
 
 
@@ -95,6 +121,8 @@ def create_body(
     mounts: Optional[Sequence[Mapping[str, Any]]] = None,
     workspace_id: Optional[str] = None,
     ingress_ports: Optional[Sequence[int]] = None,
+    name: Optional[str] = None,
+    labels: Optional[Mapping[str, str]] = None,
 ) -> dict:
     """Validates create arguments and builds the request body."""
     restore = restore_from_snapshot_id
@@ -144,7 +172,102 @@ def create_body(
         from ._ingress import check_ports  # pylint: disable=import-outside-toplevel
 
         body["ingress_ports"] = check_ports(ingress_ports)
+    if name is not None:
+        body["name"] = check_name(name, "Sandbox.create")
+    if labels:
+        body["labels"] = _labels_body(labels)
     return body
+
+
+_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$")
+_LABEL_KEY = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,61}[A-Za-z0-9])?$")
+_UUID = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE
+)
+_MAX_LABELS = 50
+_MAX_LABEL_VALUE = 255
+
+
+def is_sandbox_id(value: str) -> bool:
+    """True when ``value`` has the UUID form of a sandbox id. A name never does."""
+    return bool(_UUID.fullmatch(str(value)))
+
+
+def check_name(name: str, where: str) -> str:
+    """Checks a sandbox name: 1 to 64 letters, digits, ``-``, ``.`` and ``_``.
+
+    It starts and ends with a letter or digit and is never in UUID form, so
+    ``Sandbox.get`` can tell a name from an id.
+    """
+    if not isinstance(name, str) or not _NAME.fullmatch(name) or is_sandbox_id(name):
+        raise SandboxError(
+            "%s: `name` must be 1 to 64 letters, digits, '-', '.' or '_', start and "
+            "end with a letter or digit, and not look like a sandbox id" % where
+        )
+    return name
+
+
+def _check_label(key: Any, value: Any, where: str) -> None:
+    if not isinstance(key, str) or not _LABEL_KEY.fullmatch(key):
+        raise SandboxError(
+            "%s: label key %r must be 1 to 63 letters, digits, '-', '.' or '_', "
+            "starting and ending with a letter or digit" % (where, key)
+        )
+    # TODO(MSANDBOX-934): keys under a reserved prefix (``do.`` in the plan, ``do:``
+    # in the ticket) are refused by the server. Check them here once it is settled.
+    if not isinstance(value, str) or len(value) > _MAX_LABEL_VALUE:
+        raise SandboxError(
+            "%s: the value of label %r must be a string of at most %d characters"
+            % (where, key, _MAX_LABEL_VALUE)
+        )
+    if any(unicodedata.category(c) == "Cc" for c in value):
+        raise SandboxError(
+            "%s: the value of label %r must not contain control characters"
+            % (where, key)
+        )
+
+
+def _labels_body(labels: Mapping[str, str]) -> dict:
+    if len(labels) > _MAX_LABELS:
+        raise SandboxError("Sandbox.create: at most %d `labels`" % _MAX_LABELS)
+    for key, value in labels.items():
+        _check_label(key, value, "Sandbox.create")
+    return dict(labels)
+
+
+def state_filter(state: Optional[SandboxState]) -> Optional[SandboxState]:
+    """The wire value for a ``state`` filter. ``running`` and the like are mapped."""
+    if state is None:
+        return None
+    return _FRIENDLY_STATES.get(str(state).lower(), state)
+
+
+def list_params(
+    name: Optional[str],
+    labels: Optional[Mapping[str, str]],
+    template: Optional[str],
+) -> Dict[str, Any]:
+    """Query parameters for the list filters the generated operation does not know.
+
+    Labels become repeated ``label=key:value``. Values are quoted here because the
+    pipeline adds extra parameters as given.
+    """
+    params: Dict[str, Any] = {}
+    if name is not None:
+        if not str(name).strip():
+            raise SandboxError("Sandbox.list: `name` must not be empty")
+        params["name"] = quote(str(name), safe="")
+    if labels:
+        pairs: List[str] = []
+        for key, value in labels.items():
+            _check_label(key, value, "Sandbox.list")
+            pairs.append(quote("%s:%s" % (key, value), safe=""))
+        params["label"] = pairs
+    if template is not None:
+        if not str(template).strip():
+            raise SandboxError("Sandbox.list: `template` must not be empty")
+        params["template"] = quote(str(template), safe="")
+    return params
 
 
 _MOUNT_KEYS = ("path", "bucket", "endpoint", "access_key", "secret_key")

@@ -18,7 +18,7 @@ from pydo.aio.sandbox import sandbox as sandbox_module
 
 pytestmark = pytest.mark.asyncio
 
-ID = "sb-1"
+ID = "00000000-0000-4000-8000-000000000001"
 RAW = {
     "sandbox_id": ID,
     "template": "coding-base",
@@ -147,7 +147,7 @@ async def test_start_and_run_collect_output(install):
     assert name == "create_command"
     assert args == (ID, {"cmd": "bash", "args": ["-lc", 'echo "Hello"'], "cwd": "/w"})
     assert client._client._pipeline and client.requested == [
-        ("https://sandbox.test/v2/sandboxes/sb-1/commands/42/stream", True)
+        ("https://sandbox.test/v2/sandboxes/" + ID + "/commands/42/stream", True)
     ]
     assert client.stream.closed
 

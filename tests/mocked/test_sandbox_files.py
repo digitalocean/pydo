@@ -25,8 +25,9 @@ from pydo.sandbox import (
 from .sandbox_transfer_fake import FakeTransfers, attach_sync
 
 API = "https://sandbox.test"
+SB = "00000000-0000-4000-8000-000000000001"
 CONN = {"token": "test-token", "api_url": API}
-FILES = API + "/v2/sandboxes/sb-1/files"
+FILES = API + "/v2/sandboxes/" + SB + "/files"
 
 
 def entry(**extra):
@@ -68,16 +69,16 @@ def sleeps(monkeypatch):
 def sandbox(rsps):
     rsps.add(
         responses.GET,
-        API + "/v2/sandboxes/sb-1",
+        API + "/v2/sandboxes/" + SB,
         json={
             "sandbox": {
-                "sandbox_id": "sb-1",
+                "sandbox_id": SB,
                 "template": "coding-base",
                 "state": "SANDBOX_STATE_RUNNING",
             }
         },
     )
-    sb = Sandbox.get("sb-1", **CONN)
+    sb = Sandbox.get(SB, **CONN)
     rsps.calls.reset()
     yield sb
     sb.close()

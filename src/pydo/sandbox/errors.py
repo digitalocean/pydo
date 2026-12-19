@@ -67,6 +67,20 @@ class ConflictError(SandboxError):
     """409: the sandbox state conflicts with the request."""
 
 
+class AlreadyExistsError(ConflictError):
+    """409 ``name_conflict``: a live sandbox of your team already has the name.
+
+    ``sandbox_id`` is that sandbox. It may still be ``CREATING``.
+    """
+
+    def __init__(
+        self, message: str, *, sandbox_id: Optional[str] = None, **kwargs: Any
+    ) -> None:
+        super().__init__(message, **kwargs)
+        #: The sandbox that holds the name.
+        self.sandbox_id = sandbox_id
+
+
 class RateLimitError(SandboxError):
     """429: see ``retry_after``."""
 
@@ -135,14 +149,17 @@ def build_error(
         raw = headers.get("Retry-After")
         if raw is not None and str(raw).isdigit():
             retry_after = int(raw)
+    fields: dict = {
+        "status": status,
+        "code": body.get("id"),
+        "request_id": body.get("request_id") or _header(headers, "x-request-id"),
+        "retry_after": retry_after,
+    }
+    text = body.get("message") or message or "HTTP %s" % status
+    if status == 409 and body.get("id") == "name_conflict":
+        return AlreadyExistsError(text, sandbox_id=body.get("sandbox_id"), **fields)
     cls = _BY_STATUS.get(status) or (ServiceError if status >= 500 else SandboxError)
-    return cls(
-        body.get("message") or message or "HTTP %s" % status,
-        status=status,
-        code=body.get("id"),
-        request_id=body.get("request_id") or _header(headers, "x-request-id"),
-        retry_after=retry_after,
-    )
+    return cls(text, **fields)
 
 
 #: What the HTTP pipeline raises when no response came back at all: the host was
