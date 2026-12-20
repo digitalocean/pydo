@@ -52,6 +52,14 @@ CHUNK = 1 << 20
 #: not started on a URL that dies mid-request.
 URL_EXPIRY_MARGIN = 30.0
 
+#: Files of this remaining size and smaller use the direct write route.
+DIRECT_MAX_BYTES = 50 * 1024 * 1024
+
+#: ``DOWSSHA1`` + 64 lowercase hex SHA-256 characters + LF.
+DIRECT_FOOTER_SIZE = 8 + 64 + 1
+
+DIRECT_FOOTER_MAGIC = b"DOWSSHA1"
+
 #: Statuses from Spaces that are worth sending the same request again.
 RETRYABLE_STORAGE_STATUSES = frozenset([408, 429, 500, 502, 503, 504])
 
@@ -63,8 +71,8 @@ FINAL_STATUSES = frozenset(["completed", "failed", "aborted"])
 class FileTransferResult:
     """The outcome of ``upload_file`` or ``download_file``."""
 
-    #: The transfer's ID. Quote it to support.
-    transfer_id: str
+    #: The staged transfer's ID. ``None`` for a direct transfer.
+    transfer_id: Optional[str]
     #: Bytes in the file: copied into the sandbox, or written to the destination.
     bytes_written: int
     #: Lowercase hex SHA-256 of those bytes.
@@ -101,6 +109,10 @@ class Source:
             )
         return data
 
+    def body(self) -> "SourceBody":
+        """A seekable, chunked HTTP request body for the remaining source."""
+        return SourceBody(self)
+
     def sha256(self) -> str:
         """The lowercase hex SHA-256 of the whole source."""
         digest = hashlib.sha256()
@@ -121,6 +133,60 @@ class Source:
 
     def __exit__(self, *_exc: Any) -> None:
         self.close()
+
+
+class SourceBody(io.RawIOBase):
+    """A request body that reads a :class:`Source` only as the transport asks.
+
+    ``seek`` lets the HTTP pipeline restart a failed request without buffering
+    the file, and follows the same current-position rules as ``Source``.
+    """
+
+    def __init__(self, source: Source) -> None:
+        super().__init__()
+        self._source = source
+        self._position = 0
+
+    def readable(self) -> bool:
+        """This body is readable by requests and aiohttp."""
+        return True
+
+    def seekable(self) -> bool:
+        """This body can rewind for a request retry."""
+        return True
+
+    def read(self, length: int = -1) -> bytes:
+        """Reads the next chunk, or the rest when ``length`` is negative."""
+        self._checkClosed()
+        remaining = self._source.size - self._position
+        if length is None or length < 0 or length > remaining:
+            length = remaining
+        if length == 0:
+            return b""
+        data = self._source.read_at(self._position, length)
+        self._position += len(data)
+        return data
+
+    def tell(self) -> int:
+        """The source-relative position, initially zero."""
+        self._checkClosed()
+        return self._position
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        """Rewinds for an HTTP retry; also supports the usual seek modes."""
+        self._checkClosed()
+        if whence == io.SEEK_SET:
+            target = offset
+        elif whence == io.SEEK_CUR:
+            target = self._position + offset
+        elif whence == io.SEEK_END:
+            target = self._source.size + offset
+        else:
+            raise ValueError("invalid whence")
+        if target < 0:
+            raise ValueError("negative seek position")
+        self._position = min(target, self._source.size)
+        return self._position
 
 
 def _read_fully(read: Callable[[int], bytes], length: int) -> bytes:
@@ -444,6 +510,30 @@ def upload_result(
         bytes_written=_int(doc.get("bytes_written")) or size,
         sha256=reported or digest,
     )
+
+
+def direct_download_payload(body: bytes) -> Tuple[bytes, str]:
+    """Strips a direct read's fixed footer and verifies its SHA-256."""
+    footer = body[-DIRECT_FOOTER_SIZE:]
+    encoded = footer[8:-1]
+    if (
+        len(body) < DIRECT_FOOTER_SIZE
+        or not footer.startswith(DIRECT_FOOTER_MAGIC)
+        or not footer.endswith(b"\n")
+        or any(byte not in b"0123456789abcdef" for byte in encoded)
+    ):
+        raise SandboxError(
+            "the direct download is truncated or does not have a valid SHA-256 footer"
+        )
+    payload = body[:-DIRECT_FOOTER_SIZE]
+    digest = hashlib.sha256(payload).hexdigest()
+    expected = encoded.decode("ascii")
+    if digest != expected:
+        raise SandboxError(
+            f"the download failed its integrity check: SHA-256 {digest}, "
+            f"expected {expected}"
+        )
+    return payload, digest
 
 
 def download_result(

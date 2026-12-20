@@ -72,8 +72,11 @@ def client():
 
 
 @pytest.fixture
-def make(rsps):
-    def build(**options):
+def make(rsps, monkeypatch):
+    def build(direct=False, **options):
+        if not direct:
+            monkeypatch.setattr(_transfers, "DIRECT_MAX_BYTES", -1)
+            options.setdefault("read_script", [413])
         options.setdefault("upload_polls_before_final", 0)
         options.setdefault("download_polls_before_final", 0)
         return attach_sync(rsps, FakeTransfers(**options))
@@ -564,6 +567,199 @@ def test_a_bad_destination_fails_before_any_request(client, make, tmp_path):
     with pytest.raises(SandboxError, match="remote_path"):
         download(client, io.BytesIO(), "")
     assert not fake.requests
+
+
+# -- direct small-file routes ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "size", [0, len(DATA), _transfers.DIRECT_MAX_BYTES], ids=["empty", "below", "exact"]
+)
+def test_direct_upload_boundaries(client, make, size):
+    fake = make(direct=True)
+    payload = DATA if size == len(DATA) else b"x" * size
+    progress = []
+
+    result = upload(
+        client, payload, on_progress=lambda done, total: progress.append((done, total))
+    )
+
+    assert fake.direct_upload == payload
+    assert result == FileTransferResult(None, size, sha(payload))
+    assert progress == [(size, size)]
+    [request] = fake.calls("POST", "/write")
+    assert header(request, "Authorization") == "Bearer test-token"
+    assert header(request, "X-Content-Sha256") == sha(payload)
+    assert header(request, "Content-Type") == "application/octet-stream"
+    assert header(request, "Content-Length") == str(size)
+    assert not fake.calls("POST", "/upload")
+    assert not fake.storage_requests()
+
+
+def test_direct_upload_encodes_path_and_archive_flag(client, make):
+    fake = make(direct=True)
+    path = "/workspace/a b/#?&%.bin"
+    upload(client, path=path, is_archive=True)
+    [request] = fake.calls("POST", "/write")
+    assert request.query == {"path": path, "is_archive": "true"}
+
+
+def test_direct_upload_reads_from_the_current_position(client, make):
+    fake = make(direct=True)
+    source = io.BytesIO(b"prefix" + DATA)
+    source.seek(6)
+    upload(client, source)
+    assert fake.direct_upload == DATA
+
+
+def test_direct_upload_retries_a_busy_sandbox(client, make, sleeps):
+    fake = make(direct=True, write_script=[503])
+    assert upload(client).transfer_id is None
+    assert len(fake.calls("POST", "/write")) == 2
+    assert sleeps == [0.5]
+
+
+def test_direct_upload_retries_a_network_failure_from_the_start(client, make):
+    fake = make(direct=True, write_script=[requests.ConnectionError("reset")])
+    assert upload(client).transfer_id is None
+    assert fake.direct_upload == DATA
+    assert len(fake.calls("POST", "/write")) == 2
+
+
+def test_upload_above_the_cutoff_still_stages(client, make, monkeypatch):
+    fake = make(direct=True)
+    monkeypatch.setattr(_transfers, "DIRECT_MAX_BYTES", len(DATA))
+    result = upload(client, DATA + b"x")
+    assert result == FileTransferResult("up-1", len(DATA) + 1, sha(DATA + b"x"))
+    assert fake.uploaded() == DATA + b"x"
+    assert len(fake.calls("POST", "/upload")) == 1
+    assert fake.storage_requests()
+    assert not fake.calls("POST", "/write")
+
+
+def test_direct_download_is_one_verified_atomic_transfer(client, make, tmp_path):
+    payload = PAYLOAD + b"\x00DOWSSHA1-not-the-footer"
+    fake = make(direct=True, payload=payload)
+    dest = tmp_path / "out.bin"
+    dest.write_bytes(b"old")
+    progress = []
+
+    result = download(
+        client, dest, on_progress=lambda done, total: progress.append((done, total))
+    )
+
+    assert result == FileTransferResult(None, len(payload), sha(payload))
+    assert dest.read_bytes() == payload
+    assert os.listdir(tmp_path) == ["out.bin"]
+    [request] = fake.calls("GET", "/read")
+    assert request.query == {"path": "/workspace/a.bin", "as_archive": "false"}
+    assert header(request, "Authorization") == "Bearer test-token"
+    assert len(fake.api_requests()) == 1
+    assert not fake.calls("POST", "/download")
+    assert not fake.storage_requests()
+    assert progress == [(len(payload), len(payload))]
+
+
+def test_direct_download_of_an_empty_file_uses_only_its_footer(client, make):
+    fake = make(direct=True, payload=b"")
+    sink = io.BytesIO()
+    assert download(client, sink) == FileTransferResult(None, 0, sha(b""))
+    assert sink.getvalue() == b""
+    assert len(fake.calls("GET", "/read")) == 1
+
+
+def test_direct_download_encodes_path_and_archive_flag(client, make):
+    fake = make(direct=True, payload=b"tar")
+    path = "/workspace/a dir/#?&%"
+    sink = io.BytesIO()
+    download(client, sink, path=path, as_archive=True)
+    assert sink.getvalue() == b"tar"
+    [request] = fake.calls("GET", "/read")
+    assert request.query == {"path": path, "as_archive": "true"}
+
+
+@pytest.mark.parametrize(
+    "body, message",
+    [
+        (b"", "footer"),
+        (PAYLOAD + b"DOWSSHA1" + sha(PAYLOAD).encode()[:-1], "footer"),
+        (PAYLOAD + b"NOTSHA1!" + sha(PAYLOAD).encode() + b"\n", "footer"),
+        (PAYLOAD + b"DOWSSHA1" + sha(PAYLOAD).upper().encode() + b"\n", "footer"),
+        (PAYLOAD + b"DOWSSHA1" + b"0" * 64 + b"\n", "integrity check"),
+    ],
+    ids=["missing", "truncated", "magic", "uppercase", "mismatch"],
+)
+def test_invalid_direct_download_never_falls_back_or_replaces_the_destination(
+    client, make, tmp_path, body, message
+):
+    fake = make(direct=True, direct_read_body=body)
+    dest = tmp_path / "out.bin"
+    dest.write_bytes(b"old")
+    with pytest.raises(SandboxError, match=message):
+        download(client, dest)
+    assert dest.read_bytes() == b"old"
+    assert os.listdir(tmp_path) == ["out.bin"]
+    assert len(fake.calls("GET", "/read")) == 1
+    assert not fake.calls("POST", "/download")
+    assert not fake.storage_requests()
+
+
+def test_direct_download_only_a_413_falls_back_to_staged(client, make, tmp_path):
+    fake = make(direct=True, payload=PAYLOAD, read_script=[(413, "too large")])
+    dest = tmp_path / "out.bin"
+    result = download(client, dest)
+    assert result == FileTransferResult("dl-1", len(PAYLOAD), sha(PAYLOAD))
+    assert dest.read_bytes() == PAYLOAD
+    assert len(fake.calls("GET", "/read")) == 1
+    assert len(fake.calls("POST", "/download")) == 1
+    assert len(fake.storage_requests()) == 1
+
+
+@pytest.mark.parametrize(
+    "status, kind",
+    [
+        (403, PermissionDeniedError),
+        (404, NotFoundError),
+        (409, ConflictError),
+        (429, RateLimitError),
+        (500, ServiceError),
+        (503, ServiceError),
+    ],
+)
+def test_direct_download_other_errors_never_fall_back(
+    client, make, tmp_path, sleeps, status, kind
+):  # pylint: disable=too-many-arguments
+    attempts = 4 if status in (429, 503) else 1
+    fake = make(direct=True, payload=PAYLOAD, read_script=[status] * attempts)
+    dest = tmp_path / "out.bin"
+    with pytest.raises(kind):
+        download(client, dest)
+    assert len(fake.calls("GET", "/read")) == attempts
+    assert sleeps == ([0.5, 1.0, 2.0] if attempts == 4 else [])
+    assert not fake.calls("POST", "/download")
+    assert not fake.storage_requests()
+    assert os.listdir(tmp_path) == []
+
+
+def test_direct_download_network_retry_does_not_duplicate_a_sink(client, make):
+    class Pipe:  # pylint: disable=too-few-public-methods
+        """A write-only destination that cannot be rewound."""
+
+        def __init__(self):
+            self.data = b""
+
+        def write(self, data):
+            self.data += data
+
+    fake = make(
+        direct=True,
+        payload=PAYLOAD,
+        read_script=[requests.ConnectionError("reset")],
+    )
+    sink = Pipe()
+    assert download(client, sink).transfer_id is None
+    assert sink.data == PAYLOAD
+    assert len(fake.calls("GET", "/read")) == 2
 
 
 # -- the pure pieces -------------------------------------------------------

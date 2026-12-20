@@ -45,6 +45,24 @@ class Req:
     def version(self) -> Optional[str]:
         return (parse_qs(urlparse(self.url).query).get("v") or [None])[0]
 
+    @property
+    def query(self) -> Dict[str, str]:
+        return {
+            key: values[0] for key, values in parse_qs(urlparse(self.url).query).items()
+        }
+
+
+def _body_bytes(body: Any) -> bytes:
+    if body is None:
+        return b""
+    if isinstance(body, bytes):
+        return body
+    if isinstance(body, str):
+        return body.encode()
+    if hasattr(body, "read"):
+        return body.read()
+    return b"".join(body)
+
 
 def _json(status: int, doc: Any, headers: Optional[Dict[str, str]] = None):
     out = {"Content-Type": "application/json"}
@@ -88,6 +106,12 @@ class FakeTransfers:
     put_script: Dict[int, List[Any]] = field(default_factory=dict)
     download_start_script: List[Any] = field(default_factory=list)
     get_script: List[Any] = field(default_factory=list)
+    write_script: List[Any] = field(default_factory=list)
+    read_script: List[Any] = field(default_factory=list)
+
+    #: Direct upload bytes and an optional unmodified direct read body.
+    direct_upload: bytes = b""
+    direct_read_body: Optional[bytes] = None
 
     #: Polls answered ``in_progress`` before the final answer.
     upload_polls_before_final: int = 1
@@ -163,6 +187,24 @@ class FakeTransfers:
         if not req.path.startswith(prefix):
             return api_error(404, "sandbox not found")
         route = req.path[len(prefix) :]
+
+        if route == "write" and req.method == "POST":
+            failed = self._scripted(self.write_script)
+            if failed:
+                return failed
+            self.direct_upload = _body_bytes(req.body)
+            return 200, {"Content-Type": "application/octet-stream"}, b""
+
+        if route == "read" and req.method == "GET":
+            failed = self._scripted(self.read_script)
+            if failed:
+                return failed
+            body = self.direct_read_body
+            if body is None:
+                footer = b"DOWSSHA1" + hashlib.sha256(self.payload).hexdigest().encode()
+                body = self.payload + footer + b"\n"
+            return 200, {"Content-Type": "application/octet-stream"}, body
+
         doc = json.loads(req.body) if req.body else {}
 
         if route == "upload" and req.method == "POST":

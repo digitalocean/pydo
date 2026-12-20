@@ -11,17 +11,25 @@ import hashlib
 import io
 import json
 import os
+from functools import partial
+from urllib.parse import unquote
 
 import aiohttp
 import pytest
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 import pytest_asyncio
 from aioresponses import aioresponses
 
 from pydo.aio import Client
 from pydo.sandbox import (
+    ConflictError,
     FileTransferResult,
     NotFoundError,
+    PermissionDeniedError,
+    RateLimitError,
     SandboxError,
+    ServiceError,
     TooLargeError,
     _transfers,
 )
@@ -77,8 +85,11 @@ async def client():
 
 
 @pytest.fixture
-def make(mock):
-    def build(**options):
+def make(mock, monkeypatch):
+    def build(direct=False, **options):
+        if not direct:
+            monkeypatch.setattr(_transfers, "DIRECT_MAX_BYTES", -1)
+            options.setdefault("read_script", [413])
         options.setdefault("upload_polls_before_final", 0)
         options.setdefault("download_polls_before_final", 0)
         return attach_async(mock, FakeTransfers(**options))
@@ -95,6 +106,11 @@ def header(req, name):
 
 def bodies(reqs):
     return [json.loads(r.body) for r in reqs]
+
+
+def query(req):
+    # aioresponses records percent-escapes a second time.
+    return {key: unquote(value) for key, value in req.query.items()}
 
 
 async def upload(client, source=DATA, path="/workspace/a.bin", **options):
@@ -329,3 +345,220 @@ async def test_a_bad_destination_fails_before_any_request(client, make, tmp_path
     with pytest.raises(SandboxError, match="`dest` must be"):
         await download(client, 123)
     assert not fake.requests
+
+
+# -- direct small-file routes ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "size", [0, len(DATA), _transfers.DIRECT_MAX_BYTES], ids=["empty", "below", "exact"]
+)
+async def test_direct_upload_boundaries(client, make, size):
+    fake = make(direct=True)
+    payload = DATA if size == len(DATA) else b"x" * size
+    progress = []
+
+    async def on_progress(done, total):
+        progress.append((done, total))
+
+    result = await upload(client, payload, on_progress=on_progress)
+
+    assert fake.direct_upload == payload
+    assert result == FileTransferResult(None, size, sha(payload))
+    assert progress == [(size, size)]
+    [request] = fake.calls("POST", "/write")
+    assert header(request, "Authorization") == "Bearer test-token"
+    assert header(request, "X-Content-Sha256") == sha(payload)
+    assert header(request, "Content-Type") == "application/octet-stream"
+    assert header(request, "Content-Length") == str(size)
+    assert not fake.calls("POST", "/upload")
+    assert not fake.storage_requests()
+
+
+async def test_direct_upload_encodes_path_archive_and_current_position(client, make):
+    fake = make(direct=True)
+    path = "/workspace/a b/#?&%.bin"
+    source = io.BytesIO(b"prefix" + DATA)
+    source.seek(6)
+    await upload(client, source, path=path, is_archive=True)
+    [request] = fake.calls("POST", "/write")
+    assert query(request) == {"path": path, "is_archive": "true"}
+    assert fake.direct_upload == DATA
+
+
+async def test_direct_upload_body_works_with_real_aiohttp(monkeypatch):
+    """aioresponses bypasses aiohttp's payload construction; a local server does not."""
+
+    async def receive(request):
+        body = await request.read()
+        assert body == DATA
+        assert request.query["path"] == "/workspace/a dir/#?&%"
+        assert request.headers["X-Content-Sha256"] == DIGEST
+        assert request.headers["Content-Type"] == "application/octet-stream"
+        assert request.headers["Content-Length"] == str(len(DATA))
+        assert request.headers["Authorization"] == "Bearer test-token"
+        return web.json_response(
+            {"path": request.query["path"], "bytes_written": str(len(body))}
+        )
+
+    app = web.Application()
+    app.router.add_post("/v2/sandboxes/sb-1/files/write", receive)
+    source = io.BytesIO(b"skip:" + DATA)
+    source.seek(5)
+    async with TestServer(app) as server:
+        client = Client("test-token", endpoint=str(server.make_url("/")))
+        # This test alone permits HTTP to its local server through request context.
+        # pylint: disable-next=protected-access
+        pipeline = client.sandboxes._client._pipeline
+        # The loopback HTTP server still exercises the real request body/auth pipeline.
+        monkeypatch.setattr(pipeline, "run", partial(pipeline.run, enforce_https=False))
+        try:
+            result = await upload(client, source, path="/workspace/a dir/#?&%")
+        finally:
+            await client.close()
+
+    assert result == FileTransferResult(None, len(DATA), DIGEST)
+    assert not source.closed
+
+
+async def test_direct_upload_retries_a_busy_sandbox(client, make, sleeps):
+    fake = make(direct=True, write_script=[503])
+    assert (await upload(client)).transfer_id is None
+    assert len(fake.calls("POST", "/write")) == 2
+    assert sleeps == [0.5]
+
+
+async def test_direct_upload_retries_a_network_failure_from_the_start(client, make):
+    fake = make(direct=True, write_script=[aiohttp.ClientConnectionError("reset")])
+    assert (await upload(client)).transfer_id is None
+    assert fake.direct_upload == DATA
+    assert len(fake.calls("POST", "/write")) == 2
+
+
+async def test_upload_above_the_cutoff_still_stages(client, make, monkeypatch):
+    fake = make(direct=True)
+    monkeypatch.setattr(_transfers, "DIRECT_MAX_BYTES", len(DATA))
+    result = await upload(client, DATA + b"x")
+    assert result == FileTransferResult("up-1", len(DATA) + 1, sha(DATA + b"x"))
+    assert fake.uploaded() == DATA + b"x"
+    assert len(fake.calls("POST", "/upload")) == 1
+    assert fake.storage_requests()
+    assert not fake.calls("POST", "/write")
+
+
+async def test_direct_download_is_one_verified_atomic_transfer(client, make, tmp_path):
+    payload = PAYLOAD + b"\x00DOWSSHA1-not-the-footer"
+    fake = make(direct=True, payload=payload)
+    dest = tmp_path / "out.bin"
+    dest.write_bytes(b"old")
+
+    result = await download(client, dest)
+
+    assert result == FileTransferResult(None, len(payload), sha(payload))
+    assert dest.read_bytes() == payload
+    assert os.listdir(tmp_path) == ["out.bin"]
+    [request] = fake.calls("GET", "/read")
+    assert query(request) == {"path": "/workspace/a.bin", "as_archive": "false"}
+    assert header(request, "Authorization") == "Bearer test-token"
+    assert len(fake.api_requests()) == 1
+    assert not fake.calls("POST", "/download")
+    assert not fake.storage_requests()
+
+
+async def test_direct_download_of_an_empty_file_uses_only_its_footer(client, make):
+    fake = make(direct=True, payload=b"")
+    sink = io.BytesIO()
+    assert await download(client, sink) == FileTransferResult(None, 0, sha(b""))
+    assert sink.getvalue() == b""
+    assert len(fake.calls("GET", "/read")) == 1
+
+
+async def test_direct_download_encodes_path_and_archive_flag(client, make):
+    fake = make(direct=True, payload=b"tar")
+    path = "/workspace/a dir/#?&%"
+    sink = io.BytesIO()
+    await download(client, sink, path=path, as_archive=True)
+    assert sink.getvalue() == b"tar"
+    assert not sink.closed
+    [request] = fake.calls("GET", "/read")
+    assert query(request) == {"path": path, "as_archive": "true"}
+
+
+@pytest.mark.parametrize(
+    "body, message",
+    [
+        (b"", "footer"),
+        (PAYLOAD + b"DOWSSHA1" + sha(PAYLOAD).encode()[:-1], "footer"),
+        (PAYLOAD + b"NOTSHA1!" + sha(PAYLOAD).encode() + b"\n", "footer"),
+        (PAYLOAD + b"DOWSSHA1" + sha(PAYLOAD).upper().encode() + b"\n", "footer"),
+        (PAYLOAD + b"DOWSSHA1" + b"0" * 64 + b"\n", "integrity check"),
+    ],
+    ids=["missing", "truncated", "magic", "uppercase", "mismatch"],
+)
+async def test_invalid_direct_download_never_falls_back(client, make, body, message):
+    fake = make(direct=True, direct_read_body=body)
+    sink = io.BytesIO()
+    with pytest.raises(SandboxError, match=message):
+        await download(client, sink)
+    assert sink.getvalue() == b""
+    assert len(fake.calls("GET", "/read")) == 1
+    assert not fake.calls("POST", "/download")
+    assert not fake.storage_requests()
+
+
+async def test_direct_download_only_a_413_falls_back_to_staged(client, make, tmp_path):
+    fake = make(direct=True, payload=PAYLOAD, read_script=[(413, "too large")])
+    dest = tmp_path / "out.bin"
+    result = await download(client, dest)
+    assert result == FileTransferResult("dl-1", len(PAYLOAD), sha(PAYLOAD))
+    assert dest.read_bytes() == PAYLOAD
+    assert len(fake.calls("GET", "/read")) == 1
+    assert len(fake.calls("POST", "/download")) == 1
+    assert len(fake.storage_requests()) == 1
+
+
+@pytest.mark.parametrize(
+    "status, kind",
+    [
+        (403, PermissionDeniedError),
+        (404, NotFoundError),
+        (409, ConflictError),
+        (429, RateLimitError),
+        (500, ServiceError),
+        (503, ServiceError),
+    ],
+)
+async def test_direct_download_other_errors_never_fall_back(
+    client, make, tmp_path, sleeps, status, kind
+):  # pylint: disable=too-many-arguments
+    attempts = 4 if status in (429, 503) else 1
+    fake = make(direct=True, payload=PAYLOAD, read_script=[status] * attempts)
+    dest = tmp_path / "out.bin"
+    with pytest.raises(kind):
+        await download(client, dest)
+    assert len(fake.calls("GET", "/read")) == attempts
+    assert sleeps == ([0.5, 1.0, 2.0] if attempts == 4 else [])
+    assert not fake.calls("POST", "/download")
+    assert not fake.storage_requests()
+    assert os.listdir(tmp_path) == []
+
+
+async def test_direct_download_network_retry_does_not_duplicate_a_sink(client, make):
+    class Pipe:  # pylint: disable=too-few-public-methods
+        """A write-only destination that cannot be rewound."""
+
+        def __init__(self):
+            self.data = b""
+
+        def write(self, data):
+            self.data += data
+
+    fake = make(
+        direct=True,
+        payload=PAYLOAD,
+        read_script=[aiohttp.ClientConnectionError("reset")],
+    )
+    sink = Pipe()
+    assert (await download(client, sink)).transfer_id is None
+    assert sink.data == PAYLOAD
+    assert len(fake.calls("GET", "/read")) == 2

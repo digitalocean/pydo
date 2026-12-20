@@ -49,7 +49,7 @@ class Files:
             the content: to upload text, pass ``text.encode()``.
         :keyword is_archive: ``source`` is a tar archive to extract into the
             directory ``remote_path``.
-        :keyword concurrency: How many parts are sent at once.
+        :keyword concurrency: How many parts are sent at once on the staged route.
         :keyword on_progress: Called as ``on_progress(sent_bytes, total_bytes)``.
         :return: A :class:`FileTransferResult`.
 

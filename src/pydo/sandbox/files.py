@@ -7,9 +7,9 @@
 Hand-written; preserved across ``make generate``. Every call goes through the
 generated ``client.sandboxes`` operations, so auth, User-Agent and the API
 origin match the rest of pydo. ``upload`` and ``download`` move a file of up to
-50 GiB through Spaces in parts, streamed from and to disk, and check it by
-SHA-256 both ways; they are ``client.sandboxes.upload_file`` and
-``download_file`` for this sandbox.
+50 GiB, using the direct route for small files and the staged Spaces route for
+large ones, and check it by SHA-256 both ways; they are
+``client.sandboxes.upload_file`` and ``download_file`` for this sandbox.
 
 .. code-block:: python
 
@@ -55,7 +55,7 @@ class Files:
             the content: to upload text, pass ``text.encode()``.
         :keyword is_archive: ``source`` is a tar archive to extract into the
             directory ``remote_path``.
-        :keyword concurrency: How many parts are sent at once.
+        :keyword concurrency: How many parts are sent at once on the staged route.
         :keyword on_progress: Called as ``on_progress(sent_bytes, total_bytes)``.
         :return: A :class:`FileTransferResult`.
 

@@ -78,6 +78,30 @@ async def _api(
             await asyncio.sleep(delay)
 
 
+async def _direct(
+    operation: Callable[..., Any], *args: Any, retry_network: bool = False
+) -> Any:
+    """Calls a direct binary route with bounded status and write retries."""
+    transfer, _, errors = _lazy()
+    attempt = 0
+    while True:
+        try:
+            return await operation(*args)
+        except errors.SandboxError as err:
+            delay = transfer.transfer_retry_delay(attempt, err)
+            if (
+                delay is None
+                and retry_network
+                and err.status == 0
+                and attempt < len(transfer.RETRY_DELAYS)
+            ):
+                delay = transfer.part_delay(attempt)
+            if delay is None:
+                raise
+            attempt += 1
+            await asyncio.sleep(delay)
+
+
 async def _cancel(
     operation: Callable[..., Any], sandbox_id: str, transfer_id: str
 ) -> None:
@@ -318,19 +342,36 @@ class AsyncSandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
         is_archive: bool = False,
         concurrency: int = 4,
         on_progress: Optional[Callable[[int, int], Any]] = None,
-    ):
+    ):  # pylint: disable=too-many-locals
         """Uploads a file of up to 50 GiB into a sandbox.
 
         The async twin of the sync ``upload_file``: same arguments, same result,
         same cleanup. ``on_progress`` may be a plain function or a coroutine
-        function. Canceling the task cancels the transfer.
+        function. Canceling the task aborts the HTTP request and cancels a staged
+        transfer.
         """
         transfer, _, _ = _lazy()
+        _, transport = _aio()
         path = transfer.require_remote_path(remote_path)
         workers = transfer.require_concurrency(concurrency)
         src = await _run(transfer.open_source, source)
         try:
             digest = await _run(src.sha256)
+            if src.size <= transfer.DIRECT_MAX_BYTES:
+                await _direct(
+                    transport.write_direct,
+                    self._client,  # pylint: disable=protected-access
+                    sandbox_id,
+                    path,
+                    src,
+                    digest,
+                    is_archive,
+                    retry_network=True,
+                )
+                await _report(on_progress, src.size, src.size)
+                return transfer.FileTransferResult(
+                    transfer_id=None, bytes_written=src.size, sha256=digest
+                )
             started = await _api(
                 self.post_files_upload,  # type: ignore[attr-defined]
                 sandbox_id,
@@ -375,18 +416,43 @@ class AsyncSandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
         *,
         as_archive: bool = False,
         on_progress: Optional[Callable[[int, int], Any]] = None,
-    ):
+    ):  # pylint: disable=too-many-locals
         """Downloads a file of up to 50 GiB from a sandbox.
 
         The async twin of the sync ``download_file``: same arguments, same
         result, same cleanup. ``on_progress`` may be a plain function or a
-        coroutine function. Canceling the task cancels the transfer.
+        coroutine function. Canceling the task aborts the HTTP request and
+        cancels a staged transfer.
         """
-        transfer, _, _ = _lazy()
+        transfer, _, errors = _lazy()
+        _, transport = _aio()
         path = transfer.require_remote_path(remote_path)
         sink = await _run(transfer.open_sink, dest)
         transfer_id = None
         try:
+            try:
+                body = await _direct(
+                    transport.read_direct,
+                    self._client,  # pylint: disable=protected-access
+                    sandbox_id,
+                    path,
+                    as_archive,
+                )
+            except errors.TooLargeError:
+                pass  # Only a clean oversized response selects the staged route.
+            else:
+                payload, digest = await _run(transfer.direct_download_payload, body)
+                if payload:
+                    for offset in range(0, len(payload), transfer.CHUNK):
+                        chunk = payload[offset : offset + transfer.CHUNK]
+                        await _run(sink.write, chunk)
+                        await _report(on_progress, offset + len(chunk), len(payload))
+                else:
+                    await _report(on_progress, 0, 0)
+                sink.commit()
+                return transfer.FileTransferResult(
+                    transfer_id=None, bytes_written=len(payload), sha256=digest
+                )
             started = await _api(
                 self.post_files_download,  # type: ignore[attr-defined]
                 sandbox_id,
