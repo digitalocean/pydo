@@ -194,10 +194,11 @@ def test_download_to_a_path(transfers, sandbox, tmp_path):
 
 
 def test_download_archive_asks_for_a_tar(transfers, sandbox):
-    fake = transfers(payload=b"tar-bytes")
+    fake = transfers(direct=True, payload=b"tar-bytes")
     buffer = io.BytesIO()
     sandbox.files.download("/workspace/dir", buffer, as_archive=True)
     assert buffer.getvalue() == b"tar-bytes"
+    assert not fake.calls("GET", "/read")
     assert json.loads(fake.calls("POST", "/download")[0].body) == {
         "path": "/workspace/dir",
         "as_archive": True,

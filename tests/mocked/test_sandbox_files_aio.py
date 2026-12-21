@@ -182,7 +182,7 @@ async def test_upload_archive(transfers, sandbox):
 
 
 async def test_download_into_memory_and_as_an_archive(transfers, sandbox):
-    fake = transfers(payload=b"hello\n")
+    fake = transfers(direct=True, payload=b"hello\n")
     buffer = io.BytesIO()
     await sandbox.files.download("/workspace/hello.txt", buffer)
     assert buffer.getvalue() == b"hello\n"
@@ -190,6 +190,7 @@ async def test_download_into_memory_and_as_an_archive(transfers, sandbox):
     archive = io.BytesIO()
     await sandbox.files.download("/workspace/dir", archive, as_archive=True)
     assert archive.getvalue() == b"tar"
+    assert len(fake.calls("GET", "/read")) == 1
     starts = [json.loads(r.body) for r in fake.calls("POST", "/download")]
     assert {"path": "/workspace/dir", "as_archive": True} in starts
 

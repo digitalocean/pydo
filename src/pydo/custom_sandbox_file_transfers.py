@@ -481,10 +481,12 @@ class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
     ):  # pylint: disable=too-many-locals
         """Downloads a file of up to 50 GiB from a sandbox.
 
-        Tries the direct read route first, without a preliminary stat. Only a
-        clean 413 response falls back to the staged route. A direct response is
-        buffered (at most 50 MiB), its fixed footer is removed, and its SHA-256
-        is checked before any payload is written. The staged route streams the
+        For a regular file, tries the direct read route first, without a
+        preliminary stat. Only a clean 413 response falls back to the staged
+        route. Archive downloads always use the staged route because their
+        final size is not known before streaming. A direct response is buffered
+        (at most 50 MiB), its fixed footer is removed, and its SHA-256 is
+        checked before any payload is written. The staged route streams the
         larger file from Spaces while checking its SHA-256. A failed download
         leaves no partial file behind.
 
@@ -495,7 +497,8 @@ class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
             into place when the download is complete and checked. A file object
             is left open.
         :keyword as_archive: Download ``remote_path`` as a tar archive. Required
-            for a directory. The archive is written as is, not unpacked.
+            for a directory. Uses the staged route; the archive is written as
+            is, not unpacked.
         :keyword on_progress: Called as ``on_progress(received_bytes,
             total_bytes)`` from the calling thread as the bytes arrive.
         :return: A :class:`~pydo.sandbox.FileTransferResult`. Its ``transfer_id``
@@ -509,29 +512,32 @@ class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
         sink = transfer.open_sink(dest)
         transfer_id = None
         try:
-            try:
-                body = _direct(
-                    transport.read_direct,
-                    self._client,  # pylint: disable=protected-access
-                    sandbox_id,
-                    path,
-                    as_archive,
-                )
-            except errors.TooLargeError:
-                pass  # Only a clean oversized response selects the staged route.
-            else:
-                payload, digest = transfer.direct_download_payload(body)
-                if payload:
-                    for offset in range(0, len(payload), transfer.CHUNK):
-                        chunk = payload[offset : offset + transfer.CHUNK]
-                        sink.write(chunk)
-                        transfer.report(on_progress, offset + len(chunk), len(payload))
+            if not as_archive:
+                try:
+                    body = _direct(
+                        transport.read_direct,
+                        self._client,  # pylint: disable=protected-access
+                        sandbox_id,
+                        path,
+                        as_archive,
+                    )
+                except errors.TooLargeError:
+                    pass  # Only a clean oversized response selects the staged route.
                 else:
-                    transfer.report(on_progress, 0, 0)
-                sink.commit()
-                return transfer.FileTransferResult(
-                    transfer_id=None, bytes_written=len(payload), sha256=digest
-                )
+                    payload, digest = transfer.direct_download_payload(body)
+                    if payload:
+                        for offset in range(0, len(payload), transfer.CHUNK):
+                            chunk = payload[offset : offset + transfer.CHUNK]
+                            sink.write(chunk)
+                            transfer.report(
+                                on_progress, offset + len(chunk), len(payload)
+                            )
+                    else:
+                        transfer.report(on_progress, 0, 0)
+                    sink.commit()
+                    return transfer.FileTransferResult(
+                        transfer_id=None, bytes_written=len(payload), sha256=digest
+                    )
             started = _api(
                 self.post_files_download,  # type: ignore[attr-defined]
                 sandbox_id,

@@ -473,15 +473,18 @@ async def test_direct_download_of_an_empty_file_uses_only_its_footer(client, mak
     assert len(fake.calls("GET", "/read")) == 1
 
 
-async def test_direct_download_encodes_path_and_archive_flag(client, make):
+async def test_archive_download_always_uses_staged_with_direct_enabled(client, make):
     fake = make(direct=True, payload=b"tar")
     path = "/workspace/a dir/#?&%"
     sink = io.BytesIO()
-    await download(client, sink, path=path, as_archive=True)
+    result = await download(client, sink, path=path, as_archive=True)
     assert sink.getvalue() == b"tar"
     assert not sink.closed
-    [request] = fake.calls("GET", "/read")
-    assert query(request) == {"path": path, "as_archive": "true"}
+    assert result == FileTransferResult("dl-1", 3, sha(b"tar"))
+    assert not fake.calls("GET", "/read")
+    assert [json.loads(r.body) for r in fake.calls("POST", "/download")] == [
+        {"path": path, "as_archive": True}
+    ]
 
 
 @pytest.mark.parametrize(

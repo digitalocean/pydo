@@ -420,9 +420,10 @@ class AsyncSandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
         """Downloads a file of up to 50 GiB from a sandbox.
 
         The async twin of the sync ``download_file``: same arguments, same
-        result, same cleanup. ``on_progress`` may be a plain function or a
-        coroutine function. Canceling the task aborts the HTTP request and
-        cancels a staged transfer.
+        result, same cleanup. Archive downloads always use the staged route.
+        ``on_progress`` may be a plain function or a coroutine function.
+        Canceling the task aborts the HTTP request and cancels a staged
+        transfer.
         """
         transfer, _, errors = _lazy()
         _, transport = _aio()
@@ -430,29 +431,32 @@ class AsyncSandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
         sink = await _run(transfer.open_sink, dest)
         transfer_id = None
         try:
-            try:
-                body = await _direct(
-                    transport.read_direct,
-                    self._client,  # pylint: disable=protected-access
-                    sandbox_id,
-                    path,
-                    as_archive,
-                )
-            except errors.TooLargeError:
-                pass  # Only a clean oversized response selects the staged route.
-            else:
-                payload, digest = await _run(transfer.direct_download_payload, body)
-                if payload:
-                    for offset in range(0, len(payload), transfer.CHUNK):
-                        chunk = payload[offset : offset + transfer.CHUNK]
-                        await _run(sink.write, chunk)
-                        await _report(on_progress, offset + len(chunk), len(payload))
+            if not as_archive:
+                try:
+                    body = await _direct(
+                        transport.read_direct,
+                        self._client,  # pylint: disable=protected-access
+                        sandbox_id,
+                        path,
+                        as_archive,
+                    )
+                except errors.TooLargeError:
+                    pass  # Only a clean oversized response selects the staged route.
                 else:
-                    await _report(on_progress, 0, 0)
-                sink.commit()
-                return transfer.FileTransferResult(
-                    transfer_id=None, bytes_written=len(payload), sha256=digest
-                )
+                    payload, digest = await _run(transfer.direct_download_payload, body)
+                    if payload:
+                        for offset in range(0, len(payload), transfer.CHUNK):
+                            chunk = payload[offset : offset + transfer.CHUNK]
+                            await _run(sink.write, chunk)
+                            await _report(
+                                on_progress, offset + len(chunk), len(payload)
+                            )
+                    else:
+                        await _report(on_progress, 0, 0)
+                    sink.commit()
+                    return transfer.FileTransferResult(
+                        transfer_id=None, bytes_written=len(payload), sha256=digest
+                    )
             started = await _api(
                 self.post_files_download,  # type: ignore[attr-defined]
                 sandbox_id,
