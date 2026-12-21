@@ -182,7 +182,7 @@ def test_async_post_prom_query_awaits_pipeline():
     pipeline = _AsyncPipeline()
     ops = _bind(AsyncPromFormMixin(), _Client(pipeline))
 
-    body = asyncio.get_event_loop().run_until_complete(
+    body = asyncio.run(
         ops.post_prom_query("nyc3", query="up")
     )
 
