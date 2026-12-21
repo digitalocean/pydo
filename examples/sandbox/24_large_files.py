@@ -2,9 +2,9 @@
 
     python examples/sandbox/24_large_files.py
 
-You should see a progress line while a 40 MiB file goes up, the same while it comes
-back, and `round trip OK`. The bytes travel through DigitalOcean Spaces in parts, so
-a file of up to 50 GiB is streamed from and to disk and never held in memory.
+You should see a progress line while a 60 MiB file goes up, the same while it comes
+back, and `round trip OK`. Files larger than 50 MiB travel through DigitalOcean
+Spaces in parts, so they are streamed from and to disk and never held in memory.
 Exit code is 0 on success.
 
 Needs DIGITALOCEAN_ACCESS_TOKEN. Set DIGITALOCEAN_API_URL to use another API address.
@@ -17,7 +17,7 @@ import tempfile
 
 from pydo import Sandbox
 
-SIZE_MIB = int(os.environ.get("SIZE_MIB", "40"))
+SIZE_MIB = int(os.environ.get("SIZE_MIB", "60"))
 
 
 def sha256_of(path):

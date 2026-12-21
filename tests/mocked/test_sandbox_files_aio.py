@@ -24,6 +24,7 @@ from pydo.aio.sandbox import (
     SandboxError,
     ServiceError,
 )
+from pydo.sandbox import _transfers
 
 from .sandbox_transfer_fake import FakeTransfers, attach_async
 
@@ -115,16 +116,37 @@ def body(kwargs):
 
 
 @pytest.fixture
-def transfers(mock, sandbox):  # pylint: disable=unused-argument
-    """The staged transfer routes and Spaces, behind ``sandbox.files``."""
+def transfers(mock, sandbox, monkeypatch):  # pylint: disable=unused-argument
+    """The direct and staged transfer routes, behind ``sandbox.files``."""
 
-    def build(**options):
+    def build(direct=False, **options):
+        if not direct:
+            monkeypatch.setattr(_transfers, "DIRECT_MAX_BYTES", -1)
+            options.setdefault("read_script", [413, 413])
         options.setdefault("upload_polls_before_final", 0)
         options.setdefault("download_polls_before_final", 0)
         options.setdefault("part_size", 1024)
         return attach_async(mock, FakeTransfers(**options))
 
     return build
+
+
+async def test_small_files_use_the_same_facade_with_direct_routes(transfers, sandbox):
+    fake = transfers(direct=True, payload=b"copy")
+    uploaded = await sandbox.files.upload("/workspace/a", b"hello")
+    buffer = io.BytesIO()
+    downloaded = await sandbox.files.download("/workspace/a", buffer)
+    assert uploaded == FileTransferResult(None, 5, hashlib.sha256(b"hello").hexdigest())
+    assert downloaded == FileTransferResult(
+        None, 4, hashlib.sha256(b"copy").hexdigest()
+    )
+    assert fake.direct_upload == b"hello"
+    assert buffer.getvalue() == b"copy"
+    assert len(fake.calls("POST", "/write")) == 1
+    assert len(fake.calls("GET", "/read")) == 1
+    assert not fake.calls("POST", "/upload")
+    assert not fake.calls("POST", "/download")
+    assert not fake.storage_requests()
 
 
 async def test_upload_bytes(transfers, sandbox):
@@ -160,7 +182,7 @@ async def test_upload_archive(transfers, sandbox):
 
 
 async def test_download_into_memory_and_as_an_archive(transfers, sandbox):
-    fake = transfers(payload=b"hello\n")
+    fake = transfers(direct=True, payload=b"hello\n")
     buffer = io.BytesIO()
     await sandbox.files.download("/workspace/hello.txt", buffer)
     assert buffer.getvalue() == b"hello\n"
@@ -168,6 +190,7 @@ async def test_download_into_memory_and_as_an_archive(transfers, sandbox):
     archive = io.BytesIO()
     await sandbox.files.download("/workspace/dir", archive, as_archive=True)
     assert archive.getvalue() == b"tar"
+    assert len(fake.calls("GET", "/read")) == 1
     starts = [json.loads(r.body) for r in fake.calls("POST", "/download")]
     assert {"path": "/workspace/dir", "as_archive": True} in starts
 

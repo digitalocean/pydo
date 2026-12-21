@@ -75,7 +75,8 @@ def test_sessions_create_requires_actor_id():
 
 def test_sessions_create_delegates_to_generated_operation():
     parent = MagicMock()
-    parent.sessions.create.return_value = session_create_response(name="named")
+    create = MagicMock(return_value=session_create_response(name="named"))
+    parent.sessions.create = create
     operations = SessionsOperations(parent, gateway_endpoint=TEST_GATEWAY_URL)
 
     session = operations.create(
@@ -85,8 +86,8 @@ def test_sessions_create_delegates_to_generated_operation():
         config={"preloadTools": ["web_search@v1"]},
     )
 
-    parent.sessions.create.assert_called_once()
-    body = parent.sessions.create.call_args.kwargs["body"]
+    create.assert_called_once()
+    body = create.call_args.kwargs["body"]
     assert body["actor_id"] == "actor-123"
     assert body["name"] == "named"
     assert body["tools"] == ["web_search@v1"]

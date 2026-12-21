@@ -68,7 +68,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`21_fork.py`](21_fork.py) | `sbx.fork(count)`: start copies of a sandbox from its current state |
 | [`22_mounts.py`](22_mounts.py) | `mounts=[...]`: a Spaces or S3 bucket mounted with FUSE (needs a bucket and keys) |
 | [`23_workspace.py`](23_workspace.py) | `workspace_id=...`: a persistent workspace that keeps files across sandboxes |
-| [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
+| [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 60 MiB file in and out, streamed through Spaces |
 | [`25_preview_url.py`](25_preview_url.py) | `ingress_ports` and `sandbox.expose(port)`: open a web server in the sandbox through its HTTPS preview URL |
 | [`26_keep_alive.py`](26_keep_alive.py) | `keep_alive` PTY: start, detach, `exec.list`, `exec.attach`, `exec.kill` by exec id |
 
@@ -401,7 +401,7 @@ sbx.files.upload("/workspace/big.bin", "big.bin", on_progress=show)
 sbx.files.download("/workspace/big.bin", "copy.bin")
 ```
 
-Moves a file of up to 50 GiB in or out of a sandbox. The file goes to and from DigitalOcean Spaces in parts, so it is streamed from and to disk and never held in memory, and the API token is never sent to Spaces. The source is a path, bytes or a seekable binary file; the destination is a path or a binary file. `concurrency` (default 4) sets how many parts are sent at once, `on_progress(done, total)` reports bytes, `is_archive=True` extracts a tar at the path and `as_archive=True` downloads a directory as a tar. A failed transfer is canceled, and the error's `transfer_id` names it for support. A download is renamed into place only when its SHA-256 matches. The example writes 40 MiB of random bytes (`SIZE_MIB` changes it), uploads it, checks its size inside the sandbox, downloads it and compares the hashes, then prints `round trip OK`. `pydo.aio` has the same names with `await`.
+Moves a file of up to 50 GiB in or out of a sandbox. Files larger than 50 MiB go to and from DigitalOcean Spaces in parts, so they are streamed from and to disk and never held in memory, and the API token is never sent to Spaces; smaller uploads use one direct write, regular-file downloads try a direct read before using the staged route only when it responds 413, and archive downloads always use the staged route. The source is a path, bytes or a seekable binary file; the destination is a path or a binary file. `concurrency` (default 4) sets how many parts are sent at once on the staged route, `on_progress(done, total)` reports bytes, `is_archive=True` extracts a tar at the path and `as_archive=True` downloads a directory as a tar. A failed staged transfer is canceled, and its error's `transfer_id` names it for support; direct results have `transfer_id=None`. A direct read is verified before its payload is written. Any local-path download is renamed into place only when its SHA-256 matches. The example writes 60 MiB of random bytes (`SIZE_MIB` changes it), uploads it, checks its size inside the sandbox, downloads it and compares the hashes, then prints `round trip OK`. `pydo.aio` has the same names with `await`.
 
 ## What works today / known issues
 

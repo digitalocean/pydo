@@ -230,6 +230,61 @@ def kill_exec(client: Any, sandbox_id: str, exec_id: str) -> Any:
     return request_json(client, "POST", _exec_path(sandbox_id, exec_id, "kill"))
 
 
+def write_direct(
+    client: Any,
+    sandbox_id: str,
+    path: str,
+    source: Any,
+    digest: str,
+    is_archive: bool,
+) -> None:
+    """POST raw bytes to ``/v2/sandboxes/{id}/files/write``."""
+    # pylint: disable=protected-access,too-many-arguments
+    request = HttpRequest(
+        method="POST",
+        url=f"/v2/sandboxes/{quote(sandbox_id, safe='')}/files/write",
+        params={"path": quote(path, safe=""), "is_archive": str(is_archive).lower()},
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "application/octet-stream",
+            "Content-Length": str(source.size),
+            "X-Content-Sha256": digest,
+        },
+        content=source.body(),
+    )
+    request.url = client.format_url(request.url)
+    try:
+        response = client._pipeline.run(request, retry_status=0).http_response
+    except HttpResponseError as err:
+        raise to_sandbox_error(err) from err
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
+    if response.status_code >= 400:
+        raise response_error(response.status_code, response.read(), response.headers)
+
+
+def read_direct(client: Any, sandbox_id: str, path: str, as_archive: bool) -> bytes:
+    """GET raw bytes from ``/v2/sandboxes/{id}/files/read``."""
+    # pylint: disable=protected-access
+    request = HttpRequest(
+        method="GET",
+        url=f"/v2/sandboxes/{quote(sandbox_id, safe='')}/files/read",
+        params={"path": quote(path, safe=""), "as_archive": str(as_archive).lower()},
+        headers={"Accept": "application/octet-stream"},
+    )
+    request.url = client.format_url(request.url)
+    try:
+        response = client._pipeline.run(request, retry_status=0).http_response
+    except HttpResponseError as err:
+        raise to_sandbox_error(err) from err
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
+    body = response.read()
+    if response.status_code >= 400:
+        raise response_error(response.status_code, body, response.headers)
+    return body
+
+
 def keep_response(pipeline_response: Any, _deserialized: Any, _headers: Any) -> Any:
     """``cls`` callback for a binary operation: returns the status and raw response."""
     response = pipeline_response.http_response

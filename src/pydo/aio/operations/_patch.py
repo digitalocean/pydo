@@ -161,9 +161,9 @@ if _HAS_SANDBOXES:
     ):  # pylint: disable=too-few-public-methods
         """Sandbox operations, plus ``upload_file`` and ``download_file``.
 
-        The two methods wrap the eight staged file transfer routes. The routes
-        themselves stay available as the generated ``post_files_upload``,
-        ``post_files_upload_commit`` and so on.
+        The two methods select direct small-file routes or the eight staged
+        file transfer routes. The staged routes stay available as the generated
+        ``post_files_upload``, ``post_files_upload_commit`` and so on.
         """
 
 

@@ -4,11 +4,12 @@
 # ------------------------------------
 """``upload_file`` and ``download_file`` for ``client.sandboxes``.
 
-Hand-written; preserved across ``make generate``. These two methods wrap the
-eight staged file transfer routes of ``/v2/sandboxes/{id}/files``. The file
-bytes never pass through the API: they go to and come from DigitalOcean Spaces
-through presigned URLs, so a file of up to 50 GiB is streamed, never held in
-memory, and the API token is never sent to Spaces.
+Hand-written; preserved across ``make generate``. Uploads of at most 50 MiB use
+one direct write and larger uploads use the eight staged file transfer routes
+of ``/v2/sandboxes/{id}/files``. Downloads try the direct read route first and
+use the staged routes only for a clean 413 response. Staged bytes go to and come
+from DigitalOcean Spaces through presigned URLs, and the API token is never
+sent to Spaces.
 
 .. code-block:: python
 
@@ -102,6 +103,30 @@ def _api(
             return transport.call(operation, *args, **options) or {}
         except errors.SandboxError as err:
             delay = transfer.transfer_retry_delay(attempt, err) if retry else None
+            if delay is None:
+                raise
+            attempt += 1
+            time.sleep(delay)
+
+
+def _direct(
+    operation: Callable[..., Any], *args: Any, retry_network: bool = False
+) -> Any:
+    """Calls a direct binary route with bounded status and write retries."""
+    transfer, _, errors = _lazy()
+    attempt = 0
+    while True:
+        try:
+            return operation(*args)
+        except errors.SandboxError as err:
+            delay = transfer.transfer_retry_delay(attempt, err)
+            if (
+                delay is None
+                and retry_network
+                and err.status == 0
+                and attempt < len(transfer.RETRY_DELAYS)
+            ):
+                delay = transfer.part_delay(attempt)
             if delay is None:
                 raise
             attempt += 1
@@ -363,12 +388,13 @@ class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
         is_archive: bool = False,
         concurrency: int = 4,
         on_progress: Optional[Callable[[int, int], Any]] = None,
-    ):
+    ):  # pylint: disable=too-many-locals
         """Uploads a file of up to 50 GiB into a sandbox.
 
-        Starts the transfer, sends the file to Spaces in parts, commits it, and
-        waits until the sandbox has the file. If anything fails after the transfer
-        started, the transfer is canceled so it holds no storage.
+        A source with at most 50 MiB remaining is streamed to the direct write
+        route in one request. A larger source is sent to Spaces in parts on the
+        staged route, committed, and polled until the sandbox has the file. A
+        failed staged transfer is canceled so it holds no storage.
 
         :param sandbox_id: The sandbox to upload into.
         :param remote_path: Where to write the file in the sandbox. With
@@ -378,20 +404,38 @@ class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
             current position to its end and is left open.
         :keyword is_archive: ``source`` is a tar archive to extract at
             ``remote_path``. It is passed through, not built here.
-        :keyword concurrency: How many parts are sent at once. Default 4. At the
-            default part size each one holds up to 16 MiB in memory.
+        :keyword concurrency: How many parts are sent at once on the staged
+            route. Default 4. At the default part size each one holds up to
+            16 MiB in memory.
         :keyword on_progress: Called as ``on_progress(sent_bytes, total_bytes)``
-            from the calling thread each time a part is stored.
-        :return: A :class:`~pydo.sandbox.FileTransferResult`.
-        :raises ~pydo.sandbox.SandboxError: The transfer failed. The error's
-            ``transfer_id`` names it for support. A failed import reports the
-            API's own ``error_message``.
+            from the calling thread after a direct write, or each time a staged
+            part is stored.
+        :return: A :class:`~pydo.sandbox.FileTransferResult`. Its ``transfer_id``
+            is ``None`` for a direct write.
+        :raises ~pydo.sandbox.SandboxError: The transfer failed. A staged
+            error's ``transfer_id`` names it for support. A failed import reports
+            the API's own ``error_message``.
         """
-        transfer, _, _ = _lazy()
+        transfer, transport, _ = _lazy()
         path = transfer.require_remote_path(remote_path)
         workers = transfer.require_concurrency(concurrency)
         with transfer.open_source(source) as src:
             digest = src.sha256()
+            if src.size <= transfer.DIRECT_MAX_BYTES:
+                _direct(
+                    transport.write_direct,
+                    self._client,  # pylint: disable=protected-access
+                    sandbox_id,
+                    path,
+                    src,
+                    digest,
+                    is_archive,
+                    retry_network=True,
+                )
+                transfer.report(on_progress, src.size, src.size)
+                return transfer.FileTransferResult(
+                    transfer_id=None, bytes_written=src.size, sha256=digest
+                )
             started = _api(
                 self.post_files_upload,  # type: ignore[attr-defined]
                 sandbox_id,
@@ -434,12 +478,17 @@ class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
         *,
         as_archive: bool = False,
         on_progress: Optional[Callable[[int, int], Any]] = None,
-    ):
+    ):  # pylint: disable=too-many-locals
         """Downloads a file of up to 50 GiB from a sandbox.
 
-        Starts the transfer, waits until the sandbox has staged the file, then
-        streams it from Spaces to ``dest`` while checking its SHA-256. A failed
-        download leaves no partial file behind.
+        For a regular file, tries the direct read route first, without a
+        preliminary stat. Only a clean 413 response falls back to the staged
+        route. Archive downloads always use the staged route because their
+        final size is not known before streaming. A direct response is buffered
+        (at most 50 MiB), its fixed footer is removed, and its SHA-256 is
+        checked before any payload is written. The staged route streams the
+        larger file from Spaces while checking its SHA-256. A failed download
+        leaves no partial file behind.
 
         :param sandbox_id: The sandbox to download from.
         :param remote_path: The file or directory in the sandbox.
@@ -448,19 +497,47 @@ class SandboxFileTransfersMixin:  # pylint: disable=too-few-public-methods
             into place when the download is complete and checked. A file object
             is left open.
         :keyword as_archive: Download ``remote_path`` as a tar archive. Required
-            for a directory. The archive is written as is, not unpacked.
+            for a directory. Uses the staged route; the archive is written as
+            is, not unpacked.
         :keyword on_progress: Called as ``on_progress(received_bytes,
             total_bytes)`` from the calling thread as the bytes arrive.
-        :return: A :class:`~pydo.sandbox.FileTransferResult`.
+        :return: A :class:`~pydo.sandbox.FileTransferResult`. Its ``transfer_id``
+            is ``None`` for a direct read.
         :raises ~pydo.sandbox.NotFoundError: ``remote_path`` does not exist.
         :raises ~pydo.sandbox.SandboxError: The transfer failed, or the bytes did
             not match their SHA-256.
         """
-        transfer, _, _ = _lazy()
+        transfer, transport, errors = _lazy()
         path = transfer.require_remote_path(remote_path)
         sink = transfer.open_sink(dest)
         transfer_id = None
         try:
+            if not as_archive:
+                try:
+                    body = _direct(
+                        transport.read_direct,
+                        self._client,  # pylint: disable=protected-access
+                        sandbox_id,
+                        path,
+                        as_archive,
+                    )
+                except errors.TooLargeError:
+                    pass  # Only a clean oversized response selects the staged route.
+                else:
+                    payload, digest = transfer.direct_download_payload(body)
+                    if payload:
+                        for offset in range(0, len(payload), transfer.CHUNK):
+                            chunk = payload[offset : offset + transfer.CHUNK]
+                            sink.write(chunk)
+                            transfer.report(
+                                on_progress, offset + len(chunk), len(payload)
+                            )
+                    else:
+                        transfer.report(on_progress, 0, 0)
+                    sink.commit()
+                    return transfer.FileTransferResult(
+                        transfer_id=None, bytes_written=len(payload), sha256=digest
+                    )
             started = _api(
                 self.post_files_download,  # type: ignore[attr-defined]
                 sandbox_id,
