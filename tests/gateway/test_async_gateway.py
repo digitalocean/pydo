@@ -120,9 +120,8 @@ def test_mcp_transport_parses_sse_response():
 
 def test_session_create_delegates_to_generated_operation():
     parent = MagicMock()
-    parent.sessions.create = AsyncMock(
-        return_value=session_create_response(name="named")
-    )
+    create = AsyncMock(return_value=session_create_response(name="named"))
+    parent.sessions.create = create
     operations = AsyncSessionsOperations(parent, gateway_endpoint=TEST_GATEWAY_URL)
 
     session = _run(
@@ -134,8 +133,8 @@ def test_session_create_delegates_to_generated_operation():
         )
     )
 
-    parent.sessions.create.assert_awaited_once()
-    body = parent.sessions.create.await_args.kwargs["body"]
+    create.assert_awaited_once()
+    body = create.await_args.kwargs["body"]
     assert body["actor_id"] == "actor-123"
     assert body["name"] == "named"
     assert body["policy"]["defaultAction"] == "ask"
