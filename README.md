@@ -330,9 +330,20 @@ live.close()                                         # detaches; the PTY keeps r
 sandbox.exec.list()                                  # keep_alive PTYs still running
 again = sandbox.exec.attach(live.exec_id)            # stream from now on (no scrollback)
 sandbox.exec.kill(live.exec_id)
+
+# background: returns a Process at once; the command keeps running after you disconnect
+proc = sandbox.exec("npm run dev", background=True, env={"PORT": "3000"}, timeout="2h")
+for event in proc.events():                          # replays retained output (last 1 MiB), then follows
+    if event.type == "stdout" and "ready" in event.text:
+        break
+proc.refresh().state                                 # "running" or "exited"; proc.running / proc.info use the last read
+same = sandbox.processes.get(proc.exec_id)           # from another client, within 5 minutes of exit
+sandbox.processes.list()                             # background execs and keep_alive PTYs
+result = same.wait(on_stdout=print, check=True)      # CommandError on a non-zero exit
+proc.kill()
 ```
 
-`env` is an alias of `env_vars`, and `timeout` of `timeout_seconds`: it takes seconds or a string such as `"90s"`, `"10m"` or `"2h"`. Passing both an option and its alias raises `SandboxError`. `CommandError` is a `SandboxError`; its `result` is the `ExecResult`. `session.wait()` returns the `ExecResult`. A stream that ends before the process exits raises `SandboxError`, because the outcome is unknown (except `keep_alive` start/attach, where detach or a newer attach can end the stream without `exit`). An error before the stream starts (such as a template that does not support stdin or a PTY) raises `InvalidRequestError`. Guests without keep_alive support return 409 (`ConflictError`). The async version has the same names: `await sandbox.exec(...)`, `await sandbox.exec.run(...)` and `async for event in session`.
+`env` is an alias of `env_vars`, and `timeout` of `timeout_seconds`: it takes seconds or a string such as `"90s"`, `"10m"` or `"2h"`. Passing both an option and its alias raises `SandboxError`. `CommandError` is a `SandboxError`; its `result` is the `ExecResult`. `session.wait()` returns the `ExecResult`. A stream that ends before the process exits raises `SandboxError`, because the outcome is unknown (except `keep_alive` start/attach, where detach or a newer attach can end the stream without `exit`). An error before the stream starts (such as a template that does not support stdin or a PTY) raises `InvalidRequestError`. Guests without keep_alive support return 409 (`ConflictError`). A background `Process` holds no connection: `wait()`, `events()` and `attach()` each open a stream that replays the retained output, so they work after the process exits (for 5 minutes). `exit_code` is `None` until the process exits, so `0` means it succeeded. `result.dropped_bytes` says how much of the start a long output lost, and `result.timed_out` that the `timeout` killed it. `sandbox.commands` still works, but the API deprecates its start, list and attach routes in favor of `exec`. The async version has the same names: `await sandbox.exec(...)`, `await sandbox.exec.run(...)` and `async for event in session`.
 
 ## **AI & Inference**
 

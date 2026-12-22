@@ -10,7 +10,7 @@ Hand-written; preserved across ``make generate``.
 import base64
 import codecs
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 
@@ -55,6 +55,11 @@ class ExecResult:
     status: Optional[str] = None
     #: Set when the process failed abnormally.
     error: Optional[str] = None
+    #: ``True`` when a background exec was killed by its ``timeout_seconds``.
+    timed_out: bool = False
+    #: Bytes of output dropped before this result's output began (a background
+    #: exec keeps only the last 1 MiB).
+    dropped_bytes: int = 0
 
     @property
     def ok(self) -> bool:
@@ -64,21 +69,41 @@ class ExecResult:
 
 @dataclass
 class ExecInfo:
-    """A running or detached keep_alive exec in a sandbox."""
+    """A background exec or a keep_alive PTY exec in a sandbox."""
 
     exec_id: str
     started_at: Optional[datetime] = None
     argv: List[str] = field(default_factory=list)
     workdir: Optional[str] = None
+    #: ``running`` or ``exited``.
+    state: Optional[str] = None
+    #: When the exec exited. ``None`` while it runs.
+    ended_at: Optional[datetime] = None
+    #: The exit code. ``None`` until the exec exits, so ``0`` is a real exit.
+    exit_code: Optional[int] = None
+    #: ``True`` when a background exec was killed by its ``timeout_seconds``.
+    timed_out: bool = False
+    pty: bool = False
+    background: bool = False
+
+    @property
+    def running(self) -> bool:
+        """``True`` while the exec runs, as of the response this was read from."""
+        return self.state == "running"
+
+
+#: The name used for the background-exec view of :class:`ExecInfo`.
+ProcessInfo = ExecInfo
 
 
 @dataclass
 class ExecEvent:
     """One event of an exec's output.
 
-    ``type`` is ``started``, ``stdout``, ``stderr`` or ``exit``. ``exec_id`` is
-    set on ``started``; ``data`` and ``text`` on ``stdout`` and ``stderr``;
-    ``exit_code``, ``duration_ms``, ``status`` and ``error`` on ``exit``.
+    ``type`` is ``started``, ``stdout``, ``stderr``, ``truncated`` or ``exit``.
+    ``exec_id`` is set on ``started``; ``data`` and ``text`` on ``stdout`` and
+    ``stderr``; ``dropped_bytes`` on ``truncated``; ``exit_code``,
+    ``duration_ms``, ``status``, ``error`` and ``timed_out`` on ``exit``.
     """
 
     type: str
@@ -89,6 +114,8 @@ class ExecEvent:
     duration_ms: Optional[int] = None
     status: Optional[str] = None
     error: Optional[str] = None
+    dropped_bytes: Optional[int] = None
+    timed_out: bool = False
 
 
 def _int(raw: Any) -> int:
@@ -219,8 +246,24 @@ def exec_body(
     pty: Any = None,
     stdin: Any = None,
     keep_alive: bool = False,
+    background: bool = False,
 ) -> Dict[str, Any]:
     """Validates the options and builds the start request body."""
+    if background:
+        clashes = [
+            name
+            for name, value in (
+                ("pty", pty is not None and pty is not False),
+                ("keep_alive", keep_alive),
+                ("keep_stdin_open", keep_stdin_open),
+                ("stdin", stdin is not None),
+            )
+            if value
+        ]
+        if clashes:
+            raise SandboxError(
+                "exec: `background` cannot be combined with `%s`" % clashes[0]
+            )
     body: Dict[str, Any] = {"argv": list(argv)}
     if cwd:
         body["workdir"] = cwd
@@ -252,6 +295,8 @@ def exec_body(
         raw = to_bytes(stdin)
         if raw:
             body["stdin"] = base64.b64encode(raw).decode("ascii")
+    if background:
+        body["background"] = True
     return body
 
 
@@ -260,6 +305,7 @@ def to_exec_info(raw: Any) -> ExecInfo:
     if not isinstance(raw, dict) or not raw.get("exec_id"):
         raise SandboxError("exec list: an entry was missing exec_id")
     started = raw.get("started_at")
+    ended = raw.get("ended_at")
     argv = raw.get("argv") or []
     if not isinstance(argv, list):
         argv = []
@@ -268,11 +314,18 @@ def to_exec_info(raw: Any) -> ExecInfo:
         started_at=_parse_time(started) if isinstance(started, str) else None,
         argv=[str(a) for a in argv],
         workdir=raw.get("workdir") or None,
+        state=raw.get("state") or None,
+        ended_at=_parse_time(ended) if isinstance(ended, str) else None,
+        # Protobuf JSON drops a zero, so only a missing key means "not exited".
+        exit_code=_int(raw["exit_code"]) if raw.get("exit_code") is not None else None,
+        timed_out=bool(raw.get("timed_out")),
+        pty=bool(raw.get("pty")),
+        background=bool(raw.get("background")),
     )
 
 
 def require_exec_id(exec_id: Optional[str]) -> str:
-    """Validates a non-empty exec id for attach and kill."""
+    """Validates a non-empty exec id for get, attach and kill."""
     if not exec_id or not str(exec_id).strip():
         raise SandboxError("exec: `exec_id` is required")
     return str(exec_id)
@@ -317,6 +370,10 @@ def to_exec_event(raw: Any) -> Optional[ExecEvent]:
         if result.get(kind):
             data = base64.b64decode(result[kind])
             return ExecEvent(kind, data=data, text=data.decode("utf-8", "replace"))
+    if result.get("truncated") is not None:
+        return ExecEvent(
+            "truncated", dropped_bytes=_int(result["truncated"].get("dropped_bytes"))
+        )
     if result.get("exit") is not None:
         exit_ = result["exit"]
         return ExecEvent(
@@ -326,11 +383,14 @@ def to_exec_event(raw: Any) -> Optional[ExecEvent]:
             duration_ms=_int(exit_.get("duration_ms")),
             status=exit_.get("status") or None,
             error=exit_.get("error") or None,
+            timed_out=bool(exit_.get("timed_out")),
         )
     return None
 
 
-def result_from(event: ExecEvent, text: TextAssembler) -> ExecResult:
+def result_from(
+    event: ExecEvent, text: TextAssembler, dropped_bytes: int = 0
+) -> ExecResult:
     text.finish()
     return ExecResult(
         exit_code=event.exit_code or 0,
@@ -339,4 +399,27 @@ def result_from(event: ExecEvent, text: TextAssembler) -> ExecResult:
         duration_ms=event.duration_ms or 0,
         status=event.status,
         error=event.error,
+        timed_out=event.timed_out,
+        dropped_bytes=dropped_bytes,
+    )
+
+
+def started_info(exec_id: str, argv: List[str], workdir: Optional[str]) -> ExecInfo:
+    """What is known about a background exec right after it started."""
+    return ExecInfo(
+        exec_id=exec_id,
+        argv=list(argv),
+        workdir=workdir,
+        state="running",
+        background=True,
+    )
+
+
+def exited_info(info: ExecInfo, event: ExecEvent) -> ExecInfo:
+    """``info`` updated from an ``exit`` event."""
+    return replace(
+        info,
+        state="exited",
+        exit_code=event.exit_code or 0,
+        timed_out=event.timed_out,
     )
