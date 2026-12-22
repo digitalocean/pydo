@@ -18553,6 +18553,28 @@ def build_sandboxes_create_exec_request(sandbox_id: str, **kwargs: Any) -> HttpR
     return HttpRequest(method="POST", url=_url, headers=_headers, **kwargs)
 
 
+def build_sandboxes_get_exec_request(
+    sandbox_id: str, exec_id: str, **kwargs: Any
+) -> HttpRequest:
+    _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+
+    accept = _headers.pop("Accept", "application/json")
+
+    # Construct URL
+    _url = "/v2/sandboxes/{sandbox_id}/exec/{exec_id}"
+    path_format_arguments = {
+        "sandbox_id": _SERIALIZER.url("sandbox_id", sandbox_id, "str"),
+        "exec_id": _SERIALIZER.url("exec_id", exec_id, "str"),
+    }
+
+    _url: str = _url.format(**path_format_arguments)  # type: ignore
+
+    # Construct headers
+    _headers["Accept"] = _SERIALIZER.header("accept", accept, "str")
+
+    return HttpRequest(method="GET", url=_url, headers=_headers, **kwargs)
+
+
 def build_sandboxes_post_exec_kill_request(
     sandbox_id: str, exec_id: str, **kwargs: Any
 ) -> HttpRequest:
@@ -306990,6 +307012,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
     def list_commands(self, sandbox_id: str, **kwargs: Any) -> JSON:
         """List Sandbox Commands.
 
+        **Deprecated:** use ``GET /v2/sandboxes/{sandbox_id}/exec`` instead.
+
         List running commands. Returns ``pid``\\ , ``cmd``\\ , and ``cwd`` only.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
@@ -307128,6 +307152,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Start a Sandbox Command.
 
+        **Deprecated:** use ``POST /v2/sandboxes/{sandbox_id}/exec`` with ``background`` set instead.
+
         Start a command and return its ``pid``. By default the process keeps running
         after this call returns; use the attach stream to read output.
 
@@ -307211,6 +307237,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Start a Sandbox Command.
 
+        **Deprecated:** use ``POST /v2/sandboxes/{sandbox_id}/exec`` with ``background`` set instead.
+
         Start a command and return its ``pid``. By default the process keeps running
         after this call returns; use the attach stream to read output.
 
@@ -307275,6 +307303,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
     ) -> JSON:
         # pylint: disable=line-too-long
         """Start a Sandbox Command.
+
+        **Deprecated:** use ``POST /v2/sandboxes/{sandbox_id}/exec`` with ``background`` set instead.
 
         Start a command and return its ``pid``. By default the process keeps running
         after this call returns; use the attach stream to read output.
@@ -307975,6 +308005,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
     def get_commands_stream(self, sandbox_id: str, pid: int, **kwargs: Any) -> JSON:
         """Attach to a Sandbox Command.
 
+        **Deprecated:** use ``GET /v2/sandboxes/{sandbox_id}/exec/{exec_id}/stream`` instead.
+
         Stream output from a running command by ``pid``. Unknown or exited pids return
         ``404``. Each streamed chunk is a JSON object with either ``result`` (a command
         event) or ``error`` (a stream transport error).
@@ -308135,10 +308167,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace
     def list_execs(self, sandbox_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
         """List Sandbox Execs.
 
-        List the PTY execs started with ``keep_alive`` that are still running. Execs
-        started without ``keep_alive`` are not listed.
+        List the background execs (running, or exited within the last 5 minutes) and
+        the PTY execs started with ``keep_alive`` that are still running. Execs started
+        with neither are not listed.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
@@ -308153,13 +308187,24 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 response == {
                     "execs": [
                         {
-                            "exec_id": "str",  # The ID of the keep-alive exec. Required.
+                            "exec_id": "str",  # The ID of the exec. Required.
                             "argv": [
                                 "str"  # Optional. The argv the exec was started
                                   with.
                             ],
+                            "background": bool,  # Optional. True for an exec started
+                              with ``background``.
+                            "ended_at": "2020-02-20 00:00:00",  # Optional. When the exec
+                              exited. Absent while it is running.
+                            "exit_code": 0,  # Optional. The exit code. Present only once
+                              the exec has exited, so ``0`` differs from still running.
+                            "pty": bool,  # Optional. True when the exec runs on a PTY.
                             "started_at": "2020-02-20 00:00:00",  # Optional. When the
                               exec started.
+                            "state": "str",  # Optional. Whether the exec is still
+                              running. Known values are: "running" and "exited".
+                            "timed_out": bool,  # Optional. True when a background exec
+                              was killed by its timeout.
                             "workdir": "str"  # Optional. Working directory of the exec.
                         }
                     ]
@@ -308319,6 +308364,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``GET .../exec/{exec_id}/stream`` and end it with
         ``POST .../exec/{exec_id}/kill``.
 
+        Set ``background`` to leave the command running when the stream closes. The
+        stream then begins with event ``started`` containing ``exec_id`` and carries the
+        output from the start. List background execs with ``GET .../exec``\\ , read one
+        with ``GET .../exec/{exec_id}``\\ , reattach with ``GET .../exec/{exec_id}/stream``
+        and end it with ``POST .../exec/{exec_id}/kill``.
+
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Required.
@@ -308340,6 +308391,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           allowed only when ``pty`` is set (guest default shell, typically ``/bin/bash
                           -l``"" ).
                     ],
+                    "background": bool,  # Optional. When true, the command keeps running after
+                      the stream closes. The stream begins with event ``started`` containing
+                      ``exec_id`` and then carries the output. Reattach with ``GET
+                      .../exec/{exec_id}/stream``"" , read its state with ``GET .../exec/{exec_id}``
+                      and end it with ``POST .../exec/{exec_id}/kill``. ``timeout_seconds``"" , when
+                      set, is the command's lifetime (at most 4 hours); zero means 4 hours. Cannot be
+                      combined with ``pty``"" , ``keep_alive``"" , ``keep_stdin_open`` or ``stdin``.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the exec.
                     },
@@ -308391,8 +308449,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -308402,8 +308462,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
@@ -308435,6 +308499,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         detaches instead of ending the PTY; reattach with
         ``GET .../exec/{exec_id}/stream`` and end it with
         ``POST .../exec/{exec_id}/kill``.
+
+        Set ``background`` to leave the command running when the stream closes. The
+        stream then begins with event ``started`` containing ``exec_id`` and carries the
+        output from the start. List background execs with ``GET .../exec``\\ , read one
+        with ``GET .../exec/{exec_id}``\\ , reattach with ``GET .../exec/{exec_id}/stream``
+        and end it with ``POST .../exec/{exec_id}/kill``.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
@@ -308477,8 +308547,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -308488,8 +308560,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
@@ -308517,6 +308593,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``GET .../exec/{exec_id}/stream`` and end it with
         ``POST .../exec/{exec_id}/kill``.
 
+        Set ``background`` to leave the command running when the stream closes. The
+        stream then begins with event ``started`` containing ``exec_id`` and carries the
+        output from the start. List background execs with ``GET .../exec``\\ , read one
+        with ``GET .../exec/{exec_id}``\\ , reattach with ``GET .../exec/{exec_id}/stream``
+        and end it with ``POST .../exec/{exec_id}/kill``.
+
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
@@ -308535,6 +308617,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           allowed only when ``pty`` is set (guest default shell, typically ``/bin/bash
                           -l``"" ).
                     ],
+                    "background": bool,  # Optional. When true, the command keeps running after
+                      the stream closes. The stream begins with event ``started`` containing
+                      ``exec_id`` and then carries the output. Reattach with ``GET
+                      .../exec/{exec_id}/stream``"" , read its state with ``GET .../exec/{exec_id}``
+                      and end it with ``POST .../exec/{exec_id}/kill``. ``timeout_seconds``"" , when
+                      set, is the command's lifetime (at most 4 hours); zero means 4 hours. Cannot be
+                      combined with ``pty``"" , ``keep_alive``"" , ``keep_stdin_open`` or ``stdin``.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the exec.
                     },
@@ -308586,8 +308675,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -308597,8 +308688,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
@@ -308751,15 +308846,193 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace
-    def post_exec_kill(self, sandbox_id: str, exec_id: str, **kwargs: Any) -> JSON:
-        """Kill a Sandbox Exec.
+    def get_exec(self, sandbox_id: str, exec_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Get a Sandbox Exec.
 
-        Send ``SIGKILL`` to a PTY exec started with ``keep_alive`` and free its PTY
-        slot. An attached stream ends with ``exit``.
+        Get a background exec or a PTY exec started with ``keep_alive`` by ``exec_id``\\ :
+        its state, and its exit code once it has exited. An exited background exec
+        stays readable for 5 minutes.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
+        :type exec_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "exec_id": "str",  # The ID of the exec. Required.
+                    "argv": [
+                        "str"  # Optional. The argv the exec was started with.
+                    ],
+                    "background": bool,  # Optional. True for an exec started with
+                      ``background``.
+                    "ended_at": "2020-02-20 00:00:00",  # Optional. When the exec exited. Absent
+                      while it is running.
+                    "exit_code": 0,  # Optional. The exit code. Present only once the exec has
+                      exited, so ``0`` differs from still running.
+                    "pty": bool,  # Optional. True when the exec runs on a PTY.
+                    "started_at": "2020-02-20 00:00:00",  # Optional. When the exec started.
+                    "state": "str",  # Optional. Whether the exec is still running. Known values
+                      are: "running" and "exited".
+                    "timed_out": bool,  # Optional. True when a background exec was killed by its
+                      timeout.
+                    "workdir": "str"  # Optional. Working directory of the exec.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_exec_request(
+            sandbox_id=sandbox_id,
+            exec_id=exec_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace
+    def post_exec_kill(self, sandbox_id: str, exec_id: str, **kwargs: Any) -> JSON:
+        """Kill a Sandbox Exec.
+
+        Send ``SIGKILL`` to a background exec, or to a PTY exec started with
+        ``keep_alive`` and free its PTY slot. An attached stream ends with ``exit``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :return: JSON or JSON object
         :rtype: JSON
@@ -308921,7 +309194,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: JSON
@@ -308968,7 +309242,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: IO[bytes]
@@ -309003,7 +309278,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -309189,7 +309465,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: JSON
@@ -309246,7 +309523,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: IO[bytes]
@@ -309288,7 +309566,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -309469,15 +309748,22 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Attach to a Sandbox Exec.
 
-        Stream output of a PTY exec started with ``keep_alive`` as Server-Sent
-        Events, from now on (output written while detached is not replayed). The
-        stream begins with event ``started`` containing ``exec_id`` and ends with
-        ``exit`` when the process ends. A newer attach on the same ``exec_id`` ends
-        this stream without an exit event.
+        Stream the output of an exec as Server-Sent Events.
+
+        For a background exec the stream replays the retained output from the start
+        (the last 1 MiB; a ``truncated`` event says how much was dropped), then follows
+        it live and ends with ``exit``. Any number of clients can attach, also after
+        the exec has exited while it is retained (5 minutes).
+
+        For a PTY started with ``keep_alive`` the stream carries output from now on
+        (output written while detached is not replayed), begins with event ``started``
+        containing ``exec_id`` and ends with ``exit`` when the process ends. A newer
+        attach on the same ``exec_id`` ends this stream without an exit event.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :return: JSON object
         :rtype: JSON
@@ -309513,8 +309799,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -309524,8 +309812,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
