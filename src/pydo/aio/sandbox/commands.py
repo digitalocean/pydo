@@ -4,6 +4,12 @@
 # ------------------------------------
 """Async commands running in a sandbox: ``/v2/sandboxes/{id}/commands``.
 
+.. note::
+
+    The ``/commands`` start, list and attach routes are deprecated in the API
+    in favor of ``exec``: use :attr:`sandbox.exec` (``background=True`` for a
+    process that outlives your program). This namespace keeps working.
+
 Hand-written; preserved across ``make generate``. The async twin of
 :mod:`pydo.sandbox.commands`: same names, with ``await`` and ``async for``.
 

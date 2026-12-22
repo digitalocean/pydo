@@ -20,17 +20,40 @@ prefer :meth:`Exec.run` over ``commands.run`` for short commands.
         await session.write_stdin("hi\\n")
         await session.close_stdin()
         print((await session.wait()).stdout)
+
+A background process keeps running after the call returns:
+
+.. code-block:: python
+
+    proc = await sandbox.exec("npm run dev", background=True)
+    async for event in proc.events():  # replays what it wrote, then follows
+        ...
+    await proc.kill()
+    # later, or from another client:
+    proc = await sandbox.processes.get(proc.exec_id)
+    result = await proc.wait(check=True)
 """
 
 import asyncio
 import codecs
 from collections import deque
-from typing import Any, AsyncIterator, Callable, Deque, List, Mapping, Optional, Union
+from typing import (
+    Any,
+    AsyncIterator,
+    Callable,
+    Deque,
+    List,
+    Literal,
+    Mapping,
+    Optional,
+    Union,
+    overload,
+)
 
 from azure.core.exceptions import ServiceResponseTimeoutError
 
 from pydo.sandbox import _exec as _e
-from pydo.sandbox._exec import Command, ExecEvent, ExecInfo, ExecResult
+from pydo.sandbox._exec import Command, ExecEvent, ExecInfo, ExecResult, ProcessInfo
 from pydo.sandbox.errors import (
     TRANSPORT_ERRORS,
     NotFoundError,
@@ -41,6 +64,7 @@ from pydo.sandbox.errors import (
 
 from ._transport import (
     call as _call,
+    get_exec,
     kill_exec,
     list_execs,
     open_exec,
@@ -55,6 +79,7 @@ class Exec:
         self._client = client
         self._sandbox_id = sandbox_id
 
+    @overload
     async def __call__(
         self,
         command: Command,
@@ -68,17 +93,62 @@ class Exec:
         stdin: Any = None,
         on_stdout: Optional[Callable[[str], None]] = None,
         on_stderr: Optional[Callable[[str], None]] = None,
-    ) -> ExecResult:
+        background: Literal[False] = False,
+    ) -> ExecResult: ...
+
+    @overload
+    async def __call__(
+        self,
+        command: Command,
+        *,
+        cwd: Optional[str] = None,
+        env: Optional[Mapping[str, str]] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        timeout: Union[int, str, None] = None,
+        timeout_seconds: Optional[int] = None,
+        background: Literal[True],
+    ) -> "Process": ...
+
+    async def __call__(
+        self,
+        command: Command,
+        *,
+        cwd: Optional[str] = None,
+        env: Optional[Mapping[str, str]] = None,
+        env_vars: Optional[Mapping[str, str]] = None,
+        timeout: Union[int, str, None] = None,
+        timeout_seconds: Optional[int] = None,
+        check: bool = False,
+        stdin: Any = None,
+        on_stdout: Optional[Callable[[str], None]] = None,
+        on_stderr: Optional[Callable[[str], None]] = None,
+        background: bool = False,
+    ) -> Union[ExecResult, "Process"]:
         """Runs a command and waits for it to exit: ``sandbox.exec("pytest -x")``.
 
         Like :meth:`run`, with ``env`` (alias of ``env_vars``) and ``timeout``
         (alias of ``timeout_seconds``: seconds, or ``"90s"``, ``"10m"``, ``"2h"``).
         A non-zero exit is returned; with ``check=True`` it raises
         :class:`~pydo.sandbox.CommandError`.
+
+        With ``background=True`` the call returns a :class:`Process` as soon as
+        the command has started, and the command keeps running. ``timeout`` is
+        then the command's lifetime (at most 4 hours; the default is 4 hours).
+        ``check``, ``on_stdout``, ``on_stderr`` and ``stdin`` do not apply: pass
+        the callbacks and ``check`` to :meth:`Process.wait`.
         """
         env_vars, timeout_seconds = _e.call_options(
             env, env_vars, timeout, timeout_seconds
         )
+        if background:
+            if check or on_stdout or on_stderr:
+                raise SandboxError(
+                    "exec: `check`, `on_stdout` and `on_stderr` do not apply "
+                    "to `background`: pass them to Process.wait()"
+                )
+            return await self._background(
+                command, cwd, env_vars, timeout_seconds, stdin
+            )
         result = await self.run(
             command,
             cwd=cwd,
@@ -155,19 +225,55 @@ class Exec:
                 raise
         return session
 
+    async def _background(
+        self,
+        command: Command,
+        cwd: Optional[str],
+        env_vars: Optional[Mapping[str, str]],
+        timeout_seconds: Optional[int],
+        stdin: Any,
+    ) -> "Process":
+        argv = _e.argv_for(command)
+        body = _e.exec_body(
+            argv, cwd, env_vars, timeout_seconds, stdin=stdin, background=True
+        )
+        session = ExecSession(
+            self._client,
+            self._sandbox_id,
+            await _open(self, body),
+            tolerate_stream_end=True,
+        )
+        try:
+            await session._read_started()  # pylint: disable=protected-access
+        finally:
+            await session.close()
+        if not session.exec_id:
+            raise SandboxError("the sandbox did not report an exec ID for the process")
+        return Process(
+            self._client,
+            self._sandbox_id,
+            _e.started_info(session.exec_id, argv, cwd),
+        )
+
     async def list(self) -> List[ExecInfo]:
-        """Lists keep_alive PTY execs that are still running."""
+        """Lists the background execs and keep_alive PTY execs of the sandbox.
+
+        Exited background execs are listed while they stay readable (5 minutes).
+        """
         # pylint: disable=protected-access
         res = await list_execs(self._client, self._sandbox_id) or {}
         return [_e.to_exec_info(item) for item in res.get("execs") or []]
 
     async def attach(self, exec_id: str) -> "ExecSession":
-        """Reattaches to a keep_alive PTY and streams its output from now on."""
+        """Reattaches to a keep_alive PTY and streams its output from now on.
+
+        For a background exec use :meth:`Process.attach`, which replays its output.
+        """
         exec_id = _e.require_exec_id(exec_id)
         session = ExecSession(
             self._client,
             self._sandbox_id,
-            await _open_attach(self, exec_id),
+            await _open_attach(self._client, self._sandbox_id, exec_id, _PTY_NOT_FOUND),
             tolerate_stream_end=True,
         )
         session.exec_id = exec_id
@@ -179,7 +285,7 @@ class Exec:
         return session
 
     async def kill(self, exec_id: str) -> None:
-        """Sends SIGKILL to a keep_alive PTY and frees its slot."""
+        """Sends SIGKILL to a keep_alive PTY or a background exec."""
         exec_id = _e.require_exec_id(exec_id)
         # pylint: disable=protected-access
         await kill_exec(self._client, self._sandbox_id, exec_id)
@@ -201,9 +307,19 @@ async def _open(exec_: Exec, body: Any) -> Any:
     return response
 
 
-async def _open_attach(exec_: Exec, exec_id: str) -> Any:
-    # pylint: disable=protected-access
-    response = await open_exec_attach(exec_._client, exec_._sandbox_id, exec_id)
+_PTY_NOT_FOUND = (
+    "exec %s not found or already exited: output can only be "
+    "read while a keep_alive PTY runs"
+)
+_PROCESS_NOT_FOUND = (
+    "exec %s not found: an exec stays readable for 5 minutes after it exits"
+)
+
+
+async def _open_attach(
+    client: Any, sandbox_id: str, exec_id: str, not_found: str
+) -> Any:
+    response = await open_exec_attach(client, sandbox_id, exec_id)
     if response.status_code >= 400:
         try:
             await response.read()
@@ -211,13 +327,10 @@ async def _open_attach(exec_: Exec, exec_id: str) -> Any:
                 parsed = response.json()
             except Exception:  # pylint: disable=broad-except
                 parsed = None
-            err = build_error(
-                response.status_code, parsed, None, response.headers
-            )
+            err = build_error(response.status_code, parsed, None, response.headers)
             if isinstance(err, NotFoundError):
                 raise NotFoundError(
-                    "exec %s not found or already exited: output can only be "
-                    "read while a keep_alive PTY runs" % exec_id,
+                    not_found % exec_id,
                     status=err.status,
                     code=err.code,
                     request_id=err.request_id,
@@ -275,7 +388,8 @@ class ExecSession:
     async def events(self) -> AsyncIterator[ExecEvent]:
         """Yields the events as they happen (``async for``).
 
-        ``started`` (with stdin or PTY), ``stdout``, ``stderr`` and a final
+        ``started`` (with stdin or PTY), ``stdout``, ``stderr``, a leading
+        ``truncated`` when a background exec's output was cut, and a final
         ``exit``. A stream that ends before an ``exit`` event raises, because
         the outcome is unknown.
         """
@@ -292,6 +406,7 @@ class ExecSession:
     ) -> ExecResult:
         """Consumes the stream until the process exits and returns its output."""
         text = _e.TextAssembler()
+        dropped = 0
         events = self.events()
         try:
             async for event in events:
@@ -300,8 +415,10 @@ class ExecSession:
                     callback = on_stdout if event.type == "stdout" else on_stderr
                     if chunk and callback:
                         callback(chunk)
+                elif event.type == "truncated":
+                    dropped += event.dropped_bytes or 0
                 elif event.type == "exit":
-                    return _e.result_from(event, text)
+                    return _e.result_from(event, text, dropped)
         finally:
             await events.aclose()
             await self.close()
@@ -347,7 +464,10 @@ class ExecSession:
 
     async def _read_started(self) -> None:
         """Reads the first event, which carries the exec ID."""
-        event = await self._source.__anext__()
+        try:
+            event = await self._source.__anext__()
+        except StopAsyncIteration:
+            raise SandboxError(_e.STREAM_ENDED) from None
         if event.type == "started":
             self.exec_id = event.exec_id
         # Every early event is kept for the consumer, ``started`` included.
@@ -377,3 +497,137 @@ class ExecSession:
             raise transport_error(err) from err
         finally:
             await self.close()
+
+
+class Process:
+    """A background exec: ``await sandbox.exec("npm run dev", background=True)``.
+
+    The process keeps running when your program disconnects. It holds no
+    connection: every :meth:`wait`, :meth:`events` and :meth:`attach` opens a
+    stream that replays the retained output (the last 1 MiB) from the start and
+    then follows it live. An exited process stays readable for 5 minutes.
+    """
+
+    def __init__(self, client: Any, sandbox_id: str, info: ProcessInfo) -> None:
+        self._client = client
+        self._sandbox_id = sandbox_id
+        self._info = info
+
+    def __repr__(self) -> str:
+        return "Process(exec_id=%r, state=%r)" % (self.exec_id, self._info.state)
+
+    @property
+    def exec_id(self) -> str:
+        """The ID of the process."""
+        return self._info.exec_id
+
+    @property
+    def info(self) -> ProcessInfo:
+        """The state as last read. Await :meth:`refresh` to update it."""
+        return self._info
+
+    @property
+    def running(self) -> bool:
+        """``True`` while the process ran as of the last read (:meth:`refresh`)."""
+        return self._info.running
+
+    async def refresh(self) -> ProcessInfo:
+        """Reads the state from the API: ``state``, ``exit_code``, ``ended_at``."""
+        raw = await get_exec(self._client, self._sandbox_id, self.exec_id)
+        self._info = _e.to_exec_info(raw)
+        return self._info
+
+    async def attach(self) -> "ExecSession":
+        """Opens a stream of the output: replayed from the start, then live.
+
+        Close it, or use it as an ``async with`` block, to disconnect: the
+        process keeps running. The stream ends with ``exit``.
+        """
+        session = ExecSession(
+            self._client,
+            self._sandbox_id,
+            await _open_attach(
+                self._client, self._sandbox_id, self.exec_id, _PROCESS_NOT_FOUND
+            ),
+        )
+        session.exec_id = self.exec_id
+        return session
+
+    async def events(self) -> AsyncIterator[ExecEvent]:
+        """Yields the output events: replayed from the start, then live."""
+        session = await self.attach()
+        events = session.events()
+        try:
+            async for event in events:
+                if event.type == "exit":
+                    self._info = _e.exited_info(self._info, event)
+                yield event
+        finally:
+            await events.aclose()
+            await session.close()
+
+    async def wait(
+        self,
+        *,
+        on_stdout: Optional[Callable[[str], None]] = None,
+        on_stderr: Optional[Callable[[str], None]] = None,
+        check: bool = False,
+    ) -> ExecResult:
+        """Waits for the process to exit and returns its output.
+
+        The output is what the sandbox retained: ``result.dropped_bytes`` says
+        how much of the start was cut. A non-zero exit is returned; with
+        ``check=True`` it raises :class:`~pydo.sandbox.CommandError`.
+        """
+        text = _e.TextAssembler()
+        dropped = 0
+        events = self.events()
+        try:
+            async for event in events:
+                if event.type in ("stdout", "stderr"):
+                    chunk = text.feed(event)  # type: ignore[arg-type]
+                    callback = on_stdout if event.type == "stdout" else on_stderr
+                    if chunk and callback:
+                        callback(chunk)
+                elif event.type == "truncated":
+                    dropped += event.dropped_bytes or 0
+                elif event.type == "exit":
+                    result = _e.result_from(event, text, dropped)
+                    return _e.check_result(result, check)
+        finally:
+            await events.aclose()
+        raise SandboxError("stopped waiting for the process before it exited")
+
+    async def kill(self) -> None:
+        """Sends SIGKILL. Await :meth:`wait` or :meth:`refresh` to see it exit."""
+        await kill_exec(self._client, self._sandbox_id, self.exec_id)
+
+
+class Processes:
+    """The background execs of one sandbox: ``sandbox.processes``."""
+
+    def __init__(self, client: Any, sandbox_id: str) -> None:
+        self._client = client
+        self._sandbox_id = sandbox_id
+
+    async def list(self) -> List[ProcessInfo]:
+        """Lists the background execs and keep_alive PTY execs, running or not.
+
+        An exited background exec is listed for 5 minutes.
+        """
+        raw = await list_execs(self._client, self._sandbox_id) or {}
+        return [_e.to_exec_info(item) for item in (raw.get("execs") or [])]
+
+    async def get(self, exec_id: str) -> Process:
+        """Returns the :class:`Process` for ``exec_id``.
+
+        Raises :class:`~pydo.sandbox.NotFoundError` for an unknown exec, or one
+        that exited more than 5 minutes ago.
+        """
+        process = Process(
+            self._client,
+            self._sandbox_id,
+            ProcessInfo(exec_id=_e.require_exec_id(exec_id)),
+        )
+        await process.refresh()
+        return process

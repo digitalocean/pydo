@@ -71,6 +71,7 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`24_large_files.py`](24_large_files.py) | `files.upload` and `files.download`: a 40 MiB file in and out, streamed through Spaces |
 | [`25_preview_url.py`](25_preview_url.py) | `ingress_ports` and `sandbox.expose(port)`: open a web server in the sandbox through its HTTPS preview URL |
 | [`26_keep_alive.py`](26_keep_alive.py) | `keep_alive` PTY: start, detach, `exec.list`, `exec.attach`, `exec.kill` by exec id |
+| [`27_background.py`](27_background.py) | `exec(..., background=True)`: a `Process` that outlives the call; `processes.list` / `get`, `events`, `wait`, `kill` |
 
 Every script that creates something deletes it at the end, also when it fails or you press Ctrl-C.
 

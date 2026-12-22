@@ -105,9 +105,9 @@ async def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
 
 
 async def open_exec_attach(client: Any, sandbox_id: str, exec_id: str) -> Any:
-    """Opens an attach stream for a keep_alive exec and returns the HTTP response.
+    """Opens an attach stream for an exec and returns the HTTP response.
 
-    Hand-written until the OpenAPI list/attach/kill routes are generated.
+    Hand-written: the generated client has no list, get, attach or kill routes.
     """
     # pylint: disable=protected-access
     request = HttpRequest(
@@ -151,8 +151,13 @@ async def request_json(
 
 
 async def list_execs(client: Any, sandbox_id: str) -> Any:
-    """``GET /v2/sandboxes/{id}/exec`` — lists keep_alive exec sessions."""
+    """``GET /v2/sandboxes/{id}/exec`` — lists background and keep_alive execs."""
     return await request_json(client, "GET", _exec_path(sandbox_id))
+
+
+async def get_exec(client: Any, sandbox_id: str, exec_id: str) -> Any:
+    """``GET /v2/sandboxes/{id}/exec/{exec_id}`` — one exec's state."""
+    return await request_json(client, "GET", _exec_path(sandbox_id, exec_id))
 
 
 async def kill_exec(client: Any, sandbox_id: str, exec_id: str) -> Any:

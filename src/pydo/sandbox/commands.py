@@ -4,6 +4,12 @@
 # ------------------------------------
 """Commands running in a sandbox: ``/v2/sandboxes/{id}/commands``.
 
+.. note::
+
+    The ``/commands`` start, list and attach routes are deprecated in the API
+    in favor of ``exec``: use :attr:`sandbox.exec` (``background=True`` for a
+    process that outlives your program). This namespace keeps working.
+
 Hand-written; preserved across ``make generate``. JSON calls go through the
 generated ``client.sandboxes`` operations. The attach stream reads the same
 generated request through the client's pipeline with ``stream=True``, so it
