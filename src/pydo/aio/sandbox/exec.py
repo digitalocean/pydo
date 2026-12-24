@@ -39,7 +39,7 @@ from typing import (
 from azure.core.exceptions import ServiceResponseTimeoutError
 
 from pydo.sandbox import _exec as _e
-from pydo.sandbox._exec import Command, ExecEvent, ExecResult
+from pydo.sandbox._exec import Command, ExecEvent, ExecInfo, ExecResult
 from pydo.sandbox._spec import StreamChunk
 from pydo.sandbox.errors import (
     TRANSPORT_ERRORS,
@@ -48,7 +48,7 @@ from pydo.sandbox.errors import (
     transport_error,
 )
 
-from ._transport import call as _call, open_exec
+from ._transport import call as _call, open_exec, open_exec_attach
 
 
 class Exec:
@@ -157,25 +157,81 @@ class Exec:
         env_vars: Optional[Mapping[str, str]] = None,
         timeout_seconds: Optional[int] = None,
         stdin: Any = None,
-        keep_stdin_open: bool = True,
+        keep_stdin_open: Optional[bool] = None,
         pty: Any = None,
+        keep_alive: bool = False,
+        background: bool = False,
     ) -> "ExecSession":
         """Starts a process for interactive use and returns its session.
 
         See :meth:`pydo.sandbox.exec.Exec.start`.
         """
+        if background and keep_stdin_open is None:
+            keep_stdin_open = False
+        elif keep_stdin_open is None:
+            keep_stdin_open = True
         argv = _e.argv_for(command, pty=bool(pty) or pty == {})
         body = _e.exec_body(
-            argv, cwd, env_vars, timeout_seconds, keep_stdin_open, pty, stdin
+            argv,
+            cwd,
+            env_vars,
+            timeout_seconds,
+            keep_stdin_open,
+            pty,
+            stdin,
+            keep_alive=keep_alive,
+            background=background,
         )
         session = ExecSession(self._client, self._sandbox_id, await _open(self, body))
-        if body.get("keep_stdin_open") or "pty" in body:
+        if (
+            body.get("keep_stdin_open")
+            or "pty" in body
+            or body.get("background")
+            or body.get("keep_alive")
+        ):
             try:
                 await session._read_started()  # pylint: disable=protected-access
             except BaseException:
                 await session.close()
                 raise
         return session
+
+    async def list(self) -> list:
+        """Lists background execs and running keep-alive PTY execs."""
+        res = await _call(self._client.sandboxes.list_execs, self._sandbox_id)
+        return [_e.exec_info_from(item) for item in (res or {}).get("execs") or []]
+
+    async def get(self, exec_id: str) -> ExecInfo:
+        """Returns one background or keep-alive exec by ID."""
+        if not exec_id:
+            raise SandboxError("exec: `exec_id` is required")
+        res = await _call(self._client.sandboxes.get_exec, self._sandbox_id, exec_id)
+        return _e.exec_info_from(res)
+
+    async def attach(self, exec_id: str) -> "ExecSession":
+        """Attaches to a background or keep-alive exec and streams its events."""
+        if not exec_id:
+            raise SandboxError("exec: `exec_id` is required")
+        response = await open_exec_attach(self._client, self._sandbox_id, exec_id)
+        if response.status_code >= 400:
+            try:
+                await response.read()
+                try:
+                    parsed = response.json()
+                except Exception:  # pylint: disable=broad-except
+                    parsed = None
+                raise build_error(response.status_code, parsed, None, response.headers)
+            finally:
+                await response.close()
+        session = ExecSession(self._client, self._sandbox_id, response)
+        session.exec_id = exec_id
+        return session
+
+    async def kill(self, exec_id: str) -> None:
+        """Sends SIGKILL to a background or keep-alive exec."""
+        if not exec_id:
+            raise SandboxError("exec: `exec_id` is required")
+        await _call(self._client.sandboxes.post_exec_kill, self._sandbox_id, exec_id)
 
 
 async def _open(exec_: Exec, body: Any) -> Any:

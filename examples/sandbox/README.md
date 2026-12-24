@@ -56,7 +56,8 @@ Run each script from the repository root, for example `python examples/sandbox/0
 | [`09_errors.py`](09_errors.py) | Catches `NotFoundError`, `InvalidRequestError`, `AuthenticationError` and the base `SandboxError` |
 | [`10_parallel.py`](10_parallel.py) | Runs three sandboxes at the same time with threads |
 | [`11_cleanup.py`](11_cleanup.py) | Lists your sandboxes older than `MAX_AGE_HOURS`; deletes them with `DELETE=1` |
-| [`12_commands.py`](12_commands.py) | Background commands: start, list, attach by pid, signal, wait |
+| [`12_commands.py`](12_commands.py) | Background commands: start, list, attach by pid, signal, wait (deprecated; prefer `29_background_exec.py`) |
+| [`29_background_exec.py`](29_background_exec.py) | Background exec: `exec.start(background=True)`, list, get, attach, kill |
 | [`13_pty.py`](13_pty.py) | An interactive terminal: write a command line, read output, resize |
 | [`14_archive.py`](14_archive.py) | Uploads a tar into a directory and downloads a directory as a tar |
 | [`15_network.py`](15_network.py) | No-internet sandbox vs default, and secrets through `env_vars` |
@@ -398,6 +399,20 @@ forks = sb.fork(1, idempotency_key="fork-1234")
 
 `Sandbox.create` (with `agent=` too) and `Workspace.create` send a new random key on every call, so a retry inside one call is already safe. Pass your own `idempotency_key` to make a retry safe across calls or processes. Within 24 hours the same key and arguments return the first result; the same key with different arguments raises `InvalidRequestError` (422, `idempotency_key_reused`). `fork` and `rollback` send no key unless you pass one, because a replayed fork returns the earlier forks instead of starting new ones. The example creates twice with one key, reuses the key with a different body, forks twice with one key and prints what it saw.
 
+## 29. Background exec
+
+```python
+session = sbx.exec.start("bash -lc 'make test'", background=True)
+exec_id = session.exec_id
+session.close()  # process keeps running
+print(sbx.exec.get(exec_id).state)
+for event in sbx.exec.attach(exec_id).events():
+    ...
+sbx.exec.kill(exec_id)
+```
+
+Prefer this over `commands.start` (deprecated). `list` / `get` / `attach` / `kill` manage the exec after you disconnect. See [`29_background_exec.py`](29_background_exec.py).
+
 ## What works today / known issues
 
 Works on the test API: create, get, list, connect, pause, resume, kill; `sbx.exec(...)` with all options; `sbx.exec.run` and `sbx.exec.start` sessions (stdin, events); `sbx.commands.list/start/connect/kill`; PTY sessions with `resize` (example 13); `sbx.shell()` (example 17); `files.upload` and `files.download` (including archives); snapshot create, wait, get, delete; template list, create, wait, delete.
@@ -408,7 +423,7 @@ Known issues, which the examples handle:
 | --- | --- | --- |
 | `sbx.files.*` | Work on the current test API, for paths under `/workspace` only; elsewhere they fail. Older builds answered 404 or 409 | Use `/workspace/...`; example 6 falls back to `exec` and base64 if the API does not answer |
 | `Snapshot.list` | `NotFoundError` (404) | Keep the snapshot ids you create |
-| `sbx.exec` timeout | The gateway answers 504 after about 10 seconds of silence | Use `sbx.commands` for long jobs (example 12) |
+| `sbx.exec` timeout | The gateway answers 504 after about 10 seconds of silence | Use `exec.start(..., background=True)` for long jobs (example 29) |
 | `sbx.files.download(..., as_archive=True)` | A single file fails | Leave out `as_archive` for a file (example 14) |
 | `sbx.commands` stdin | 404 | Use `sbx.exec.start` for stdin (example 4) |
 | `sbx.commands.run` with `on_stdout`/`on_stderr` | Fails for commands that exit at once (stream attach) | Omit the callbacks (one `wait=true` request), or use `sbx.exec` |

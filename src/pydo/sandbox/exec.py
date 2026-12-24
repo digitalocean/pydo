@@ -31,9 +31,9 @@ from typing import Any, Callable, Deque, Iterator, Mapping, Optional, Union
 from azure.core.exceptions import ServiceResponseTimeoutError
 
 from . import _exec as _e
-from ._exec import Command, ExecEvent, ExecResult
+from ._exec import Command, ExecEvent, ExecInfo, ExecResult
 from ._spec import StreamChunk
-from ._transport import call as _call, open_exec
+from ._transport import call as _call, open_exec, open_exec_attach
 from .errors import TRANSPORT_ERRORS, SandboxError, build_error, transport_error
 
 
@@ -142,29 +142,90 @@ class Exec:
         env_vars: Optional[Mapping[str, str]] = None,
         timeout_seconds: Optional[int] = None,
         stdin: Any = None,
-        keep_stdin_open: bool = True,
+        keep_stdin_open: Optional[bool] = None,
         pty: Any = None,
+        keep_alive: bool = False,
+        background: bool = False,
     ) -> "ExecSession":
         """Starts a process for interactive use and returns its session.
 
         :keyword keep_stdin_open: Keep stdin open for :meth:`ExecSession.write_stdin`
-            (default ``True``).
+            (default ``True``, except with ``background``).
         :keyword pty: ``True`` or a mapping of ``rows``, ``cols`` and ``term`` to
             run on a PTY. With a PTY, ``command`` may be omitted for the guest's
             default shell.
+        :keyword keep_alive: With a PTY, detach when the stream closes.
+        :keyword background: Leave the command running when the stream closes.
+            Cannot be combined with ``pty``, ``keep_alive``, ``keep_stdin_open``
+            or ``stdin``. Use :meth:`list`, :meth:`get`, :meth:`attach` and
+            :meth:`kill` to manage it.
         """
+        if background and keep_stdin_open is None:
+            keep_stdin_open = False
+        elif keep_stdin_open is None:
+            keep_stdin_open = True
         argv = _e.argv_for(command, pty=bool(pty) or pty == {})
         body = _e.exec_body(
-            argv, cwd, env_vars, timeout_seconds, keep_stdin_open, pty, stdin
+            argv,
+            cwd,
+            env_vars,
+            timeout_seconds,
+            keep_stdin_open,
+            pty,
+            stdin,
+            keep_alive=keep_alive,
+            background=background,
         )
         session = ExecSession(self._client, self._sandbox_id, _open(self, body))
-        if body.get("keep_stdin_open") or "pty" in body:
+        if (
+            body.get("keep_stdin_open")
+            or "pty" in body
+            or body.get("background")
+            or body.get("keep_alive")
+        ):
             try:
                 session._read_started()  # pylint: disable=protected-access
             except BaseException:
                 session.close()
                 raise
         return session
+
+    def list(self) -> list:
+        """Lists background execs and running keep-alive PTY execs."""
+        res = _call(self._client.sandboxes.list_execs, self._sandbox_id)
+        return [_e.exec_info_from(item) for item in (res or {}).get("execs") or []]
+
+    def get(self, exec_id: str) -> ExecInfo:
+        """Returns one background or keep-alive exec by ID."""
+        if not exec_id:
+            raise SandboxError("exec: `exec_id` is required")
+        res = _call(self._client.sandboxes.get_exec, self._sandbox_id, exec_id)
+        return _e.exec_info_from(res)
+
+    def attach(self, exec_id: str) -> "ExecSession":
+        """Attaches to a background or keep-alive exec and streams its events."""
+        if not exec_id:
+            raise SandboxError("exec: `exec_id` is required")
+        response = open_exec_attach(self._client, self._sandbox_id, exec_id)
+        if response.status_code >= 400:
+            try:
+                response.read()
+                try:
+                    parsed = response.json()
+                except Exception:  # pylint: disable=broad-except
+                    parsed = None
+                raise build_error(response.status_code, parsed, None, response.headers)
+            finally:
+                response.close()
+        session = ExecSession(self._client, self._sandbox_id, response)
+        session.exec_id = exec_id
+        return session
+
+    def kill(self, exec_id: str) -> None:
+        """Sends SIGKILL to a background or keep-alive exec."""
+        if not exec_id:
+            raise SandboxError("exec: `exec_id` is required")
+        _call(self._client.sandboxes.post_exec_kill, self._sandbox_id, exec_id)
 
 
 def _open(exec_: Exec, body: Any) -> Any:

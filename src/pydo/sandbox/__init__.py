@@ -28,7 +28,7 @@ from ._spec import Bash, Email, Permissions, Secret, Slack, StreamChunk
 from .agent_sandbox import AgentHandle, AgentSandbox
 from .client import SandboxClient
 from .commands import Command, Commands
-from ._exec import ExecEvent, ExecResult
+from ._exec import ExecEvent, ExecInfo, ExecResult
 from .exec import Exec, ExecSession, ExecStream
 from ._files import FileEntry, FileType, MakeDirResult
 from ._transfers import FileTransferResult
@@ -109,6 +109,7 @@ __all__ = [
     "Commands",
     "Exec",
     "ExecEvent",
+    "ExecInfo",
     "ExecResult",
     "ExecSession",
     "ForkError",

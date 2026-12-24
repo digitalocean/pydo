@@ -118,6 +118,25 @@ async def open_exec(client: Any, sandbox_id: str, body: Any) -> Any:
         raise transport_error(err) from err
 
 
+async def open_exec_attach(client: Any, sandbox_id: str, exec_id: str) -> Any:
+    """Opens ``GET .../exec/{exec_id}/stream`` and returns the streaming response."""
+    # pylint: disable=protected-access,import-outside-toplevel
+    from pydo.operations._operations import build_sandboxes_get_exec_stream_request
+
+    request = build_sandboxes_get_exec_stream_request(
+        sandbox_id=sandbox_id,
+        exec_id=exec_id,
+        headers={"Accept": "application/json"},
+    )
+    request.url = client._client.format_url(request.url)
+    try:
+        return (
+            await client._client._pipeline.run(request, stream=True, retry_total=0)
+        ).http_response
+    except TRANSPORT_ERRORS as err:
+        raise transport_error(err) from err
+
+
 async def open_agent_events(client: Any, sandbox_id: str, **params: Any) -> Any:
     """Opens ``GET agent/events`` and returns the streaming HTTP response.
 

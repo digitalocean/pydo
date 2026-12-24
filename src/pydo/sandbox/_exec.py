@@ -64,19 +64,38 @@ class ExecResult:
 class ExecEvent:
     """One event of an exec's output.
 
-    ``type`` is ``started``, ``stdout``, ``stderr`` or ``exit``. ``exec_id`` is
-    set on ``started``; ``data`` and ``text`` on ``stdout`` and ``stderr``;
-    ``exit_code``, ``duration_ms``, ``status`` and ``error`` on ``exit``.
+    ``type`` is ``started``, ``stdout``, ``stderr``, ``truncated`` or ``exit``.
+    ``exec_id`` is set on ``started``; ``data`` and ``text`` on ``stdout`` and
+    ``stderr``; ``dropped_bytes`` on ``truncated``; ``exit_code``,
+    ``duration_ms``, ``status``, ``error`` and ``timed_out`` on ``exit``.
     """
 
     type: str
     exec_id: Optional[str] = None
     data: bytes = b""
     text: str = ""
+    dropped_bytes: Optional[int] = None
     exit_code: Optional[int] = None
     duration_ms: Optional[int] = None
     status: Optional[str] = None
     error: Optional[str] = None
+    timed_out: Optional[bool] = None
+
+
+@dataclass
+class ExecInfo:
+    """A background or keep-alive exec from :meth:`Exec.list` / :meth:`Exec.get`."""
+
+    exec_id: str
+    started_at: Optional[str] = None
+    argv: Optional[List[str]] = None
+    workdir: Optional[str] = None
+    state: Optional[str] = None
+    ended_at: Optional[str] = None
+    exit_code: Optional[int] = None
+    timed_out: Optional[bool] = None
+    pty: Optional[bool] = None
+    background: Optional[bool] = None
 
 
 def _int(raw: Any) -> int:
@@ -206,6 +225,9 @@ def exec_body(
     keep_stdin_open: bool = False,
     pty: Any = None,
     stdin: Any = None,
+    *,
+    keep_alive: bool = False,
+    background: bool = False,
 ) -> Dict[str, Any]:
     """Validates the options and builds the start request body."""
     body: Dict[str, Any] = {"argv": list(argv)}
@@ -229,6 +251,17 @@ def exec_body(
     if keep_stdin_open:
         body["keep_stdin_open"] = True
     pty_value = pty_body(pty)
+    if background:
+        if pty_value is not None or keep_alive or keep_stdin_open or stdin is not None:
+            raise SandboxError(
+                "exec: background cannot be combined with pty, keep_alive, "
+                "keep_stdin_open or stdin"
+            )
+        body["background"] = True
+    if keep_alive:
+        if pty_value is None:
+            raise SandboxError("exec: keep_alive requires a pty")
+        body["keep_alive"] = True
     if pty_value is not None:
         body["pty"] = pty_value
     if stdin is not None:
@@ -277,6 +310,9 @@ def to_exec_event(raw: Any) -> Optional[ExecEvent]:
         if result.get(kind):
             data = base64.b64decode(result[kind])
             return ExecEvent(kind, data=data, text=data.decode("utf-8", "replace"))
+    if result.get("truncated") is not None:
+        trunc = result["truncated"] or {}
+        return ExecEvent("truncated", dropped_bytes=_int(trunc.get("dropped_bytes")))
     if result.get("exit") is not None:
         exit_ = result["exit"]
         return ExecEvent(
@@ -286,8 +322,35 @@ def to_exec_event(raw: Any) -> Optional[ExecEvent]:
             duration_ms=_int(exit_.get("duration_ms")),
             status=exit_.get("status") or None,
             error=exit_.get("error") or None,
+            timed_out=(
+                bool(exit_.get("timed_out"))
+                if exit_.get("timed_out") is not None
+                else None
+            ),
         )
     return None
+
+
+def exec_info_from(raw: Any) -> ExecInfo:
+    """Builds :class:`ExecInfo` from a list/get response object."""
+    if not isinstance(raw, dict):
+        raise SandboxError("exec: unexpected response shape")
+    exec_id = raw.get("exec_id")
+    if not exec_id:
+        raise SandboxError("the API response did not include the exec id")
+    exit_code = raw.get("exit_code")
+    return ExecInfo(
+        exec_id=str(exec_id),
+        started_at=raw.get("started_at") or None,
+        argv=list(raw["argv"]) if isinstance(raw.get("argv"), list) else None,
+        workdir=raw.get("workdir") or None,
+        state=raw.get("state") or None,
+        ended_at=raw.get("ended_at") or None,
+        exit_code=None if exit_code is None else _int(exit_code),
+        timed_out=raw.get("timed_out"),
+        pty=raw.get("pty"),
+        background=raw.get("background"),
+    )
 
 
 def result_from(event: ExecEvent, text: TextAssembler) -> ExecResult:
