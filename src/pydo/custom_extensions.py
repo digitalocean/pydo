@@ -517,7 +517,8 @@ class SSEStream:
         try:
             for raw in self._response.iter_bytes():
                 text = decoder.decode(raw, False) if isinstance(raw, bytes) else raw
-                buf += text
+                # SSE also permits bare CR. The loop skips extra blanks from CRLF.
+                buf += text.replace("\r", "\n")
                 while "\n" in buf:
                     line, buf = buf.split("\n", 1)
                     line = line.strip()
@@ -587,7 +588,8 @@ class AsyncSSEStream:
         try:
             async for raw in self._response.iter_bytes():
                 text = decoder.decode(raw, False) if isinstance(raw, bytes) else raw
-                buf += text
+                # SSE also permits bare CR. The loop skips extra blanks from CRLF.
+                buf += text.replace("\r", "\n")
                 while "\n" in buf:
                     line, buf = buf.split("\n", 1)
                     line = line.strip()

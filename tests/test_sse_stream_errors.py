@@ -56,6 +56,30 @@ def test_sse_stream_happy_path():
     assert list(stream) == [{"x": 1}, {"x": 2}]
 
 
+@pytest.mark.parametrize("ending", [b"\r", b"\r\n", b"\n"])
+def test_sse_stream_line_endings(ending):
+    chunks = [b": has_more=true", ending, b'data: {"x": 1}', ending * 2]
+    stream = SSEStream(_SyncBytes(chunks))
+    assert list(stream) == [{"x": 1}]
+    assert stream.has_more is True
+
+
+def test_async_sse_stream_mixed_line_endings():
+    class _AsyncBytes:
+        async def iter_bytes(self):
+            yield b'data: {"x": 1}\r\r'
+            yield b'data: {"x": 2}\r'
+            yield b"\n\r\ndata: [DONE]\r\r"
+
+        def close(self):
+            pass
+
+    async def _consume():
+        return [event async for event in AsyncSSEStream(_AsyncBytes())]
+
+    assert asyncio.run(_consume()) == [{"x": 1}, {"x": 2}]
+
+
 def test_sse_stream_invalid_json_raises():
     stream = SSEStream(_SyncBytes([b"data: not-json\n\n"]))
     with pytest.raises(SSEStreamDecodeError, match="invalid JSON"):
