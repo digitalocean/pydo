@@ -844,7 +844,9 @@ from ...operations._operations import (
     build_sandboxes_delete_template_request,
     build_sandboxes_delete_workspace_request,
     build_sandboxes_get_agent_events_request,
+    build_sandboxes_get_agent_update_request,
     build_sandboxes_get_commands_stream_request,
+    build_sandboxes_get_exec_request,
     build_sandboxes_get_exec_stream_request,
     build_sandboxes_get_file_info_request,
     build_sandboxes_get_files_download_request,
@@ -886,6 +888,7 @@ from ...operations._operations import (
     build_sandboxes_post_pause_request,
     build_sandboxes_post_resume_request,
     build_sandboxes_post_rollback_request,
+    build_sandboxes_update_agent_request,
     build_sandboxes_update_request,
     build_sandboxes_update_template_request,
     build_security_create_scan_request,
@@ -273975,6 +273978,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                   ``codex-agentapi`` runs its agent loop at OpenAI, so its sandbox
                                   cannot be snapshotted, forked or rolled back (""
                                   ``FAILED_PRECONDITION``"" ). Required.
+                                "allow_internet_access": bool,  # Optional. False
+                                  when the sandbox can reach only the platform file-transfer host. True
+                                  otherwise, within the limits of ``egress``. Set it at create with
+                                  ``allow_internet_access`` on the sandbox.
+                                "egress": {
+                                    "allow_hosts": [
+                                        "str"  # Optional. Domains allowed
+                                          through the forward proxy, for example ``api.github.com``"" ,
+                                          or ``*.example.com`` with a two-label base. Hostnames are
+                                          lowercased. Do not use IP literals, URLs, or ``host:port``""
+                                          ; put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                          ``allow_ips`` turns on a default-deny proxy. The platform
+                                          file-transfer host stays allowed when the proxy is on.
+                                    ],
+                                    "allow_ips": [
+                                        "str"  # Optional. Exact IPv4 or IPv6
+                                          addresses only. CIDRs and hostnames are not accepted.
+                                    ],
+                                    "subnet_uuid": "str",  # Optional. The ID of
+                                      a subnet within ``vpc_uuid``. When empty, the VPC's default
+                                      subnet is used. It is invalid without ``vpc_uuid``.
+                                    "vpc_uuid": "str"  # Optional. The ID of a
+                                      customer VPC to route the sandbox's egress through. When empty,
+                                      egress uses shared public NAT. The VPC must belong to your team
+                                      and be in the sandbox's region. Set at create time only.
+                                },
                                 "framework": {
                                     "repo": "str",  # The full
                                       ``https://github.com/`` clone URL. Required.
@@ -274003,9 +274032,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                         }
                                     }
                                 },
+                                "keep_warm": bool,  # Optional. Whether the sandbox
+                                  is exempt from the automatic pause when idle. Change it with ``PATCH
+                                  /v2/sandboxes/{sandbox_id}/agent``.
                                 "model": "str",  # Optional. The model the agent
                                   uses, as a model id from the inference catalog (for example
                                   ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                                "name": "str",  # Optional. The name of the agent
+                                  session. Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                                 "openai_session_id": "str",  # Optional. For harness
                                   ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI
                                   Agents API session you created for this sandbox.
@@ -274031,10 +274065,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                         }
                                     ]
                                 },
+                                "resume_on_topoff": bool,  # Optional. Whether the
+                                  sandbox resumes automatically when the team's prepayment balance is
+                                  restored. Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                                 "runtime_config": {},  # Optional. For harness
                                   ``codex-agentapi`` only. The OpenAI Agents API create-session body
                                   ("" ``agent``"" , ``environment``"" , ``input``"" ), stored and
-                                  passed on unchanged.
+                                  passed on unchanged. Never returned.
                                 "secrets": {
                                     "str": {
                                         "oauth": {
@@ -274294,6 +274331,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           only. ``crewai`` and ``langgraph`` run the code that ``framework`` names.
                           ``codex-agentapi`` runs its agent loop at OpenAI, so its sandbox cannot be
                           snapshotted, forked or rolled back ("" ``FAILED_PRECONDITION``"" ). Required.
+                        "allow_internet_access": bool,  # Optional. False when the sandbox
+                          can reach only the platform file-transfer host. True otherwise, within the
+                          limits of ``egress``. Set it at create with ``allow_internet_access`` on the
+                          sandbox.
+                        "egress": {
+                            "allow_hosts": [
+                                "str"  # Optional. Domains allowed through the
+                                  forward proxy, for example ``api.github.com``"" , or
+                                  ``*.example.com`` with a two-label base. Hostnames are lowercased. Do
+                                  not use IP literals, URLs, or ``host:port``"" ; put IPs in
+                                  ``allow_ips``. A non-empty ``allow_hosts`` or ``allow_ips`` turns on
+                                  a default-deny proxy. The platform file-transfer host stays allowed
+                                  when the proxy is on.
+                            ],
+                            "allow_ips": [
+                                "str"  # Optional. Exact IPv4 or IPv6 addresses only.
+                                  CIDRs and hostnames are not accepted.
+                            ],
+                            "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                              ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                              without ``vpc_uuid``.
+                            "vpc_uuid": "str"  # Optional. The ID of a customer VPC to
+                              route the sandbox's egress through. When empty, egress uses shared public
+                              NAT. The VPC must belong to your team and be in the sandbox's region. Set
+                              at create time only.
+                        },
                         "framework": {
                             "repo": "str",  # The full ``https://github.com/`` clone URL.
                               Required.
@@ -274321,9 +274384,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                 }
                             }
                         },
+                        "keep_warm": bool,  # Optional. Whether the sandbox is exempt from
+                          the automatic pause when idle. Change it with ``PATCH
+                          /v2/sandboxes/{sandbox_id}/agent``.
                         "model": "str",  # Optional. The model the agent uses, as a model id
                           from the inference catalog (for example ``anthropic-claude-sonnet-4``"" ).
                           Empty uses the agent's default.
+                        "name": "str",  # Optional. The name of the agent session. Change it
+                          with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                         "openai_session_id": "str",  # Optional. For harness
                           ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents API
                           session you created for this sandbox.
@@ -274346,9 +274414,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                 }
                             ]
                         },
+                        "resume_on_topoff": bool,  # Optional. Whether the sandbox resumes
+                          automatically when the team's prepayment balance is restored. Change it with
+                          ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                         "runtime_config": {},  # Optional. For harness ``codex-agentapi``
                           only. The OpenAI Agents API create-session body ("" ``agent``"" ,
-                          ``environment``"" , ``input``"" ), stored and passed on unchanged.
+                          ``environment``"" , ``input``"" ), stored and passed on unchanged. Never
+                          returned.
                         "secrets": {
                             "str": {
                                 "oauth": {
@@ -274522,6 +274594,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -274549,9 +274647,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -274576,10 +274679,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -274750,6 +274856,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -274777,9 +274909,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -274804,10 +274941,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -274962,6 +275102,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           only. ``crewai`` and ``langgraph`` run the code that ``framework`` names.
                           ``codex-agentapi`` runs its agent loop at OpenAI, so its sandbox cannot be
                           snapshotted, forked or rolled back ("" ``FAILED_PRECONDITION``"" ). Required.
+                        "allow_internet_access": bool,  # Optional. False when the sandbox
+                          can reach only the platform file-transfer host. True otherwise, within the
+                          limits of ``egress``. Set it at create with ``allow_internet_access`` on the
+                          sandbox.
+                        "egress": {
+                            "allow_hosts": [
+                                "str"  # Optional. Domains allowed through the
+                                  forward proxy, for example ``api.github.com``"" , or
+                                  ``*.example.com`` with a two-label base. Hostnames are lowercased. Do
+                                  not use IP literals, URLs, or ``host:port``"" ; put IPs in
+                                  ``allow_ips``. A non-empty ``allow_hosts`` or ``allow_ips`` turns on
+                                  a default-deny proxy. The platform file-transfer host stays allowed
+                                  when the proxy is on.
+                            ],
+                            "allow_ips": [
+                                "str"  # Optional. Exact IPv4 or IPv6 addresses only.
+                                  CIDRs and hostnames are not accepted.
+                            ],
+                            "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                              ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                              without ``vpc_uuid``.
+                            "vpc_uuid": "str"  # Optional. The ID of a customer VPC to
+                              route the sandbox's egress through. When empty, egress uses shared public
+                              NAT. The VPC must belong to your team and be in the sandbox's region. Set
+                              at create time only.
+                        },
                         "framework": {
                             "repo": "str",  # The full ``https://github.com/`` clone URL.
                               Required.
@@ -274989,9 +275155,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                 }
                             }
                         },
+                        "keep_warm": bool,  # Optional. Whether the sandbox is exempt from
+                          the automatic pause when idle. Change it with ``PATCH
+                          /v2/sandboxes/{sandbox_id}/agent``.
                         "model": "str",  # Optional. The model the agent uses, as a model id
                           from the inference catalog (for example ``anthropic-claude-sonnet-4``"" ).
                           Empty uses the agent's default.
+                        "name": "str",  # Optional. The name of the agent session. Change it
+                          with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                         "openai_session_id": "str",  # Optional. For harness
                           ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents API
                           session you created for this sandbox.
@@ -275014,9 +275185,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                 }
                             ]
                         },
+                        "resume_on_topoff": bool,  # Optional. Whether the sandbox resumes
+                          automatically when the team's prepayment balance is restored. Change it with
+                          ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                         "runtime_config": {},  # Optional. For harness ``codex-agentapi``
                           only. The OpenAI Agents API create-session body ("" ``agent``"" ,
-                          ``environment``"" , ``input``"" ), stored and passed on unchanged.
+                          ``environment``"" , ``input``"" ), stored and passed on unchanged. Never
+                          returned.
                         "secrets": {
                             "str": {
                                 "oauth": {
@@ -275190,6 +275365,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -275217,9 +275418,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -275244,10 +275450,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -278314,6 +278523,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -278341,9 +278576,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -278368,10 +278608,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -278633,6 +278876,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -278660,9 +278929,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -278687,10 +278961,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -278851,6 +279128,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -278878,9 +279181,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -278905,10 +279213,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -279069,6 +279380,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -279096,9 +279433,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -279123,10 +279465,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -279726,6 +280071,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -279753,9 +280124,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -279780,10 +280156,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -280037,6 +280416,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -280064,9 +280469,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -280091,10 +280501,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -280848,6 +281261,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -280875,9 +281314,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -280902,10 +281346,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -281076,6 +281523,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -281103,9 +281576,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -281130,10 +281608,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -281306,6 +281787,32 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                               ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
                               its sandbox cannot be snapshotted, forked or rolled back (""
                               ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
                             "framework": {
                                 "repo": "str",  # The full ``https://github.com/``
                                   clone URL. Required.
@@ -281333,9 +281840,14 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 }
                             },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
                             "model": "str",  # Optional. The model the agent uses, as a
                               model id from the inference catalog (for example
                               ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "openai_session_id": "str",  # Optional. For harness
                               ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
                               API session you created for this sandbox.
@@ -281360,10 +281872,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                                     }
                                 ]
                             },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
                             "runtime_config": {},  # Optional. For harness
                               ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
                               ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
-                              unchanged.
+                              unchanged. Never returned.
                             "secrets": {
                                 "str": {
                                     "oauth": {
@@ -281988,6 +282503,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
     async def list_commands(self, sandbox_id: str, **kwargs: Any) -> JSON:
         """List Sandbox Commands.
 
+        **Deprecated:** use ``GET /v2/sandboxes/{sandbox_id}/exec`` instead.
+
         List running commands. Returns ``pid``\\ , ``cmd``\\ , and ``cwd`` only.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
@@ -282126,6 +282643,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Start a Sandbox Command.
 
+        **Deprecated:** use ``POST /v2/sandboxes/{sandbox_id}/exec`` with ``background`` set instead.
+
         Start a command and return its ``pid``. By default the process keeps running
         after this call returns; use the attach stream to read output.
 
@@ -282209,6 +282728,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Start a Sandbox Command.
 
+        **Deprecated:** use ``POST /v2/sandboxes/{sandbox_id}/exec`` with ``background`` set instead.
+
         Start a command and return its ``pid``. By default the process keeps running
         after this call returns; use the attach stream to read output.
 
@@ -282273,6 +282794,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
     ) -> JSON:
         # pylint: disable=line-too-long
         """Start a Sandbox Command.
+
+        **Deprecated:** use ``POST /v2/sandboxes/{sandbox_id}/exec`` with ``background`` set instead.
 
         Start a command and return its ``pid``. By default the process keeps running
         after this call returns; use the attach stream to read output.
@@ -282975,6 +283498,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
     ) -> JSON:
         """Attach to a Sandbox Command.
 
+        **Deprecated:** use ``GET /v2/sandboxes/{sandbox_id}/exec/{exec_id}/stream`` instead.
+
         Stream output from a running command by ``pid``. Unknown or exited pids return
         ``404``. Each streamed chunk is a JSON object with either ``result`` (a command
         event) or ``error`` (a stream transport error).
@@ -283135,10 +283660,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
     @distributed_trace_async
     async def list_execs(self, sandbox_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
         """List Sandbox Execs.
 
-        List the PTY execs started with ``keep_alive`` that are still running. Execs
-        started without ``keep_alive`` are not listed.
+        List the background execs (running, or exited within the last 5 minutes) and
+        the PTY execs started with ``keep_alive`` that are still running. Execs started
+        with neither are not listed.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
@@ -283153,13 +283680,24 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 response == {
                     "execs": [
                         {
-                            "exec_id": "str",  # The ID of the keep-alive exec. Required.
+                            "exec_id": "str",  # The ID of the exec. Required.
                             "argv": [
                                 "str"  # Optional. The argv the exec was started
                                   with.
                             ],
+                            "background": bool,  # Optional. True for an exec started
+                              with ``background``.
+                            "ended_at": "2020-02-20 00:00:00",  # Optional. When the exec
+                              exited. Absent while it is running.
+                            "exit_code": 0,  # Optional. The exit code. Present only once
+                              the exec has exited, so ``0`` differs from still running.
+                            "pty": bool,  # Optional. True when the exec runs on a PTY.
                             "started_at": "2020-02-20 00:00:00",  # Optional. When the
                               exec started.
+                            "state": "str",  # Optional. Whether the exec is still
+                              running. Known values are: "running" and "exited".
+                            "timed_out": bool,  # Optional. True when a background exec
+                              was killed by its timeout.
                             "workdir": "str"  # Optional. Working directory of the exec.
                         }
                     ]
@@ -283319,6 +283857,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``GET .../exec/{exec_id}/stream`` and end it with
         ``POST .../exec/{exec_id}/kill``.
 
+        Set ``background`` to leave the command running when the stream closes. The
+        stream then begins with event ``started`` containing ``exec_id`` and carries the
+        output from the start. List background execs with ``GET .../exec``\\ , read one
+        with ``GET .../exec/{exec_id}``\\ , reattach with ``GET .../exec/{exec_id}/stream``
+        and end it with ``POST .../exec/{exec_id}/kill``.
+
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Required.
@@ -283340,6 +283884,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           allowed only when ``pty`` is set (guest default shell, typically ``/bin/bash
                           -l``"" ).
                     ],
+                    "background": bool,  # Optional. When true, the command keeps running after
+                      the stream closes. The stream begins with event ``started`` containing
+                      ``exec_id`` and then carries the output. Reattach with ``GET
+                      .../exec/{exec_id}/stream``"" , read its state with ``GET .../exec/{exec_id}``
+                      and end it with ``POST .../exec/{exec_id}/kill``. ``timeout_seconds``"" , when
+                      set, is the command's lifetime (at most 4 hours); zero means 4 hours. Cannot be
+                      combined with ``pty``"" , ``keep_alive``"" , ``keep_stdin_open`` or ``stdin``.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the exec.
                     },
@@ -283391,8 +283942,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -283402,8 +283955,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
@@ -283435,6 +283992,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         detaches instead of ending the PTY; reattach with
         ``GET .../exec/{exec_id}/stream`` and end it with
         ``POST .../exec/{exec_id}/kill``.
+
+        Set ``background`` to leave the command running when the stream closes. The
+        stream then begins with event ``started`` containing ``exec_id`` and carries the
+        output from the start. List background execs with ``GET .../exec``\\ , read one
+        with ``GET .../exec/{exec_id}``\\ , reattach with ``GET .../exec/{exec_id}/stream``
+        and end it with ``POST .../exec/{exec_id}/kill``.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
@@ -283477,8 +284040,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -283488,8 +284053,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
@@ -283517,6 +284086,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         ``GET .../exec/{exec_id}/stream`` and end it with
         ``POST .../exec/{exec_id}/kill``.
 
+        Set ``background`` to leave the command running when the stream closes. The
+        stream then begins with event ``started`` containing ``exec_id`` and carries the
+        output from the start. List background execs with ``GET .../exec``\\ , read one
+        with ``GET .../exec/{exec_id}``\\ , reattach with ``GET .../exec/{exec_id}/stream``
+        and end it with ``POST .../exec/{exec_id}/kill``.
+
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
@@ -283535,6 +284110,13 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                           allowed only when ``pty`` is set (guest default shell, typically ``/bin/bash
                           -l``"" ).
                     ],
+                    "background": bool,  # Optional. When true, the command keeps running after
+                      the stream closes. The stream begins with event ``started`` containing
+                      ``exec_id`` and then carries the output. Reattach with ``GET
+                      .../exec/{exec_id}/stream``"" , read its state with ``GET .../exec/{exec_id}``
+                      and end it with ``POST .../exec/{exec_id}/kill``. ``timeout_seconds``"" , when
+                      set, is the command's lifetime (at most 4 hours); zero means 4 hours. Cannot be
+                      combined with ``pty``"" , ``keep_alive``"" , ``keep_stdin_open`` or ``stdin``.
                     "env_vars": {
                         "str": "str"  # Optional. Environment variables for the exec.
                     },
@@ -283586,8 +284168,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -283597,8 +284181,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
@@ -283751,17 +284339,195 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         return cast(JSON, deserialized)  # type: ignore
 
     @distributed_trace_async
+    async def get_exec(self, sandbox_id: str, exec_id: str, **kwargs: Any) -> JSON:
+        # pylint: disable=line-too-long
+        """Get a Sandbox Exec.
+
+        Get a background exec or a PTY exec started with ``keep_alive`` by ``exec_id``\\ :
+        its state, and its exit code once it has exited. An exited background exec
+        stays readable for 5 minutes.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
+        :type exec_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "exec_id": "str",  # The ID of the exec. Required.
+                    "argv": [
+                        "str"  # Optional. The argv the exec was started with.
+                    ],
+                    "background": bool,  # Optional. True for an exec started with
+                      ``background``.
+                    "ended_at": "2020-02-20 00:00:00",  # Optional. When the exec exited. Absent
+                      while it is running.
+                    "exit_code": 0,  # Optional. The exit code. Present only once the exec has
+                      exited, so ``0`` differs from still running.
+                    "pty": bool,  # Optional. True when the exec runs on a PTY.
+                    "started_at": "2020-02-20 00:00:00",  # Optional. When the exec started.
+                    "state": "str",  # Optional. Whether the exec is still running. Known values
+                      are: "running" and "exited".
+                    "timed_out": bool,  # Optional. True when a background exec was killed by its
+                      timeout.
+                    "workdir": "str"  # Optional. Working directory of the exec.
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_exec_request(
+            sandbox_id=sandbox_id,
+            exec_id=exec_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
     async def post_exec_kill(
         self, sandbox_id: str, exec_id: str, **kwargs: Any
     ) -> JSON:
         """Kill a Sandbox Exec.
 
-        Send ``SIGKILL`` to a PTY exec started with ``keep_alive`` and free its PTY
-        slot. An attached stream ends with ``exit``.
+        Send ``SIGKILL`` to a background exec, or to a PTY exec started with
+        ``keep_alive`` and free its PTY slot. An attached stream ends with ``exit``.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :return: JSON or JSON object
         :rtype: JSON
@@ -283923,7 +284689,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: JSON
@@ -283970,7 +284737,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: IO[bytes]
@@ -284005,7 +284773,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -284191,7 +284960,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: JSON
@@ -284248,7 +285018,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Required.
         :type body: IO[bytes]
@@ -284290,7 +285061,8 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :param body: Is either a JSON type or a IO[bytes] type. Required.
         :type body: JSON or IO[bytes]
@@ -284473,15 +285245,22 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
         # pylint: disable=line-too-long
         """Attach to a Sandbox Exec.
 
-        Stream output of a PTY exec started with ``keep_alive`` as Server-Sent
-        Events, from now on (output written while detached is not replayed). The
-        stream begins with event ``started`` containing ``exec_id`` and ends with
-        ``exit`` when the process ends. A newer attach on the same ``exec_id`` ends
-        this stream without an exit event.
+        Stream the output of an exec as Server-Sent Events.
+
+        For a background exec the stream replays the retained output from the start
+        (the last 1 MiB; a ``truncated`` event says how much was dropped), then follows
+        it live and ends with ``exit``. Any number of clients can attach, also after
+        the exec has exited while it is retained (5 minutes).
+
+        For a PTY started with ``keep_alive`` the stream carries output from now on
+        (output written while detached is not replayed), begins with event ``started``
+        containing ``exec_id`` and ends with ``exit`` when the process ends. A newer
+        attach on the same ``exec_id`` ends this stream without an exit event.
 
         :param sandbox_id: The unique ID of the sandbox. Required.
         :type sandbox_id: str
-        :param exec_id: The ID of the exec session returned by the start stream. Required.
+        :param exec_id: The ID of the exec returned by the ``started`` event of the start stream.
+         Required.
         :type exec_id: str
         :return: JSON object
         :rtype: JSON
@@ -284517,8 +285296,10 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                             "error": "str",  # Optional. Error message when the process
                               did not exit cleanly.
                             "exit_code": 0,  # Optional. Process exit code.
-                            "status": "str"  # Optional. Exit status string from the
+                            "status": "str",  # Optional. Exit status string from the
                               guest.
+                            "timed_out": bool  # Optional. True when a background exec
+                              was killed by its timeout.
                         },
                         "keepalive": {},  # Optional. An empty keepalive event on the exec
                           stream.
@@ -284528,8 +285309,12 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                         },
                         "stderr": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stderr chunk.
-                        "stdout": bytes("bytes", encoding="utf-8")  # Optional.
+                        "stdout": bytes("bytes", encoding="utf-8"),  # Optional.
                           Base64-encoded stdout chunk.
+                        "truncated": {
+                            "dropped_bytes": "str"  # Optional. How many bytes of output
+                              were dropped. Encoded as a string per protobuf JSON.
+                        }
                     }
                 }
                 # response body for status code(s): 400, 403, 404, 409
@@ -284648,6 +285433,1485 @@ class SandboxesOperations:  # pylint: disable=too-many-public-methods
                 deserialized = None
 
         if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @overload
+    async def update_agent(
+        self,
+        sandbox_id: str,
+        body: JSON,
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Sandbox's Agent.
+
+        Change the managed coding agent of a sandbox created with ``agent``. The
+        current values are in ``agent`` on ``GET /v2/sandboxes/{sandbox_id}``.
+
+        Each request makes one of two kinds of change, and the two cannot be combined:
+
+
+        * **Settings** (\\ ``name``\\ , ``keep_warm``\\ , ``resume_on_topoff``\\ ) are applied before
+          the response, with ``outcome`` ``applied``.
+        * **Configuration** (every other field) is applied to the running agent in the
+          background, with ``outcome`` ``ACCEPTED``. Poll
+          ``GET /v2/sandboxes/{sandbox_id}/agent/updates/{update_id}`` until ``state`` is
+          no longer ``APPLYING``. The agent may restart to load the change.
+
+        Fields you omit are not changed. ``env_vars`` and ``secrets`` are merged by name;
+        ``tools``\\ , ``skills``\\ , ``permissions`` and ``egress`` replace the current value.
+
+        What can change while the sandbox runs depends on the agent. A sandbox created
+        with unrestricted egress and no secret bound to a ``url`` cannot gain either
+        one: the update ends ``FAILED`` with ``error`` ``requires_new_session``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: JSON
+        :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "allow_internet_access": bool,  # Optional. Without ``egress``"" , false
+                      blocks everything but the platform file-transfer host. True must be sent with
+                      ``egress`` and does not remove the allow lists; use ``clear_egress`` for that.
+                      Cannot be false with ``egress``"" , or on a sandbox with a VPC.
+                    "clear_egress": bool,  # Optional. Remove the allow lists, allowing all
+                      egress (within the VPC, when the sandbox has one). Cannot be combined with
+                      ``egress`` or ``allow_internet_access``.
+                    "clear_skills": bool,  # Optional. Remove every skill. Cannot be combined
+                      with ``skills``.
+                    "clear_tools": bool,  # Optional. Remove every tool. Cannot be combined with
+                      ``tools``.
+                    "egress": {
+                        "allow_hosts": [
+                            "str"  # Optional. Domains allowed through the forward proxy,
+                              for example ``api.github.com``"" , or ``*.example.com`` with a two-label
+                              base. Hostnames are lowercased. Do not use IP literals, URLs, or
+                              ``host:port``"" ; put IPs in ``allow_ips``. A non-empty ``allow_hosts``
+                              or ``allow_ips`` turns on a default-deny proxy. The platform
+                              file-transfer host stays allowed when the proxy is on.
+                        ],
+                        "allow_ips": [
+                            "str"  # Optional. Exact IPv4 or IPv6 addresses only. CIDRs
+                              and hostnames are not accepted.
+                        ],
+                        "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                          ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                          without ``vpc_uuid``.
+                        "vpc_uuid": "str"  # Optional. The ID of a customer VPC to route the
+                          sandbox's egress through. When empty, egress uses shared public NAT. The VPC
+                          must belong to your team and be in the sandbox's region. Set at create time
+                          only.
+                    },
+                    "env_vars": {
+                        "str": "str"  # Optional. Environment variables to add or overwrite.
+                          Others are kept. The values are secrets. Use ``remove_secrets`` to remove
+                          one.
+                    },
+                    "keep_warm": bool,  # Optional. Exempt the sandbox from the automatic pause
+                      when idle.
+                    "model": "str",  # Optional. The model the agent uses, as a model id from the
+                      inference catalog. It cannot be empty.
+                    "name": "str",  # Optional. A new name for the agent session.
+                    "permissions": {
+                        "default": "str",  # Optional. What the agent does for a tool no rule
+                          matches: ``allow``"" , ``ask`` or ``deny``.
+                        "rules": [
+                            {
+                                "action": "str",  # What to do for a matching tool
+                                  call: ``allow``"" , ``ask`` or ``deny``. Required.
+                                "tool": "str",  # The tool, for example ``bash`` or
+                                  ``file.read``. Required.
+                                "enforcement": "str",  # Optional. How strictly the
+                                  agent enforces the rule: ``strict`` or ``best-effort``. Empty means
+                                  ``strict``.
+                                "match": {
+                                    "str": "str"  # Optional. Optional argument
+                                      matchers: argument name to a glob of its value.
+                                }
+                            }
+                        ]
+                    },
+                    "remove_secrets": [
+                        "str"  # Optional. Names to remove, from ``agent.secrets`` in the
+                          sandbox response. This removes ``env_vars`` too. A name the sandbox does not
+                          have is refused, and so is an OAuth credential: it is fixed while the sandbox
+                          runs.
+                    ],
+                    "resume_on_topoff": bool,  # Optional. Resume the sandbox automatically when
+                      the team's prepayment balance is restored.
+                    "secrets": {
+                        "str": {
+                            "oauth": {
+                                "provider": "str",  # The provider, for example
+                                  ``github``. Your team must have connected it. Required.
+                                "actor": "str"  # Optional. Optional. The label of a
+                                  specific connection of that provider. Empty uses your team's default
+                                  connection for it.
+                            },
+                            "scheme": "str",  # Optional. With ``url`` only. How the
+                              proxy sends the credential: ``bearer`` (an ``Authorization: Bearer``
+                              header, the default) or ``raw``.
+                            "url": "str",  # Optional. With ``value`` only. The agent
+                              gets a placeholder instead of the value, and the sandbox's egress proxy
+                              sends the real credential only on requests to this ``https://`` URL (its
+                              host, and its path as a prefix).
+                            "value": "str"  # Optional. The credential itself.
+                        }
+                    },
+                    "skills": [
+                        {
+                            "description": "str",  # Short description of when the agent
+                              should use the skill. Required.
+                            "instructions": "str",  # Full markdown instructions for the
+                              skill. Required.
+                            "name": "str",  # Skill name (lowercase letters, digits and
+                              hyphens). Required.
+                            "allowed_tools": [
+                                "str"  # Optional. Optional list of tool names this
+                                  skill is allowed to invoke.
+                            ],
+                            "license": "str",  # Optional. Optional SPDX license
+                              identifier.
+                            "metadata": {
+                                "str": "str"  # Optional. Optional key-value metadata
+                                  for the skill.
+                            }
+                        }
+                    ],
+                    "system_prompt": "str",  # Optional. Replaces the standing instructions given
+                      to the agent.
+                    "tools": [
+                        {
+                            "name": "str",  # Name of an inline MCP server, or a
+                              DigitalOcean catalog ref (for example ``do.actions``"" ). Required.
+                            "auth": {
+                                "header": "str",  # HTTP header name (for example
+                                  ``Authorization``"" ). Required.
+                                "secret": "str"  # Name of a secret declared in
+                                  ``agent.secrets`` or ``env_vars``. Required.
+                            },
+                            "preload_tools": [
+                                "str"  # Optional. Catalog refs only. Tool names to
+                                  preload into the agent's context.
+                            ],
+                            "tools": [
+                                "str"  # Optional. Tool names or toolbelt refs to
+                                  expose from this server. Empty exposes every tool the server offers.
+                            ],
+                            "url": "str"  # Optional. HTTPS URL of an inline MCP server.
+                              Omit for a catalog ref.
+                        }
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "outcome": "str",  # Optional. ``applied`` when settings were changed.
+                      ``ACCEPTED`` when a configuration update started; poll it with
+                      ``update.update_id``. ``UNCHANGED`` when the agent already runs this
+                      configuration.
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged. Never returned.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    },
+                    "update": {
+                        "detail": "str",  # Optional. A short explanation, usually of a
+                          failed update.
+                        "error": "str",  # Optional. Set when ``state`` is ``FAILED``.
+                          `update_failed`: the agent refused or did not apply the change.
+                          `interrupted`: the update stopped before its outcome was known.
+                          ``requires_new_session``"" : this sandbox cannot take the change while it
+                          runs; create a new sandbox.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          update ended. Omitted while it runs.
+                        "kind": "str",  # Optional. ``update`` for a change you requested, or
+                          ``rollback`` for one made by rolling back the sandbox.
+                        "reverted": bool,  # Optional. True when a ``FAILED`` update left the
+                          agent on its previous configuration. Omitted when false: on a ``FAILED``
+                          update, the agent may match neither configuration until the next update
+                          applies.
+                        "sandbox_id": "str",  # Optional. The ID of the sandbox.
+                        "sections": [
+                            "str"  # Optional. The parts of the configuration the request
+                              carried. ``env_vars`` and ``secrets`` are both reported as ``secrets``""
+                              , and ``model`` as ``env``.
+                        ],
+                        "started_at": "2020-02-20 00:00:00",  # Optional. The time the update
+                          started, in ISO 8601 format.
+                        "state": "str",  # Optional. ``APPLYING`` while the update runs.
+                          ``APPLIED`` when it is live. ``APPLIED_RESTARTED`` when it is live and the
+                          agent was restarted to load it. ``FAILED`` when it did not take effect; see
+                          ``error``"" , ``reverted`` and ``detail``.
+                        "update_id": "str"  # Optional. The ID of the update.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @overload
+    async def update_agent(
+        self,
+        sandbox_id: str,
+        body: IO[bytes],
+        *,
+        content_type: str = "application/json",
+        **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Sandbox's Agent.
+
+        Change the managed coding agent of a sandbox created with ``agent``. The
+        current values are in ``agent`` on ``GET /v2/sandboxes/{sandbox_id}``.
+
+        Each request makes one of two kinds of change, and the two cannot be combined:
+
+
+        * **Settings** (\\ ``name``\\ , ``keep_warm``\\ , ``resume_on_topoff``\\ ) are applied before
+          the response, with ``outcome`` ``applied``.
+        * **Configuration** (every other field) is applied to the running agent in the
+          background, with ``outcome`` ``ACCEPTED``. Poll
+          ``GET /v2/sandboxes/{sandbox_id}/agent/updates/{update_id}`` until ``state`` is
+          no longer ``APPLYING``. The agent may restart to load the change.
+
+        Fields you omit are not changed. ``env_vars`` and ``secrets`` are merged by name;
+        ``tools``\\ , ``skills``\\ , ``permissions`` and ``egress`` replace the current value.
+
+        What can change while the sandbox runs depends on the agent. A sandbox created
+        with unrestricted egress and no secret bound to a ``url`` cannot gain either
+        one: the update ends ``FAILED`` with ``error`` ``requires_new_session``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Required.
+        :type body: IO[bytes]
+        :keyword content_type: Body Parameter content-type. Content type parameter for binary body.
+         Default value is "application/json".
+        :paramtype content_type: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "outcome": "str",  # Optional. ``applied`` when settings were changed.
+                      ``ACCEPTED`` when a configuration update started; poll it with
+                      ``update.update_id``. ``UNCHANGED`` when the agent already runs this
+                      configuration.
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged. Never returned.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    },
+                    "update": {
+                        "detail": "str",  # Optional. A short explanation, usually of a
+                          failed update.
+                        "error": "str",  # Optional. Set when ``state`` is ``FAILED``.
+                          `update_failed`: the agent refused or did not apply the change.
+                          `interrupted`: the update stopped before its outcome was known.
+                          ``requires_new_session``"" : this sandbox cannot take the change while it
+                          runs; create a new sandbox.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          update ended. Omitted while it runs.
+                        "kind": "str",  # Optional. ``update`` for a change you requested, or
+                          ``rollback`` for one made by rolling back the sandbox.
+                        "reverted": bool,  # Optional. True when a ``FAILED`` update left the
+                          agent on its previous configuration. Omitted when false: on a ``FAILED``
+                          update, the agent may match neither configuration until the next update
+                          applies.
+                        "sandbox_id": "str",  # Optional. The ID of the sandbox.
+                        "sections": [
+                            "str"  # Optional. The parts of the configuration the request
+                              carried. ``env_vars`` and ``secrets`` are both reported as ``secrets``""
+                              , and ``model`` as ``env``.
+                        ],
+                        "started_at": "2020-02-20 00:00:00",  # Optional. The time the update
+                          started, in ISO 8601 format.
+                        "state": "str",  # Optional. ``APPLYING`` while the update runs.
+                          ``APPLIED`` when it is live. ``APPLIED_RESTARTED`` when it is live and the
+                          agent was restarted to load it. ``FAILED`` when it did not take effect; see
+                          ``error``"" , ``reverted`` and ``detail``.
+                        "update_id": "str"  # Optional. The ID of the update.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+
+    @distributed_trace_async
+    async def update_agent(
+        self, sandbox_id: str, body: Union[JSON, IO[bytes]], **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Update a Sandbox's Agent.
+
+        Change the managed coding agent of a sandbox created with ``agent``. The
+        current values are in ``agent`` on ``GET /v2/sandboxes/{sandbox_id}``.
+
+        Each request makes one of two kinds of change, and the two cannot be combined:
+
+
+        * **Settings** (\\ ``name``\\ , ``keep_warm``\\ , ``resume_on_topoff``\\ ) are applied before
+          the response, with ``outcome`` ``applied``.
+        * **Configuration** (every other field) is applied to the running agent in the
+          background, with ``outcome`` ``ACCEPTED``. Poll
+          ``GET /v2/sandboxes/{sandbox_id}/agent/updates/{update_id}`` until ``state`` is
+          no longer ``APPLYING``. The agent may restart to load the change.
+
+        Fields you omit are not changed. ``env_vars`` and ``secrets`` are merged by name;
+        ``tools``\\ , ``skills``\\ , ``permissions`` and ``egress`` replace the current value.
+
+        What can change while the sandbox runs depends on the agent. A sandbox created
+        with unrestricted egress and no secret bound to a ``url`` cannot gain either
+        one: the update ends ``FAILED`` with ``error`` ``requires_new_session``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param body: Is either a JSON type or a IO[bytes] type. Required.
+        :type body: JSON or IO[bytes]
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # JSON input template you can fill out and use as your body input.
+                body = {
+                    "allow_internet_access": bool,  # Optional. Without ``egress``"" , false
+                      blocks everything but the platform file-transfer host. True must be sent with
+                      ``egress`` and does not remove the allow lists; use ``clear_egress`` for that.
+                      Cannot be false with ``egress``"" , or on a sandbox with a VPC.
+                    "clear_egress": bool,  # Optional. Remove the allow lists, allowing all
+                      egress (within the VPC, when the sandbox has one). Cannot be combined with
+                      ``egress`` or ``allow_internet_access``.
+                    "clear_skills": bool,  # Optional. Remove every skill. Cannot be combined
+                      with ``skills``.
+                    "clear_tools": bool,  # Optional. Remove every tool. Cannot be combined with
+                      ``tools``.
+                    "egress": {
+                        "allow_hosts": [
+                            "str"  # Optional. Domains allowed through the forward proxy,
+                              for example ``api.github.com``"" , or ``*.example.com`` with a two-label
+                              base. Hostnames are lowercased. Do not use IP literals, URLs, or
+                              ``host:port``"" ; put IPs in ``allow_ips``. A non-empty ``allow_hosts``
+                              or ``allow_ips`` turns on a default-deny proxy. The platform
+                              file-transfer host stays allowed when the proxy is on.
+                        ],
+                        "allow_ips": [
+                            "str"  # Optional. Exact IPv4 or IPv6 addresses only. CIDRs
+                              and hostnames are not accepted.
+                        ],
+                        "subnet_uuid": "str",  # Optional. The ID of a subnet within
+                          ``vpc_uuid``. When empty, the VPC's default subnet is used. It is invalid
+                          without ``vpc_uuid``.
+                        "vpc_uuid": "str"  # Optional. The ID of a customer VPC to route the
+                          sandbox's egress through. When empty, egress uses shared public NAT. The VPC
+                          must belong to your team and be in the sandbox's region. Set at create time
+                          only.
+                    },
+                    "env_vars": {
+                        "str": "str"  # Optional. Environment variables to add or overwrite.
+                          Others are kept. The values are secrets. Use ``remove_secrets`` to remove
+                          one.
+                    },
+                    "keep_warm": bool,  # Optional. Exempt the sandbox from the automatic pause
+                      when idle.
+                    "model": "str",  # Optional. The model the agent uses, as a model id from the
+                      inference catalog. It cannot be empty.
+                    "name": "str",  # Optional. A new name for the agent session.
+                    "permissions": {
+                        "default": "str",  # Optional. What the agent does for a tool no rule
+                          matches: ``allow``"" , ``ask`` or ``deny``.
+                        "rules": [
+                            {
+                                "action": "str",  # What to do for a matching tool
+                                  call: ``allow``"" , ``ask`` or ``deny``. Required.
+                                "tool": "str",  # The tool, for example ``bash`` or
+                                  ``file.read``. Required.
+                                "enforcement": "str",  # Optional. How strictly the
+                                  agent enforces the rule: ``strict`` or ``best-effort``. Empty means
+                                  ``strict``.
+                                "match": {
+                                    "str": "str"  # Optional. Optional argument
+                                      matchers: argument name to a glob of its value.
+                                }
+                            }
+                        ]
+                    },
+                    "remove_secrets": [
+                        "str"  # Optional. Names to remove, from ``agent.secrets`` in the
+                          sandbox response. This removes ``env_vars`` too. A name the sandbox does not
+                          have is refused, and so is an OAuth credential: it is fixed while the sandbox
+                          runs.
+                    ],
+                    "resume_on_topoff": bool,  # Optional. Resume the sandbox automatically when
+                      the team's prepayment balance is restored.
+                    "secrets": {
+                        "str": {
+                            "oauth": {
+                                "provider": "str",  # The provider, for example
+                                  ``github``. Your team must have connected it. Required.
+                                "actor": "str"  # Optional. Optional. The label of a
+                                  specific connection of that provider. Empty uses your team's default
+                                  connection for it.
+                            },
+                            "scheme": "str",  # Optional. With ``url`` only. How the
+                              proxy sends the credential: ``bearer`` (an ``Authorization: Bearer``
+                              header, the default) or ``raw``.
+                            "url": "str",  # Optional. With ``value`` only. The agent
+                              gets a placeholder instead of the value, and the sandbox's egress proxy
+                              sends the real credential only on requests to this ``https://`` URL (its
+                              host, and its path as a prefix).
+                            "value": "str"  # Optional. The credential itself.
+                        }
+                    },
+                    "skills": [
+                        {
+                            "description": "str",  # Short description of when the agent
+                              should use the skill. Required.
+                            "instructions": "str",  # Full markdown instructions for the
+                              skill. Required.
+                            "name": "str",  # Skill name (lowercase letters, digits and
+                              hyphens). Required.
+                            "allowed_tools": [
+                                "str"  # Optional. Optional list of tool names this
+                                  skill is allowed to invoke.
+                            ],
+                            "license": "str",  # Optional. Optional SPDX license
+                              identifier.
+                            "metadata": {
+                                "str": "str"  # Optional. Optional key-value metadata
+                                  for the skill.
+                            }
+                        }
+                    ],
+                    "system_prompt": "str",  # Optional. Replaces the standing instructions given
+                      to the agent.
+                    "tools": [
+                        {
+                            "name": "str",  # Name of an inline MCP server, or a
+                              DigitalOcean catalog ref (for example ``do.actions``"" ). Required.
+                            "auth": {
+                                "header": "str",  # HTTP header name (for example
+                                  ``Authorization``"" ). Required.
+                                "secret": "str"  # Name of a secret declared in
+                                  ``agent.secrets`` or ``env_vars``. Required.
+                            },
+                            "preload_tools": [
+                                "str"  # Optional. Catalog refs only. Tool names to
+                                  preload into the agent's context.
+                            ],
+                            "tools": [
+                                "str"  # Optional. Tool names or toolbelt refs to
+                                  expose from this server. Empty exposes every tool the server offers.
+                            ],
+                            "url": "str"  # Optional. HTTPS URL of an inline MCP server.
+                              Omit for a catalog ref.
+                        }
+                    ]
+                }
+
+                # response body for status code(s): 200
+                response == {
+                    "outcome": "str",  # Optional. ``applied`` when settings were changed.
+                      ``ACCEPTED`` when a configuration update started; poll it with
+                      ``update.update_id``. ``UNCHANGED`` when the agent already runs this
+                      configuration.
+                    "sandbox": {
+                        "created_at": "2020-02-20 00:00:00",  # The time the sandbox was
+                          created, in ISO 8601 format. Required.
+                        "sandbox_id": "str",  # The ID of the sandbox. Required.
+                        "state": "SANDBOX_STATE_UNSPECIFIED",  # Default value is
+                          "SANDBOX_STATE_UNSPECIFIED". The state of a sandbox. Destroying, destroyed,
+                          and failed sandboxes are not returned.   * `SANDBOX_STATE_RUNNING`: The
+                          sandbox is ready to use. - `SANDBOX_STATE_PAUSED`: The sandbox is paused. -
+                          ``SANDBOX_STATE_CREATING``"" : The sandbox is still being created and cannot
+                          be   used yet. CreateSandbox answers only after the sandbox is running, so
+                          only   a concurrent get or list sees this state. Known values are:
+                          "SANDBOX_STATE_UNSPECIFIED", "SANDBOX_STATE_RUNNING", "SANDBOX_STATE_PAUSED",
+                          and "SANDBOX_STATE_CREATING".
+                        "template": "str",  # The name of the template the sandbox was
+                          created from. Required.
+                        "agent": {
+                            "harness": "str",  # The agent to run: ``claude-code``"" ,
+                              ``opencode``"" , ``codex``"" , ``cursor``"" , ``hermes``"" ,
+                              ``openhands``"" , ``crewai``"" , ``langgraph`` or ``codex-agentapi``.
+                              ``hermes`` and ``openhands`` do not pause when idle: pause or delete the
+                              sandbox when it is not in use. ``openhands`` and ``crewai`` are available
+                              to enrolled teams only. ``crewai`` and ``langgraph`` run the code that
+                              ``framework`` names. ``codex-agentapi`` runs its agent loop at OpenAI, so
+                              its sandbox cannot be snapshotted, forked or rolled back (""
+                              ``FAILED_PRECONDITION``"" ). Required.
+                            "allow_internet_access": bool,  # Optional. False when the
+                              sandbox can reach only the platform file-transfer host. True otherwise,
+                              within the limits of ``egress``. Set it at create with
+                              ``allow_internet_access`` on the sandbox.
+                            "egress": {
+                                "allow_hosts": [
+                                    "str"  # Optional. Domains allowed through
+                                      the forward proxy, for example ``api.github.com``"" , or
+                                      ``*.example.com`` with a two-label base. Hostnames are
+                                      lowercased. Do not use IP literals, URLs, or ``host:port``"" ;
+                                      put IPs in ``allow_ips``. A non-empty ``allow_hosts`` or
+                                      ``allow_ips`` turns on a default-deny proxy. The platform
+                                      file-transfer host stays allowed when the proxy is on.
+                                ],
+                                "allow_ips": [
+                                    "str"  # Optional. Exact IPv4 or IPv6
+                                      addresses only. CIDRs and hostnames are not accepted.
+                                ],
+                                "subnet_uuid": "str",  # Optional. The ID of a subnet
+                                  within ``vpc_uuid``. When empty, the VPC's default subnet is used. It
+                                  is invalid without ``vpc_uuid``.
+                                "vpc_uuid": "str"  # Optional. The ID of a customer
+                                  VPC to route the sandbox's egress through. When empty, egress uses
+                                  shared public NAT. The VPC must belong to your team and be in the
+                                  sandbox's region. Set at create time only.
+                            },
+                            "framework": {
+                                "repo": "str",  # The full ``https://github.com/``
+                                  clone URL. Required.
+                                "repo_sha": "str",  # The exact 40-character commit
+                                  to check out. Branch and tag names are refused. Required.
+                                "object": "str",  # Optional. For harness ``crewai``
+                                  only. The ``module:attr`` naming the Crew, when the checkout has no
+                                  ``crewai.json``.
+                                "subdir": "str"  # Optional. Optional. The repository
+                                  directory that holds the agent.
+                            },
+                            "inputs": {
+                                "defaults": {
+                                    "str": {}  # Optional. Inputs merged under
+                                      every turn.
+                                },
+                                "prompt_key": "str",  # Optional. The input a turn's
+                                  text fills. Required with ``schema``.
+                                "schema": {
+                                    "str": {
+                                        "type": "str",  # One of ``string``""
+                                          , ``integer``"" , ``number``"" , or ``boolean``. Required.
+                                        "required": bool  # Optional. Refuse
+                                          a turn that leaves the input unset.
+                                    }
+                                }
+                            },
+                            "keep_warm": bool,  # Optional. Whether the sandbox is exempt
+                              from the automatic pause when idle. Change it with ``PATCH
+                              /v2/sandboxes/{sandbox_id}/agent``.
+                            "model": "str",  # Optional. The model the agent uses, as a
+                              model id from the inference catalog (for example
+                              ``anthropic-claude-sonnet-4``"" ). Empty uses the agent's default.
+                            "name": "str",  # Optional. The name of the agent session.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
+                            "openai_session_id": "str",  # Optional. For harness
+                              ``codex-agentapi`` only. The id ("" ``sess_...``"" ) of the OpenAI Agents
+                              API session you created for this sandbox.
+                            "permissions": {
+                                "default": "str",  # Optional. What the agent does
+                                  for a tool no rule matches: ``allow``"" , ``ask`` or ``deny``.
+                                "rules": [
+                                    {
+                                        "action": "str",  # What to do for a
+                                          matching tool call: ``allow``"" , ``ask`` or ``deny``.
+                                          Required.
+                                        "tool": "str",  # The tool, for
+                                          example ``bash`` or ``file.read``. Required.
+                                        "enforcement": "str",  # Optional.
+                                          How strictly the agent enforces the rule: ``strict`` or
+                                          ``best-effort``. Empty means ``strict``.
+                                        "match": {
+                                            "str": "str"  # Optional.
+                                              Optional argument matchers: argument name to a glob of
+                                              its value.
+                                        }
+                                    }
+                                ]
+                            },
+                            "resume_on_topoff": bool,  # Optional. Whether the sandbox
+                              resumes automatically when the team's prepayment balance is restored.
+                              Change it with ``PATCH /v2/sandboxes/{sandbox_id}/agent``.
+                            "runtime_config": {},  # Optional. For harness
+                              ``codex-agentapi`` only. The OpenAI Agents API create-session body (""
+                              ``agent``"" , ``environment``"" , ``input``"" ), stored and passed on
+                              unchanged. Never returned.
+                            "secrets": {
+                                "str": {
+                                    "oauth": {
+                                        "provider": "str",  # The provider,
+                                          for example ``github``. Your team must have connected it.
+                                          Required.
+                                        "actor": "str"  # Optional. Optional.
+                                          The label of a specific connection of that provider. Empty
+                                          uses your team's default connection for it.
+                                    },
+                                    "scheme": "str",  # Optional. With ``url``
+                                      only. How the proxy sends the credential: ``bearer`` (an
+                                      ``Authorization: Bearer`` header, the default) or ``raw``.
+                                    "url": "str",  # Optional. With ``value``
+                                      only. The agent gets a placeholder instead of the value, and the
+                                      sandbox's egress proxy sends the real credential only on requests
+                                      to this ``https://`` URL (its host, and its path as a prefix).
+                                    "value": "str"  # Optional. The credential
+                                      itself.
+                                }
+                            },
+                            "skills": [
+                                {
+                                    "description": "str",  # Short description of
+                                      when the agent should use the skill. Required.
+                                    "instructions": "str",  # Full markdown
+                                      instructions for the skill. Required.
+                                    "name": "str",  # Skill name (lowercase
+                                      letters, digits and hyphens). Required.
+                                    "allowed_tools": [
+                                        "str"  # Optional. Optional list of
+                                          tool names this skill is allowed to invoke.
+                                    ],
+                                    "license": "str",  # Optional. Optional SPDX
+                                      license identifier.
+                                    "metadata": {
+                                        "str": "str"  # Optional. Optional
+                                          key-value metadata for the skill.
+                                    }
+                                }
+                            ],
+                            "system_prompt": "str",  # Optional. Standing instructions
+                              given to the agent at session start.
+                            "tools": [
+                                {
+                                    "name": "str",  # Name of an inline MCP
+                                      server, or a DigitalOcean catalog ref (for example
+                                      ``do.actions``"" ). Required.
+                                    "auth": {
+                                        "header": "str",  # HTTP header name
+                                          (for example ``Authorization``"" ). Required.
+                                        "secret": "str"  # Name of a secret
+                                          declared in ``agent.secrets`` or ``env_vars``. Required.
+                                    },
+                                    "preload_tools": [
+                                        "str"  # Optional. Catalog refs only.
+                                          Tool names to preload into the agent's context.
+                                    ],
+                                    "tools": [
+                                        "str"  # Optional. Tool names or
+                                          toolbelt refs to expose from this server. Empty exposes every
+                                          tool the server offers.
+                                    ],
+                                    "url": "str"  # Optional. HTTPS URL of an
+                                      inline MCP server. Omit for a catalog ref.
+                                }
+                            ]
+                        },
+                        "expires_at": "2020-02-20 00:00:00",  # Optional. When the sandbox
+                          will be automatically deleted, running or paused. Set while state is
+                          ``SANDBOX_STATE_RUNNING`` or ``SANDBOX_STATE_PAUSED`` and
+                          ``max_timeout_seconds`` is configured. Pausing, resuming and rolling back do
+                          not move it; only ``PATCH /v2/sandboxes/{sandbox_id}`` does.
+                        "ingress_ports": [
+                            0  # Optional. Guest ports the sandbox may publish as preview
+                              URLs (see ``GET /v2/sandboxes/{sandbox_id}/ingress``"" ). Fixed at
+                              create. Empty when the sandbox publishes none (for example
+                              ``openhands``"" ) or when it was created before ports were recorded.
+                              Defaults when create named none: 8642, 8080, 9090, 8000, 9000.
+                        ],
+                        "max_timeout_seconds": 0,  # Optional. How long the sandbox may live,
+                          in seconds, before it is automatically deleted, if configured at creation.
+                          Pausing and resuming do not change it.
+                        "restored_from_snapshot_id": "str",  # Optional. The snapshot the
+                          sandbox was started from, if any.
+                        "size_slug": "str",  # Optional. The size of the sandbox, as a size
+                          slug.
+                        "workspace_id": "str"  # Optional. The persistent workspace attached
+                          to the sandbox, if any.
+                    },
+                    "update": {
+                        "detail": "str",  # Optional. A short explanation, usually of a
+                          failed update.
+                        "error": "str",  # Optional. Set when ``state`` is ``FAILED``.
+                          `update_failed`: the agent refused or did not apply the change.
+                          `interrupted`: the update stopped before its outcome was known.
+                          ``requires_new_session``"" : this sandbox cannot take the change while it
+                          runs; create a new sandbox.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          update ended. Omitted while it runs.
+                        "kind": "str",  # Optional. ``update`` for a change you requested, or
+                          ``rollback`` for one made by rolling back the sandbox.
+                        "reverted": bool,  # Optional. True when a ``FAILED`` update left the
+                          agent on its previous configuration. Omitted when false: on a ``FAILED``
+                          update, the agent may match neither configuration until the next update
+                          applies.
+                        "sandbox_id": "str",  # Optional. The ID of the sandbox.
+                        "sections": [
+                            "str"  # Optional. The parts of the configuration the request
+                              carried. ``env_vars`` and ``secrets`` are both reported as ``secrets``""
+                              , and ``model`` as ``env``.
+                        ],
+                        "started_at": "2020-02-20 00:00:00",  # Optional. The time the update
+                          started, in ISO 8601 format.
+                        "state": "str",  # Optional. ``APPLYING`` while the update runs.
+                          ``APPLIED`` when it is live. ``APPLIED_RESTARTED`` when it is live and the
+                          agent was restarted to load it. ``FAILED`` when it did not take effect; see
+                          ``error``"" , ``reverted`` and ``detail``.
+                        "update_id": "str"  # Optional. The ID of the update.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404, 409
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = case_insensitive_dict(kwargs.pop("headers", {}) or {})
+        _params = kwargs.pop("params", {}) or {}
+
+        content_type: Optional[str] = kwargs.pop(
+            "content_type", _headers.pop("Content-Type", None)
+        )
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        content_type = content_type or "application/json"
+        _json = None
+        _content = None
+        if isinstance(body, (IOBase, bytes)):
+            _content = body
+        else:
+            _json = body
+
+        _request = build_sandboxes_update_agent_request(
+            sandbox_id=sandbox_id,
+            content_type=content_type,
+            json=_json,
+            content=_content,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404, 409]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 409:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if cls:
+            return cls(pipeline_response, cast(JSON, deserialized), response_headers)  # type: ignore
+
+        return cast(JSON, deserialized)  # type: ignore
+
+    @distributed_trace_async
+    async def get_agent_update(
+        self, sandbox_id: str, update_id: str, **kwargs: Any
+    ) -> JSON:
+        # pylint: disable=line-too-long
+        """Retrieve a Sandbox Agent Update.
+
+        Retrieve the status of a configuration update started by
+        ``PATCH /v2/sandboxes/{sandbox_id}/agent``. Only the sandbox's latest update can
+        be read. Once a newer update starts, an older ``update_id`` returns ``400`` and
+        its outcome is no longer available, so poll promptly after the ``PATCH``.
+
+        :param sandbox_id: The unique ID of the sandbox. Required.
+        :type sandbox_id: str
+        :param update_id: The ID of the update, from the response of the agent ``PATCH``. Required.
+        :type update_id: str
+        :return: JSON object
+        :rtype: JSON
+        :raises ~azure.core.exceptions.HttpResponseError:
+
+        Example:
+            .. code-block:: python
+
+                # response body for status code(s): 200
+                response == {
+                    "update": {
+                        "detail": "str",  # Optional. A short explanation, usually of a
+                          failed update.
+                        "error": "str",  # Optional. Set when ``state`` is ``FAILED``.
+                          `update_failed`: the agent refused or did not apply the change.
+                          `interrupted`: the update stopped before its outcome was known.
+                          ``requires_new_session``"" : this sandbox cannot take the change while it
+                          runs; create a new sandbox.
+                        "finished_at": "2020-02-20 00:00:00",  # Optional. The time the
+                          update ended. Omitted while it runs.
+                        "kind": "str",  # Optional. ``update`` for a change you requested, or
+                          ``rollback`` for one made by rolling back the sandbox.
+                        "reverted": bool,  # Optional. True when a ``FAILED`` update left the
+                          agent on its previous configuration. Omitted when false: on a ``FAILED``
+                          update, the agent may match neither configuration until the next update
+                          applies.
+                        "sandbox_id": "str",  # Optional. The ID of the sandbox.
+                        "sections": [
+                            "str"  # Optional. The parts of the configuration the request
+                              carried. ``env_vars`` and ``secrets`` are both reported as ``secrets``""
+                              , and ``model`` as ``env``.
+                        ],
+                        "started_at": "2020-02-20 00:00:00",  # Optional. The time the update
+                          started, in ISO 8601 format.
+                        "state": "str",  # Optional. ``APPLYING`` while the update runs.
+                          ``APPLIED`` when it is live. ``APPLIED_RESTARTED`` when it is live and the
+                          agent was restarted to load it. ``FAILED`` when it did not take effect; see
+                          ``error``"" , ``reverted`` and ``detail``.
+                        "update_id": "str"  # Optional. The ID of the update.
+                    }
+                }
+                # response body for status code(s): 400, 403, 404
+                response == {
+                    "id": "str",  # A short, stable ID for the error, for example ``not_found``.
+                      Required.
+                    "message": "str",  # A message that explains the error. Required.
+                    "request_id": "str"  # Optional. The ID of the request. Give it to support
+                      when you report a problem.
+                }
+        """
+        error_map: MutableMapping[int, Type[HttpResponseError]] = {
+            404: ResourceNotFoundError,
+            409: ResourceExistsError,
+            304: ResourceNotModifiedError,
+            401: cast(
+                Type[HttpResponseError],
+                lambda response: ClientAuthenticationError(response=response),
+            ),
+            429: HttpResponseError,
+            500: HttpResponseError,
+        }
+        error_map.update(kwargs.pop("error_map", {}) or {})
+
+        _headers = kwargs.pop("headers", {}) or {}
+        _params = kwargs.pop("params", {}) or {}
+
+        cls: ClsType[JSON] = kwargs.pop("cls", None)
+
+        _request = build_sandboxes_get_agent_update_request(
+            sandbox_id=sandbox_id,
+            update_id=update_id,
+            headers=_headers,
+            params=_params,
+        )
+        _request.url = self._client.format_url(_request.url)
+
+        _stream = False
+        pipeline_response: PipelineResponse = (
+            await self._client._pipeline.run(  # pylint: disable=protected-access
+                _request, stream=_stream, **kwargs
+            )
+        )
+
+        response = pipeline_response.http_response
+
+        if response.status_code not in [200, 400, 403, 404]:
+            if _stream:
+                await response.read()  # Load the body in memory and close the socket
+            map_error(status_code=response.status_code, response=response, error_map=error_map)  # type: ignore
+            raise HttpResponseError(response=response)
+
+        response_headers = {}
+        if response.status_code == 200:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 400:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 403:
+            response_headers["ratelimit-limit"] = self._deserialize(
+                "int", response.headers.get("ratelimit-limit")
+            )
+            response_headers["ratelimit-remaining"] = self._deserialize(
+                "int", response.headers.get("ratelimit-remaining")
+            )
+            response_headers["ratelimit-reset"] = self._deserialize(
+                "int", response.headers.get("ratelimit-reset")
+            )
+
+            if response.content:
+                deserialized = response.json()
+            else:
+                deserialized = None
+
+        if response.status_code == 404:
             response_headers["ratelimit-limit"] = self._deserialize(
                 "int", response.headers.get("ratelimit-limit")
             )
@@ -359484,7 +361748,17 @@ class GenaiOperations:  # pylint: disable=too-many-public-methods
                                   options.
                             },
                             "dropbox_data_source": {
-                                "folder": "str",  # Optional. Dropbox Data Source.
+                                "folder": "str",  # Optional. Connecting a Dropbox
+                                  account to a knowledge base gives every member of your DigitalOcean
+                                  team access to the contents of the folder you specify, including
+                                  files added to that folder later. If you don't specify a folder, the
+                                  entire Dropbox account is indexed and accessible to your team. If you
+                                  connect a Dropbox account, specify a folder that contains only files
+                                  you are comfortable sharing with your team. The authorization granted
+                                  to DigitalOcean through Dropbox's OAuth flow covers read access to
+                                  the entire account, not only the specified folder. Remove all data
+                                  sources using this Dropbox connection, or delete the knowledge base,
+                                  to delete the stored authorization and revoke access in Dropbox.
                                 "refresh_token": "str"  # Optional. Refresh token.
                                   you can obrain a refresh token by following the oauth2 flow. see
                                   /v2/gen-ai/oauth2/dropbox/tokens for reference.
@@ -359884,7 +362158,17 @@ class GenaiOperations:  # pylint: disable=too-many-public-methods
                                   options.
                             },
                             "dropbox_data_source": {
-                                "folder": "str",  # Optional. Dropbox Data Source.
+                                "folder": "str",  # Optional. Connecting a Dropbox
+                                  account to a knowledge base gives every member of your DigitalOcean
+                                  team access to the contents of the folder you specify, including
+                                  files added to that folder later. If you don't specify a folder, the
+                                  entire Dropbox account is indexed and accessible to your team. If you
+                                  connect a Dropbox account, specify a folder that contains only files
+                                  you are comfortable sharing with your team. The authorization granted
+                                  to DigitalOcean through Dropbox's OAuth flow covers read access to
+                                  the entire account, not only the specified folder. Remove all data
+                                  sources using this Dropbox connection, or delete the knowledge base,
+                                  to delete the stored authorization and revoke access in Dropbox.
                                 "refresh_token": "str"  # Optional. Refresh token.
                                   you can obrain a refresh token by following the oauth2 flow. see
                                   /v2/gen-ai/oauth2/dropbox/tokens for reference.
