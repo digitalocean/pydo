@@ -7,9 +7,11 @@
 from datetime import datetime
 from typing import Any, List, Mapping, Optional, Union
 
+from ._connection import region_url
 from ._metrics import Metric
 
 from .agent_sandbox import AgentSandbox
+from .errors import SandboxError
 from .sandbox import Sandbox
 from .snapshots import Snapshot
 from .templates import Pages, Template
@@ -166,7 +168,7 @@ class SandboxClient:
 
     .. code-block:: python
 
-        client = SandboxClient(token=os.environ["DIGITALOCEAN_ACCESS_TOKEN"])
+        client = SandboxClient(region="ric1")
         sandbox = client.Sandbox.create(template="coding-base")
     """
 
@@ -175,8 +177,21 @@ class SandboxClient:
         *,
         token: Optional[str] = None,
         api_url: Optional[str] = None,
+        region: Optional[str] = None,
     ) -> None:
-        """Bind token/API origin once."""
+        """Binds the token and the API origin once.
+
+        :keyword region: The region every call through this client goes to, such as ``ric1``.
+            Sandboxes, snapshots, templates and workspaces exist in one region, so use one
+            client per region. Cannot be combined with ``api_url``.
+        """
+        if region is not None:
+            if api_url is not None:
+                raise SandboxError(
+                    "SandboxClient: pass `region` or `api_url`, not both"
+                )
+            api_url = region_url(region)
+        self.region = region
         self.Sandbox = _BoundSandbox(token, api_url)  # pylint: disable=invalid-name
         self.Template = _BoundTemplate(token, api_url)  # pylint: disable=invalid-name
         self.Snapshot = _BoundSnapshot(token, api_url)  # pylint: disable=invalid-name
